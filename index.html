@@ -120,6 +120,7 @@ nav.tabs button[aria-pressed="true"]{color:var(--accent);background:color-mix(in
 .docs .btn{padding:10px 6px;font-size:13px}
 .split{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
 .wrap.wide{max-width:1440px}
+.wrap.wide :is(#vEdit,#vBs,#vGh){max-width:1040px;width:100%;margin-inline:auto}
 @media (max-width:640px){ .k4{grid-template-columns:repeat(2,minmax(0,1fr))} }
 .ghead{display:flex;justify-content:space-between;align-items:center;gap:8px;border:0;background:none;padding:8px 4px 2px;font:600 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--mute);cursor:pointer;width:100%}
 .ghead span:first-child::before{content:"\25BE";display:inline-block;width:14px}
@@ -229,6 +230,11 @@ nav.tabs button[aria-pressed="true"]{color:var(--accent);background:color-mix(in
 .toast{position:fixed;left:50%;bottom:88px;transform:translateX(-50%);max-width:min(92vw,520px);background:var(--fg);color:var(--panel);padding:11px 18px;border-radius:14px;font:500 13px var(--body);z-index:30;box-shadow:0 8px 24px rgba(0,0,0,.18)}
 .qhint{font-size:12px;color:var(--mute)} .qhint.bad{color:var(--bad)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+body.modal-open{overflow:hidden}
+.dtime .chip.info{color:color-mix(in srgb,var(--info) 80%,var(--fg))}
+@media (max-width:640px){.kpi span{white-space:normal;line-height:1.3}}
+/* Phones: inside a case editor the Save / Send bar is the only bottom bar, so the form keeps the screen */
+@media (max-width:899px){body:is([data-view=vEdit],[data-view=vBs],[data-view=vGh]) nav.tabs{display:none}body:is([data-view=vEdit],[data-view=vBs],[data-view=vGh]) .sticky{bottom:0;padding-bottom:max(12px,env(safe-area-inset-bottom))}body:is([data-view=vEdit],[data-view=vBs],[data-view=vGh]) .wrap{padding-bottom:110px}}
 
 /* ---------- icons ---------- */
 .ic{width:1.15em;height:1.15em;stroke:currentColor;fill:none;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:-.2em}
@@ -299,6 +305,7 @@ h2>.ic{width:20px;height:20px;color:var(--mute);margin-right:8px}
 .btn.ghost.sm:hover{background:color-mix(in srgb,var(--accent) 8%,transparent)}
 .btn:disabled,.btn[disabled]{background:var(--panel2)!important;color:var(--mute)!important;box-shadow:none!important;opacity:1;cursor:not-allowed;transform:none!important}
 .btn.ghost.sm:disabled{background:none!important}
+.btn.ghost:not(.sm):disabled{opacity:.5;background:transparent!important;outline:1px dashed var(--line);outline-offset:-1px}
 /* tactile */
 .btn:active:not(:disabled){transform:translateY(1px) scale(.97);box-shadow:0 0 0 transparent}
 .case,.brand,.ghopt,.opt,.prod{transition:transform .12s var(--ease),box-shadow .18s var(--ease)}
@@ -321,7 +328,7 @@ h1:focus,h2:focus,[tabindex="-1"]:focus{outline:0}
   .sticky .btn:not(.ghost){flex:2}
   .wrap{padding-bottom:170px}
   body.kb .sticky{display:none}
-  header.top .pill{max-width:46vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  header.top .pill,#whoPill{max-width:calc(100vw - 150px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 }
 .wrap{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
 /* Green Hippo option: chosen = accent ring */
@@ -494,7 +501,7 @@ nav.tabs #tabNew[aria-pressed="true"]{background:var(--accent);color:var(--accen
 .dt-row{display:grid;grid-template-columns:minmax(180px,2fr) repeat(4,minmax(70px,1fr)) minmax(110px,1fr);gap:10px;align-items:center;padding:8px 12px;border-radius:14px;background:var(--panel2);min-width:640px}
 .dt-hd{background:none;font:600 12px var(--body);color:var(--mute);padding-top:0;padding-bottom:0}
 .dt-who{display:flex;align-items:center;gap:10px;min-width:0} .dt-who b{display:block} .dt-who small{display:block}
-.av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;font:600 12px var(--body);color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;font:600 12px var(--body);color:color-mix(in srgb,var(--accent) 80%,var(--fg));background:color-mix(in srgb,var(--accent) 14%,transparent)}
 .dt-row .warn{color:var(--warn);font-weight:600}
 @media (min-width:900px){
   .dbanner{grid-column:span 12} .dtiles{grid-column:span 12}
@@ -684,7 +691,7 @@ nav.tabs{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}
       <h2>New case</h2>
       <p class="note">Choose the brand. A case covers one brand.</p>
       <div class="brands">
-        <button class="brand" data-brand="tvone"><span class="lg">tv1</span><b>tvONE</b><span>Calico Pro video wall processor</span><span class="note">Port calculation and Calico PDF. The product lead prices the quote.</span></button>
+        <button class="brand" data-brand="tvone"><span class="lg">tv1</span><b>tvONE</b><span>Calico Pro and CORIOmaster micro processors</span><span class="note">Port calculation, then the Calico PDF or the micro cards. The product lead prices the quote.</span></button>
         <button class="brand" data-brand="brightsign"><span class="lg bs">BS</span><b>BrightSign</b><span>Media players, BSN.cloud and accessories</span><span class="note">Pick products and get the quote straight away. Ask for a discount if you need one.</span></button>
         <button class="brand" data-brand="greenhippo"><span class="lg gh">GH</span><b>Green Hippo</b><span>Hippotizer MX media servers</span><span class="note">Enter LED screens, projectors and displays. The app sizes the servers; the product lead prices the quote.</span></button>
       </div>
@@ -795,7 +802,7 @@ nav.tabs{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v2.10.0';
+const APP_VERSION = 'v2.11.0';
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
 const ICONS = {
@@ -882,7 +889,7 @@ function icon(name) { const s = document.createElementNS(SVGNS, 'svg'); s.setAtt
 const IC_RULES = {
   // Buttons: only the actions people hunt for. Tertiary/ghost-small, tabs, filters and toggles stay text.
   button: [[/^back/i, 'back'], [/^new case/i, 'plus'], [/excel|^export/i, 'sheet'], [/pdf/i, 'file'], [/whatsapp/i, 'chat'],
-    [/^send|^submit$|^save and ask|return with note/i, 'send'], [/generate (re-)?quote|update quote|re-quote/i, 'spark'], [/^won$|close as won/i, 'trophy'], [/^lost$|close as lost/i, 'xcircle'],
+    [/^send|^submit|^save and ask|return with note/i, 'send'], [/generate (re-)?quote|update quote|re-quote/i, 'spark'], [/^won$|close as won/i, 'trophy'], [/^lost$|close as lost/i, 'xcircle'],
     [/^sign out/i, 'logout'], [/upload|calico pdf/i, 'upload'], [/^approve/i, 'check'], [/^decline/i, 'x']],
   head: [[/^quote|^re-quote|customer quote/i, 'file'], [/close the case/i, 'flag'], [/missing/i, 'alert'], [/return to presales/i, 'undo']],
   chip: [[/^draft/i, 'pencil'], [/^submitted/i, 'send'], [/^returned/i, 'undo'], [/^quoted|^revised/i, 'filecheck'], [/^won/i, 'trophy'], [/^lost$/i, 'xcircle'],
@@ -982,7 +989,7 @@ function corioShort(i, r) {
 }
 let ME = null, CASES = [], FILTER = 'all', ED = null;
 
-function show(view) { ['vAuth', 'vNoAccess', 'vList', 'vDash', 'vEdit', 'vBrand', 'vBs', 'vGh', 'vRates', 'vAdmin'].forEach(v => $(v).hidden = v !== view); window.scrollTo(0, 0); }
+function show(view) { document.body.dataset.view = view; ['vAuth', 'vNoAccess', 'vList', 'vDash', 'vEdit', 'vBrand', 'vBs', 'vGh', 'vRates', 'vAdmin'].forEach(v => $(v).hidden = v !== view); window.scrollTo(0, 0); }
 function chip(status) { const s = STATUS[status] || [status, 'mut']; return el('span', 'chip ' + s[1], s[0]); }
 async function rpc(name, args) {
   const { data, error } = await sb.rpc(name, args || {});
@@ -1090,6 +1097,20 @@ async function leaveOk() {
 const guarded = fn => { let busy = false; return async (...a) => { if (busy) return; busy = true; try { if (await leaveOk()) return await fn(...a); } finally { busy = false; } }; };
 window.addEventListener('beforeunload', e => { if (pendingChanges() || AUTO.kind) { e.preventDefault(); e.returnValue = ''; } });
 let LASTHASH = location.hash;
+// Turning a tablet or resizing the window: re-lay the screen when it crosses the two-pane width, and redraw the dashboard chart to the new width.
+(() => {
+  let wide = window.innerWidth >= 900, lastW = window.innerWidth, t = null;
+  window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => {
+    if (!ME || !ME.ok) return;
+    const w = window.innerWidth, nowWide = w >= 900;
+    if (!$('vDash').hidden && LASTDASH && Math.abs(w - lastW) > 40) drawDash(LASTDASH);
+    lastW = w;
+    if (nowWide === wide) return; wide = nowWide;
+    if ($('vList').hidden || DIRTY.rev) return;
+    $('sidePane').replaceChildren();
+    if (!nowWide && /^#case\//.test(location.hash)) go(location.hash); else { $('cases').replaceChildren(); loadCases(); }
+  }, 200); });
+})();
 window.addEventListener('popstate', async () => {
   if (!ME || !ME.ok) return;
   const h = location.hash;
@@ -1216,7 +1237,7 @@ function drawList() {
     const pipe = CASES.filter(c => ['quoted', 'revised'].includes(c.status)).reduce((s, c) => s + Number(c.quote_inr || 0), 0);
     const cut = Date.now() - 90 * DAY, cl = CASES.filter(c => ['won', 'lost'].includes(c.status) && c.closed_at && new Date(c.closed_at) > cut), won = cl.filter(c => c.status === 'won').length;
     k.replaceChildren(kpi(need.length, need.length ? `Waiting · oldest ${oldest}d` : 'Waiting'), kpi(CASES.filter(c => c.status === 'returned').length, 'Returned'),
-      kpi(pipe ? lakh(pipe) : '0', 'Open pipeline, INR'), kpi(cl.length ? Math.round(won / cl.length * 100) + '%' : '-', 'Win rate, 90 days'));
+      kpi(pipe ? lakh(pipe) : '0', 'Open pipeline, INR'), kpi(cl.length ? Math.round(won / cl.length * 100) + '%' : '—', 'Win rate, 90 days'));
   } else {
     k.replaceChildren(kpi(CASES.filter(c => ['draft', 'returned'].includes(c.status)).length, 'To do'), kpi(CASES.filter(c => c.status === 'submitted').length, 'With lead'), kpi(CASES.filter(c => ['quoted', 'revised'].includes(c.status)).length, 'Quoted'));
   }
@@ -1248,7 +1269,8 @@ function drawList() {
     if (open) items.forEach(c => list.append(caseRow(c, lead)));
   });
   if (q && !rows.length) { const e = el('div', 'card empty'); e.append(art('search', ''), el('b', null, `Nothing matches “${$('search').value.trim()}”`), el('span', 'note', 'Try a project, partner, end customer, tender no. or case number.')); list.append(e); }
-  if (lead && window.innerWidth >= 900 && !$('sidePane').childElementCount) {
+  const sp = $('sidePane'); if (lead && window.innerWidth >= 900 && (!sp.childElementCount || (sp.childElementCount === 1 && sp.firstElementChild.classList.contains('empty')))) {
+    sp.replaceChildren();
     const waiting = CASES.filter(c => c.status === 'submitted').length, e = el('div', 'card empty');
     if (waiting) e.append(art('cases', ''), el('b', null, `${waiting} case${waiting > 1 ? 's' : ''} waiting for you`), el('span', 'note', 'Pick one on the left to review and quote. The oldest is at the top.'));
     else e.append(art('caughtup', ''), el('b', null, 'All caught up'), el('span', 'note', 'Nothing is waiting for a quote. New cases from presales appear on the left.'));
@@ -1313,7 +1335,7 @@ function drawNotice(lead) {
     else { const ret = todo.filter(c => c.status === 'returned').length; if (ret) txt.append(el('div', 'note', `${ret} returned by the product lead`)); }
     const go = el('button', 'btn sm', lead ? 'Open oldest' : 'Open'); go.onclick = guarded(() => { CUR = todo[0].id; if (lead && window.innerWidth >= 900) drawList(); openCase(todo[0]); });
     n.append(txt, go);
-  } else { txt.append(el('span', null, lead ? 'Nothing waiting for a quote.' : 'Nothing needs your action right now.')); n.append(txt); }
+  } else { txt.append(el('span', null, lead ? 'Nothing waiting for a quote.' : 'Nothing needs your action right now.')); n.append(txt); if (!CASES.length) n.hidden = true; }
   { const mine = CASES.filter(c => (!lead || c.mine) && ['quoted', 'revised'].includes(c.status) && c.follow_up && c.follow_up <= todayISO());
     if (mine.length) txt.append(el('div', 'note', `${mine.length} follow-up${mine.length > 1 ? 's' : ''} due today — see Follow up today below`)); }
 }
@@ -1413,10 +1435,10 @@ async function openEditor(id) {
   $('eLed').value = (ED.led || []).length; $('eDisp').value = ED.n_display; $('eProj').value = ED.n_projector;
   $('eIn60').value = ED.req_in_4k60; $('eIn30').value = ED.req_in_4k30; setAudio(!!ED.audio_required);
   document.querySelectorAll('#vEdit input, #vEdit select, #vEdit .stp button, #vEdit .yn button').forEach(x => { if (x.id !== 'ePdf') x.disabled = !editable; });
-  $('ePdf').disabled = !editable; $('eSave').hidden = !editable; $('eSubmit').hidden = !['draft', 'returned'].includes(ED.status);
+  $('ePdf').disabled = !editable; $('eSave').hidden = !editable; $('eSubmit').hidden = !['draft', 'returned'].includes(ED.status); $('eSubmit').lastChild.textContent = sendLabel();
   $('eSave').textContent = ['draft', 'returned'].includes(ED.status) ? 'Save draft' : 'Save changes';
   ED.ledList = (ED.led || []).map(l => ({ p: Number(l.pixel_pitch), w: l.width_px, h: l.height_px }));
-  drawLeds(); drawCorio(); calcTotals(); drawCfg(); drawCorio(); drawDocs($('eDocs'), { c: ED, cfg: PROC === 'corio' ? corioCfg(corioInfo(CSEL), ED) : ED.cfg, cq: ED.cq, presales: ED.presales_name || ME.full_name });
+  drawLeds(); drawCorio(); calcTotals(); drawCfg(); drawCorio(); edDocs();
   $('eExtra').replaceChildren(); if (ED.id) { if (ME.role === 'presales' && ['quoted', 'revised'].includes(ED.status)) $('eExtra').append(closeForm(ED)); if (closedNote(ED)) $('eExtra').append(closedNote(ED)); $('eExtra').append(caseTools(ED)); } setPane('details'); show('vEdit'); setTab(id ? 'cases' : 'new'); navTo(id, 'new/tvone'); LASTHASH = location.hash;
 }
 const ledOut = l => Math.ceil((l.w || 0) / 3840) * Math.ceil((l.h || 0) / 2160);
@@ -1461,7 +1483,8 @@ function calcTotals() {
   const msgs = [];
   if (PROC === 'corio') { /* the Cards step checks the micro */ }
   else if (ED.req.out > 12) msgs.push(`${ED.req.out} outputs is more than the 2U maximum of 12.`);
-  if (x60 > 1) msgs.push(`${ED.req.in60} inputs at 4K@60 is more than the 2U maximum of 12.`);
+  if (PROC === 'corio') { /* not a Calico */ }
+  else if (x60 > 1) msgs.push(`${ED.req.in60} inputs at 4K@60 is more than the 2U maximum of 12.`);
   else if (x60 + x30 > inSlots) msgs.push(AUD ? 'With the audio card in slot 11, only slot 12 is left for an extra input card (4 × 4K@60 or 2 × 4K@30). These sources need more.' : 'These sources need more input cards than the 2U has slots for.');
   $('eFit').hidden = !msgs.length; $('eFit').textContent = msgs.length ? msgs.join(' ') + ' Consider the 4U.' : '';
   drawChecks(); corioChecks(); drawSummary();
@@ -1484,12 +1507,12 @@ function drawCorio() {
     const lb = el('label', null, 'Slot ' + (i + 1)), sel = el('select'); sel.id = 'cSlot' + i; sel.disabled = !editable;
     const o0 = el('option', null, 'Empty'); o0.value = ''; sel.append(o0);
     [['in', 'Input cards'], ['out', 'Output cards']].forEach(([k, t]) => { const g = document.createElement('optgroup'); g.label = t; cards.filter(c => c.kind === k).forEach(c => { const o = el('option', null, c.label + ' · ' + c.item); o.value = c.item; g.append(o); }); sel.append(g); });
-    sel.value = CSEL.slots[i] || ''; sel.onchange = () => { CSEL.slots[i] = sel.value || null; touched('tv'); corioChecks(); drawSummary(); };
+    sel.value = CSEL.slots[i] || ''; sel.onchange = () => { CSEL.slots[i] = sel.value || null; touched('tv'); corioChecks(); drawSummary(); edDocs(); };
     lb.append(sel); box.append(lb);
   }
   const s4 = el('div', 'kv'); s4.append(el('span', null, 'Slot 4'), el('span', null, 'S/PDIF 1-OUT (built in)')); box.append(s4);
   const hl = el('label', 'chk'), hc = el('input'); hc.type = 'checkbox'; hc.id = 'cHttps'; hc.checked = !!CSEL.https; hc.disabled = !editable;
-  hc.onchange = () => { CSEL.https = hc.checked; touched('tv'); drawSummary(); };
+  hc.onchange = () => { CSEL.https = hc.checked; touched('tv'); drawSummary(); edDocs(); };
   hl.append(hc, el('span', null, 'Secure (HTTPS) CPU, only if the client asks for it')); box.append(hl);
   const ck = el('div', 'list'); ck.id = 'cChecks'; box.append(ck); corioChecks();
 }
@@ -1502,7 +1525,7 @@ function corioChecks() {
   box.append(meter('Inputs', r.in60 + r.in30, i.in_total, 'cards give'));
   if (r.in60) box.append(meter('4K inputs', r.in60, i.in_4k, 'cards give'));
 }
-$('eProc').querySelectorAll('button').forEach(b => b.onclick = () => { if (b.disabled || PROC === b.dataset.proc) return; PROC = b.dataset.proc; touched('tv'); drawCorio(); calcTotals(); });
+$('eProc').querySelectorAll('button').forEach(b => b.onclick = () => { if (b.disabled || PROC === b.dataset.proc) return; PROC = b.dataset.proc; touched('tv'); drawCorio(); calcTotals(); edDocs(); });
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-step]'); if (!b || b.disabled) return;
   const inp = $(b.dataset.for); inp.value = Math.max(0, Math.min(+inp.max || 99, (+inp.value || 0) + +b.dataset.step));
@@ -1541,11 +1564,18 @@ function saveCase() {
 async function saveCaseNow() {
   if (!namesOk()) return false;
   errBox('eErr', null); $('eSave').disabled = true;
-  try { const sent = payload(); const c = await rpc('qd_case_save', { p: sent }); const cfg = ED.cfg, list = ED.ledList, ack = ED.ack, ackSig = ED.ackSig, cq = ED.cq, pid = ED.partner_id; ED = c; ED.ackSig = ackSig; if (pid !== sent.partner_id) { ED.partner_id = pid; UNSAVED = true; } ED.cfg = cfg; ED.ledList = list; ED.ack = ack; ED.cq = cq; UNSAVED = false; $('eCaseNo').textContent = c.case_no; if (/^#new/.test(location.hash)) { history.replaceState(null, '', '#case/' + c.id); LASTHASH = location.hash; } return true; }
+  try { const sent = payload(); const c = await rpc('qd_case_save', { p: sent }); const cfg = ED.cfg, list = ED.ledList, ack = ED.ack, ackSig = ED.ackSig, cq = ED.cq, pid = ED.partner_id, req = ED.req; ED = c; ED.req = req; ED.ackSig = ackSig; if (pid !== sent.partner_id) { ED.partner_id = pid; UNSAVED = true; } ED.cfg = cfg; ED.ledList = list; ED.ack = ack; ED.cq = cq; UNSAVED = false; $('eCaseNo').textContent = c.case_no; if (/^#new/.test(location.hash)) { history.replaceState(null, '', '#case/' + c.id); LASTHASH = location.hash; } return true; }
   catch (e) { errBox('eErr', e); return false; }
   finally { $('eSave').disabled = false; }
 }
 $('eSave').onclick = async () => { const lbl = $('eSave').textContent; if (await saveCase()) { $('eSave').textContent = 'Saved'; setTimeout(() => $('eSave').textContent = lbl, 1500); if (!['draft', 'returned'].includes(ED.status)) openEditor(ED.id); } };
+// Presales hand the case to the lead. When the lead made the case, it goes straight to the quote screen.
+async function afterSubmit(id) {
+  if (ME.role === 'presales') { toast('Sent to the product lead'); return loadCases(); }
+  toast('Ready to quote'); CUR = id; await loadCases();
+  if (window.innerWidth < 900) await openReview(id);
+}
+const sendLabel = () => ME && ME.role !== 'presales' ? 'Submit and quote' : 'Send to lead';
 $('eSubmit').onclick = async () => {
   if (!namesOk()) return;
   if (!(await saveCase())) return;
@@ -1554,7 +1584,7 @@ $('eSubmit').onclick = async () => {
   if (cfgProblems().length && !ED.ack) { setPane('submit'); errBox('eErr', new Error(`The configuration does not match your requirement. Tick the box on the Review tab to send it anyway, or correct the ${PROC === 'corio' ? 'cards' : 'PDF'}.`)); return; }
   if ($('eSubmit').disabled) return;
   $('eSubmit').disabled = true;
-  try { await rpc('qd_case_submit', { p_case: ED.id }); toast('Sent to the product lead'); await loadCases(); } catch (e) { errBox('eErr', e); }
+  try { await rpc('qd_case_submit', { p_case: ED.id }); await afterSubmit(ED.id); } catch (e) { errBox('eErr', e); }
   finally { $('eSubmit').disabled = false; }
 };
 $('backFromEdit').onclick = guarded(loadCases);
@@ -1597,7 +1627,7 @@ $('ePdf').addEventListener('change', async e => {
     ED.cfg = await rpc('qd_config_save', { p_case: ED.id, p: { ...r, file_name: f.name, raw_text: t.slice(0, 20000) } });
     ED.ack = false;
     if (ED.status !== 'draft' && ED.status !== 'returned') { ED.cq = null; ED.status = 'submitted'; drawEditorState(); toast('New PDF saved. The case is back with the product lead for a new quote.'); }
-    drawCfg(); calcTotals(); drawDocs($('eDocs'), { c: ED, cfg: ED.cfg, cq: ED.cq, presales: ED.presales_name || ME.full_name });
+    drawCfg(); calcTotals(); edDocs();
   } catch (err) { errBox('ePdfErr', err); }
   $('ePdfName').textContent = ED.cfg ? ED.cfg.file_name + ' · tap to replace' : 'Choose the PDF exported from the Calico software';
 });
@@ -1746,8 +1776,9 @@ async function openDash(days) {
     const off = el('div', 'card empty'), again = el('button', 'btn sec', 'Try again'); again.onclick = () => openDash();
     off.append(art('offline', ''), el('b', null, 'Could not load the dashboard'), el('span', 'note', e.message || ''), again); box.replaceChildren(off); return;
   }
-  drawDash(D);
+  LASTDASH = D; drawDash(D);
 }
+let LASTDASH = null;
 function drawDash(D) {
   const box = $('dash'), lead = D.role === 'lead', T = D.tiles, B = D.banner;
   box.replaceChildren();
@@ -1913,6 +1944,10 @@ async function openReview(id) {
   if (c.tender_no || c.bid_due || c.gem) head.append(el('div', 'note', [c.gem ? 'GeM bid' : 'Tender', c.tender_no, c.bid_due ? 'due ' + fdate(c.bid_due) : '', c.emd_inr ? 'EMD INR ' + inr(c.emd_inr) : '', c.maf_needed ? 'MAF needed' : ''].filter(Boolean).join(' · ')));
   const req = el('div', 'k3'); req.append(kpi(c.req_out, 'Outputs needed'), kpi(c.req_in_4k60, r.corio ? '4K inputs' : 'Inputs 4K@60'), kpi(c.req_in_4k30, r.corio ? 'Full HD inputs' : 'Inputs 4K@30')); head.append(req);
   head.append(el('span', 'chip ' + (c.audio_required ? (hasAudio(cfg) ? 'ok' : 'bad') : 'mut'), c.audio_required ? (hasAudio(cfg) ? (r.corio ? 'Audio required · S/PDIF out in slot 4' : 'Audio required · card in PDF') : 'Audio required · no card in PDF') : 'Audio not required'));
+  // Shown at the top, so it is seen before quoting even on a phone, where the configuration card comes later.
+  if (cfg) { const sh = cfg.corio ? corioShort(cfg.corio, { out: c.req_out, in60: c.req_in_4k60, in30: c.req_in_4k30, led: (c.led || []).reduce((t, l) => t + (l.outputs || 0), 0) })
+      : [[c.req_out, cfg.out_4k60, 'Outputs'], [c.req_in_4k60, cfg.in_4k60, '4K@60 inputs'], [c.req_in_4k30, cfg.in_4k30, '4K@30 inputs']].filter(([n, h]) => (h || 0) < (n || 0)).map(([n, h, l]) => `${l}: need ${n}, PDF has ${h}`);
+    if (sh.length) head.append(el('div', 'chip bad', 'Configuration short: ' + sh.join('; ') + '.')); }
   if (c.return_note) head.append(el('div', 'banner', 'Returned: ' + c.return_note));
   if (isEditable(c.status)) { const eb = el('button', 'btn ghost sm', 'Edit case'); eb.onclick = guarded(() => openEditor(c.id)); const rr = el('div', 'row'); rr.append(eb); head.append(rr); }
   H.append(head);
@@ -2085,14 +2120,16 @@ function specRows(cfg) {
 const today = () => new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
 const fdate = d => d ? new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '-';
 const safe = s => String(s || '').replace(/[^\w\-]+/g, '_').slice(0, 40);
+// Documents on the presales editor follow the processor picked: the Calico PDF, or the CORIO cards.
+function edDocs() { if (!ED) return; const i = PROC === 'corio' ? corioInfo(CSEL) : null; drawDocs($('eDocs'), { c: ED, cfg: i ? (i.cards ? corioCfg(i, ED) : null) : ED.cfg, cq: ED.cq, presales: ED.presales_name || ME.full_name, need: i ? 'Pick the CORIOmaster micro cards to enable the tender spec.' : '' }); }
 function drawDocs(box, ctx) {
   box.replaceChildren();
-  if (!ctx.cfg) { box.append(el('p', 'note', 'Upload the Calico PDF to enable the tender spec.')); return; }
+  if (!ctx.cfg) { box.append(el('p', 'note', ctx.need || 'Upload the Calico PDF to enable the tender spec.')); return; }
   const g = el('div', 'docs');
   const mk = (label, fn, ok) => { const b = el('button', 'btn ghost', label); b.disabled = !ok; b.onclick = async () => { b.disabled = true; try { await fn(ctx); } catch (e) { alert('Could not create the file: ' + e.message); } finally { b.disabled = false; } }; return b; };
   g.append(mk('Quote Excel', quoteXlsx, !!ctx.cq), mk('Quote PDF', quotePdf, !!ctx.cq), mk('Tender spec Excel', tenderXlsx, true), mk('Tender spec PDF', tenderPdf, true));
   if (ctx.c && ctx.c.id) g.append(waButton(ctx.c, ctx.cq));
-  box.append(g, el('p', 'note', ctx.cq ? `Quote ${ctx.c.case_no}-R${ctx.cq.revision} · INR ${inr(ctx.cq.quote_inr)} + GST` + (ctx.cq.valid_till ? ' · valid till ' + fdate(ctx.cq.valid_till) : '') : 'Quote files unlock once the product lead quotes this case.'));
+  box.append(g, el('p', 'note', ctx.cq ? `Quote ${ctx.c.case_no}-R${ctx.cq.revision} · INR ${inr(ctx.cq.quote_inr)} + GST` + (ctx.cq.valid_till ? ' · valid till ' + fdate(ctx.cq.valid_till) : '') : (ME && ME.role !== 'presales' ? 'Quote files unlock once you issue a quote.' : 'Quote files unlock once the product lead quotes this case.')));
 }
 
 /* ---------- PDF building blocks (A4, mm) ---------- */
@@ -2391,7 +2428,7 @@ function drawBsState() {
   if (st === 'submitted') bn = `Your discount request of ${Number(BS.disc_request_pct)}% is with the product lead. The current quote stays valid meanwhile. Products and CMS are locked until the lead answers, or you withdraw the request.`;
   else if (['quoted', 'revised'].includes(st) && BS.return_note) bn = 'Discount request declined by the product lead: ' + BS.return_note;
   else if (['quoted', 'revised'].includes(st) && dirty) bn = 'Products or CMS changed. Tap Update quote to price the new list. An approved discount stays if the order value changes by 10% or less.';
-  else if (st === 'draft' && !BS.cq) bn = bsLines().length ? 'Tap Generate quote to get the price straight away. No approval is needed.' : BS.id ? 'Add products, then tap Generate quote. The price comes straight away.' : '';
+  else if (st === 'draft' && !BS.cq) bn = bsLines().length ? 'Tap Generate quote to get the price straight away. No approval is needed.' : 'Add products, then tap Generate quote. The price comes straight away.';
   else if (['won', 'lost'].includes(st)) bn = 'This case is closed as ' + st + '.';
   $('bBanner').hidden = !bn; $('bBanner').textContent = bn;
   const namesChanged = !!BS.id && (JSON.stringify(tenderPayload('b')) !== JSON.stringify(tenderOf(BS)) || $('bProject').value.trim() !== (BS.project_name || '') || (BS.partner_id || null) !== (BS.saved_pid || null) || $('bState').value !== (BS.partner_state || '') || $('bEnd').value.trim() !== (BS.end_customer || '') || $('bCons').value.trim() !== (BS.consultant || ''));
@@ -2828,22 +2865,36 @@ function closeForm(c) {
   form.append(cl, kl, pl, nl, err, go); w.append(seg, form); w._pick = pick;
   return w;
 }
+// Modal sheets: Tab stays inside, the page behind does not scroll, Escape or Back closes, focus returns to the button that opened it.
+function modal(sh) {
+  const opener = document.activeElement; document.body.classList.add('modal-open');
+  const done = () => { if (!sh.isConnected) return; sh.remove(); if (!document.querySelector('.sheet')) document.body.classList.remove('modal-open'); window.removeEventListener('popstate', done); if (opener && opener.isConnected && opener.focus) opener.focus({ preventScroll: true }); };
+  sh.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { e.stopPropagation(); done(); return; }
+    if (e.key !== 'Tab') return;
+    const f = [...sh.querySelectorAll('button, input, select, textarea, [tabindex]:not([tabindex="-1"])')].filter(x => !x.disabled && x.offsetParent);
+    if (!f.length) return; const a = f[0], z = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
+  });
+  window.addEventListener('popstate', done);
+  new MutationObserver((m, o) => { if (!sh.isConnected) { o.disconnect(); if (!document.querySelector('.sheet')) document.body.classList.remove('modal-open'); } }).observe(document.body, { childList: true });
+  return done;
+}
 function closeSheet(c, outcome) {
   document.querySelectorAll('.sheet').forEach(x => x.remove());
   const sh = el('div', 'sheet'), card = el('div', 'card list'), top = el('div', 'row between'), x = el('button', 'btn ghost sm', 'Cancel');
-  x.onclick = () => sh.remove(); sh.onclick = e => { if (e.target === sh) sh.remove(); };
   top.append(el('h2', null, c.project_name), x);
   const f = closeForm(c); card.append(top, f); sh.append(card); document.body.append(sh); f._pick(outcome);
   sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-modal', 'true'); sh.setAttribute('aria-label', 'Close ' + c.project_name);
-  sh.addEventListener('keydown', e => { if (e.key === 'Escape') sh.remove(); }); const first = card.querySelector('.opts .opt'); if (first) first.focus();
+  const shut = modal(sh); x.onclick = shut; sh.onclick = e => { if (e.target === sh) shut(); };
+  const first = card.querySelector('.opts .opt'); if (first) first.focus();
 }
 // A small moment for a win: trophy, the project, and back to work with one tap
 function celebrate(c) {
   const sh = el('div', 'sheet win'), card = el('div', 'card empty'), ok = el('button', 'btn', 'Done');
   card.append(art('won', ''), el('b', null, 'Case won'), el('span', 'note', c.project_name + (c.partner_name ? ' · ' + c.partner_name : '')), ok);
   sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-modal', 'true'); sh.setAttribute('aria-label', 'Case won');
-  const close = () => sh.remove(); ok.onclick = close; sh.onclick = e => { if (e.target === sh) close(); }; sh.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
-  sh.append(card); document.body.append(sh); ok.focus(); buzz([20, 60, 20, 60, 40]);
+  sh.append(card); document.body.append(sh); const close = modal(sh); ok.onclick = close; sh.onclick = e => { if (e.target === sh) close(); }; ok.focus(); buzz([20, 60, 20, 60, 40]);
 }
 async function afterClose(c) {
   document.querySelectorAll('.sheet').forEach(x => x.remove());
@@ -2872,7 +2923,7 @@ function stepMarks() {
     const named = !!$('eProject').value.trim() && !!ED.partner_id;
     const ports = [...document.querySelectorAll('[data-pane="ports"] input')].some(i => +i.value > 0);
     const sent = !['draft', 'returned'].includes(ED.status);
-    mark('#vEdit .seg button', [named ? 1 : -1, ports ? 1 : 0, (PROC === 'corio' ? corioInfo(CSEL).cards > 0 : !!ED.cfg) ? 1 : (ports ? -1 : 0), sent ? 1 : 0]);
+    mark('#vEdit .seg button', [named ? 1 : -1, ports ? 1 : 0, (PROC === 'corio' ? corioInfo(CSEL).cards > 0 : !!ED.cfg) ? (cfgProblems().length ? -1 : 1) : (ports ? -1 : 0), sent ? 1 : 0]);
   }
   if (!$('vBs').hidden && BS) {
     const named = !!$('bProject').value.trim() && !!BS.partner_id, n = parseInt(($('bCount').textContent || '0'), 10) || 0;
@@ -2930,7 +2981,7 @@ async function drawPeople() {
   r.members.forEach(m => {
     const row = el('div', 'ppl' + (m.active ? '' : ' off')), a = el('div'), b = el('div'), acts = el('div', 'acts');
     a.append(el('b', null, m.full_name || m.email), el('div', 'note', m.email + ' · ' + m.role));
-    b.append(el('div', 'note', m.role === 'presales' ? (m.territory || '-') + ' · ' + (m.zone || '-') : 'All territories'),
+    b.append(el('div', 'note', m.role === 'presales' ? ((m.territory || '-') === (m.zone || '-') ? (m.zone || '-') + ' zone' : (m.territory || '-') + ' · ' + (m.zone || '-') + ' zone') : 'All territories'),
       el('div', 'note', !m.active ? 'Switched off' : m.must_change ? 'Has not signed in yet' : m.last_sign_in ? 'Last sign-in ' + fdate(m.last_sign_in) : 'Never signed in'),
       el('div', 'note', m.open_cases + ' open case' + (m.open_cases === 1 ? '' : 's')));
     const btn = (t, fn) => { const x = el('button', 'btn ghost sm', t); x.onclick = async () => { x.disabled = true; try { await fn(); } catch (e) { alert(e.message); } finally { x.disabled = false; } }; acts.append(x); };
@@ -3013,7 +3064,7 @@ async function openGhEditor(id) {
   if (id) { try { r = await rpc('qd_case_get', { p_case: id }); } catch (e) { alert(e.message); return loadCases(); } }
   GH = r ? { ...r.case, cq: r.customer_quote, presales_name: r.presales_name } : { id: null, status: 'draft', gh_req: {}, territory: ME.territory };
   UNSAVED = false; $('gErr').hidden = true;
-  $('gCaseNo').textContent = GH.case_no || 'New Green Hippo case'; $('gTerritory').textContent = GH.territory || ME.territory || '';
+  $('gCaseNo').textContent = GH.case_no || 'New Green Hippo case'; $('gTerritory').textContent = 'Territory · ' + (GH.territory || ME.territory || '');
   $('gProject').value = GH.project_name || ''; $('gPartner').value = GH.partner_name || ''; $('gState').value = GH.partner_state || '';
   $('gEnd').value = GH.end_customer || ''; $('gCons').value = GH.consultant || ''; markG(); loadTender('g', GH);
   const q = GH.gh_req || {};
@@ -3105,8 +3156,8 @@ function drawGhState() {
   else if (['quoted', 'revised'].includes(st)) bn = UNSAVED ? 'Saving this change sends the case back to the product lead for a new quote.' : 'Quoted. Changing the requirement sends it back to the product lead for a new quote.';
   ban.textContent = bn; ban.hidden = !bn;
   const go = $('gGo'); go.hidden = !ed || st === 'submitted' || (['quoted', 'revised'].includes(st) && !UNSAVED);
-  go.textContent = ['quoted', 'revised'].includes(st) ? 'Save and re-quote' : 'Send to lead';
-  $('gSave').hidden = !ed; $('gSave').textContent = UNSAVED ? 'Save' : 'Saved'; $('gSave').disabled = !UNSAVED;
+  go.textContent = ['quoted', 'revised'].includes(st) ? 'Save and re-quote' : sendLabel();
+  $('gSave').hidden = !ed; $('gSave').textContent = !GH.id ? 'Save draft' : UNSAVED ? 'Save' : 'Saved'; $('gSave').disabled = !UNSAVED;
   // quote and case tools
   const qc = $('gQuoteCard'), qb = $('gQuote'); qb.replaceChildren();
   if (GH.id && GH.cq) {
@@ -3140,7 +3191,7 @@ $('gGo').onclick = async () => {
   const go = $('gGo'); if (go.disabled) return; go.disabled = true;
   try {
     if (!(await saveGh())) return;
-    if (['draft', 'returned'].includes(GH.status)) { await rpc('qd_case_submit', { p_case: GH.id }); toast('Sent to the product lead'); }
+    if (['draft', 'returned'].includes(GH.status)) { await rpc('qd_case_submit', { p_case: GH.id }); if (ME.role !== 'presales') { UNSAVED = false; return await afterSubmit(GH.id); } toast('Sent to the product lead'); }
     CASES = await rpc('qd_case_list'); await openGhEditor(GH.id);
   } catch (e) { $('gErr').hidden = false; $('gErr').textContent = e.message; }
   finally { go.disabled = false; }
