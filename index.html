@@ -809,7 +809,7 @@ nav.tabs{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v2.12.0';
+const APP_VERSION = 'v2.12.1';
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
 const ICONS = {
@@ -2388,7 +2388,8 @@ const catById = id => (CAT || []).find(p => p.price_id === id);
 const isPlayer = p => !!p && PLAYER_GROUPS.includes(p.group);
 const isWifi = p => !!p && /^WD10[45]$/.test(p.sku);
 const pickable = p => p.group !== 'STORAGE' && p.group !== 'CLOUD' && !isWifi(p);          // storage and Wi-Fi are chosen per player build
-const canWifi = p => !!p && ['HD', 'XD', 'XT'].includes(p.group);
+// BrightSign Series 5 feature matrix: optional WD105 Wi-Fi on every Series 5 player except the AU335; the WD105/WD107 kit also fits the HD6 and XD6.
+const canWifi = p => !!p && ['LS', 'HD', 'XD', 'XT', 'XC'].includes(p.group) && p.variant !== 'win';
 const wifiItem = () => (CAT || []).find(p => p.sku === 'WD107') || (CAT || []).find(p => p.sku === 'WD105');
 const gbOf = s => +(((s.sku + ' ' + s.desc).match(/(\d+)\s*GB/i) || [, 0])[1]);
 const storageFor = p => !p || p.group === 'AU' || p.variant === 'win' ? [] : (CAT || []).filter(s => s.group === 'STORAGE' && (p.ssd || !/SSD/i.test(s.sku))).sort((a, b) => (/SSD/i.test(a.sku) - /SSD/i.test(b.sku)) || gbOf(a) - gbOf(b));
@@ -2403,7 +2404,7 @@ function bsLines() {
   Object.entries(BS.qty).forEach(([k, v]) => { const p = catById(k); if (p && pickable(p) && !isPlayer(p)) add(k, v); });
   return [...m].map(([price_id, qty]) => ({ price_id, qty }));
 }
-const bsSig = () => JSON.stringify([bsLines(), BS.cms || null]);
+const bsSig = () => JSON.stringify([bsLines(), BS.cms || null, !!BS.cmsNone]);
 const bsDirty = () => BS.saved !== bsSig();
 function setBPane(t) { document.querySelectorAll('[data-btab]').forEach(b => b.setAttribute('aria-pressed', b.dataset.btab === t)); document.querySelectorAll('[data-bpane]').forEach(p => p.hidden = p.dataset.bpane !== t); }
 document.querySelectorAll('[data-btab]').forEach(b => b.onclick = () => setBPane(b.dataset.btab));
@@ -2422,7 +2423,7 @@ async function openBsEditor(id, pane) {
         else if (pickable(p)) BS.qty[l.price_id] = (BS.qty[l.price_id] || 0) + Number(l.qty); });
     } else BS = { id: null, case_no: null, status: 'draft', brand: 'brightsign', project_name: '', partner_name: '', partner_id: null, partner_state: '', end_customer: '', consultant: '', territory: ME.territory, bs_req: {}, qty: {}, builds: [] };
   } catch (e) { alert(e.message); return; }
-  BS.cms = (BS.bs_req || {}).cms || null; BS.saved = bsSig(); BS.saved_pid = BS.partner_id || null;
+  BS.cms = (BS.bs_req || {}).cms || null; BS.cmsNone = !BS.cms && !!(BS.bs_req || {}).cms_none; BS.saved = bsSig(); BS.saved_pid = BS.partner_id || null;
   const req = BS.bs_req || {};
   $('bCaseNo').textContent = BS.case_no || 'New BrightSign case';
   $('bTerritory').textContent = 'Territory · ' + (BS.territory || ME.territory);
@@ -2542,7 +2543,7 @@ function bsCount() {
   if (!players && BS.cms) { BS.cmsLast = BS.cms; BS.cms = null; drawBsCms(); }    // no players, no licences
   else if (players && !BS.cms && BS.cmsLast) { BS.cms = BS.cmsLast; BS.cmsLast = null; drawBsCms(); }    // players back: restore the CMS choice
   const h = $('bHint'); let t = '';
-  if (players && !BS.cms) t = `Tip: no CMS chosen yet. Add one on the CMS tab if the customer needs content management.`;
+  if (players && !BS.cms && !BS.cmsNone) t = `CMS not chosen yet. Pick one on the CMS tab, or pick No CMS.`;
   if (nostore) t = (t ? t + ' ' : '') + `${nostore} player${nostore > 1 ? 's have' : ' has'} no storage selected.`;
   h.hidden = !t; h.textContent = t;
 }
@@ -2618,7 +2619,7 @@ async function saveBsNow() {
   try {
     const c = await rpc('qd_case_save', { p: { id: BS.id, brand: 'brightsign', project_name: $('bProject').value.trim(), partner_name: $('bPartner').value.trim(), partner_id: BS.partner_id || null,
       partner_state: $('bState').value, end_customer: $('bEnd').value.trim(), consultant: $('bCons').value.trim(), ...tenderPayload('b'),
-      bs_lines: bsLines(), bs_req: { builds: BS.builds.filter(b => b.qty > 0).map(b => ({ player: b.player, qty: b.qty, storage: b.storage || null, wifi: !!b.wifi })), cms: BS.cms || null } } });
+      bs_lines: bsLines(), bs_req: { builds: BS.builds.filter(b => b.qty > 0).map(b => ({ player: b.player, qty: b.qty, storage: b.storage || null, wifi: !!b.wifi })), cms: BS.cms || null, cms_none: !BS.cms && !!BS.cmsNone } } });
     const keep = { qty: BS.qty, builds: BS.builds, cms: BS.cms, partner_id: BS.partner_id, cq: c.status === 'draft' ? null : BS.cq, presales_name: BS.presales_name };
     BS = Object.assign(c, keep); BS.saved = bsSig(); BS.saved_pid = BS.partner_id || null; UNSAVED = false; $('bCaseNo').textContent = c.case_no; if (/^#new/.test(location.hash)) { history.replaceState(null, '', '#case/' + c.id); LASTHASH = location.hash; } drawBsState(); return true;
   } catch (e) { errBox('bErr', e); return false; }
@@ -2628,6 +2629,7 @@ $('bSave').onclick = async () => { const lbl = $('bSave').textContent; if (await
 $('bGo').onclick = async () => {
   if (!bsNamesOk()) return;
   if (!bsLines().length) { setBPane('products'); errBox('bErr', new Error('Add at least one product.')); return; }
+  if (nPlayers() && !BS.cms && !BS.cmsNone) { setBPane('cms'); errBox('bErr', new Error('Choose the CMS before generating the quote: a CMS, or No CMS.')); return; }
   $('bGo').disabled = true;
   try {
     if (!(await saveBs())) return;
@@ -2658,17 +2660,17 @@ function cmsItems() {
   if (c.mode === 'onprem') { const i = cmsRate(c.vendor, 'onprem', 'install', 0); if (i) out.push({ sku: i.sku, desc: i.desc, qty: 1 }); }
   return out;
 }
-function setCms(next) { BS.cms = next; BS.cmsLast = null; touched('bs'); drawBsCms(); drawBsState(); bsCount(); }
+function setCms(next) { BS.cms = next; BS.cmsNone = !next; BS.cmsLast = null; touched('bs'); drawBsCms(); drawBsState(); bsCount(); }
 function drawBsCms() {
   const box = $('bCms'); if (!box || !BS) return; box.replaceChildren();
   const editable = bsEditable(), n = nPlayers(), c = BS.cms;
   box.append(el('h2', null, 'Content management (CMS)'));
   if (!n) { box.append(el('p', 'note', 'Add players on the Products tab first. CMS licences are one per player.')); return; }
-  box.append(el('p', 'note', `Licences are one per player: ${n} licence${n > 1 ? 's' : ''}.`));
+  box.append(el('p', 'note', `Licences are one per player: ${n} licence${n > 1 ? 's' : ''}. Pick a CMS, or No CMS, before generating the quote.`));
   const grp = (title, items) => { const w = el('div', 'list'); w.style.gap = '6px'; w.append(el('h3', null, title)); const o = el('div', 'opts'); items.forEach(x => o.append(x)); w.append(o); box.append(w); };
   const opt = (label, sub, on, enabled, fn) => { const b = el('button', 'opt', label); b.type = 'button'; if (sub) b.append(el('small', null, sub)); b.setAttribute('aria-pressed', !!on); b.disabled = !editable || !enabled; b.onclick = fn; return b; };
   const anyPriced = v => ['cloud', 'onprem'].some(m => [1, 2, 3, 4, 5].some(y => cmsPriced(v, m, y)));
-  grp('CMS', [opt('No CMS', null, !c, true, () => setCms(null))].concat(Object.keys(CMS_NAMES).map(v => opt(CMS_NAMES[v], anyPriced(v) ? null : 'Rates not set yet', c && c.vendor === v, anyPriced(v), () => {
+  grp('CMS', [opt('No CMS', 'Customer manages content another way', !c && BS.cmsNone, true, () => setCms(null))].concat(Object.keys(CMS_NAMES).map(v => opt(CMS_NAMES[v], anyPriced(v) ? null : 'Rates not set yet', c && c.vendor === v, anyPriced(v), () => {
     const m = c && cmsPriced(v, c.mode, c.years) ? c.mode : ['cloud', 'onprem'].find(mm => [1, 2, 3, 4, 5].some(y => cmsPriced(v, mm, y)));
     const y = c && cmsPriced(v, m, c.years) ? c.years : [1, 2, 3, 4, 5].find(yy => cmsPriced(v, m, yy));
     setCms({ vendor: v, mode: m, years: y });
@@ -2950,7 +2952,7 @@ function stepMarks() {
   }
   if (!$('vBs').hidden && BS) {
     const named = !!$('bProject').value.trim() && !!BS.partner_id, n = parseInt(($('bCount').textContent || '0'), 10) || 0;
-    mark('#vBs .seg button', [named ? 1 : -1, n > 0 ? 1 : -1, n > 0 ? 1 : 0, BS.cq ? 1 : 0]);
+    mark('#vBs .seg button', [named ? 1 : -1, n > 0 ? 1 : -1, n > 0 ? (BS.cms || BS.cmsNone ? 1 : -1) : 0, BS.cq ? 1 : 0]);
   }
 }
 let SMT = null; const stepSoon = () => { cancelAnimationFrame(SMT); SMT = requestAnimationFrame(stepMarks); };
