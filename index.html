@@ -232,6 +232,7 @@ nav.tabs button[aria-pressed="true"]{color:var(--accent);background:color-mix(in
 .qhint{font-size:12px;color:var(--mute)} .qhint.bad{color:var(--bad)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 body.modal-open{overflow:hidden}
+.bchip.gh{color:color-mix(in srgb,var(--gh) 80%,var(--fg))}
 .dtime .chip.info{color:color-mix(in srgb,var(--info) 80%,var(--fg))}
 @media (max-width:640px){.kpi span{white-space:normal;line-height:1.3}}
 /* Phones: inside a case editor the Save / Send bar is the only bottom bar, so the form keeps the screen */
@@ -584,7 +585,7 @@ nav.tabs{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}
     </div>
 
     <div class="card" data-pane="details">
-      <div class="row between"><h2 id="eCaseNo">New case</h2><span class="pill" id="eTerritory"></span></div>
+      <div class="row between"><h2 id="eCaseNo">New tvONE case</h2><span class="pill" id="eTerritory"></span></div>
       <label>Project name <em>required</em><input id="eProject" placeholder="Enter project name" maxlength="120"></label>
       <label class="pplab">Partner <em>required</em><input id="ePartner" placeholder="Search partner, or add a new one" maxlength="120" autocomplete="off"><span class="picked no" id="ePicked">Pick from the partner list</span></label>
       <label>Partner's state <em>optional</em><select id="eState"><option value="">Choose state</option></select></label>
@@ -664,7 +665,7 @@ nav.tabs{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}
         <label>GST %<input type="number" id="sGst" min="0" max="40" step="0.5"></label>
         <label hidden>Billing state<select id="sState"></select></label>
         <label>Quote validity, days<input type="number" id="sValid" min="1" max="365"></label>
-        <label>BrightSign CF<input type="number" id="sCf" min="1" step="1"></label>
+        <label>BrightSign CF<input type="number" id="sCf" min="50" max="250" step="1"></label>
         <label>BrightSign margin %<input type="number" id="sMargin" min="0" max="99" step="0.5"></label>
         <label>Margin floor, tvONE %<input type="number" id="sFloorTv" min="0" max="90" step="0.5"></label>
         <label>Margin floor, BrightSign %<input type="number" id="sFloorBs" min="0" max="90" step="0.5"></label>
@@ -790,7 +791,7 @@ nav.tabs{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}
     <div class="card" data-bpane="quote" hidden><div class="list" id="bQuote"></div></div>
     <div class="err" id="bErr" hidden></div>
     <div class="sticky">
-      <button class="btn ghost" id="bSave">Save</button>
+      <button class="btn ghost" id="bSave">Save draft</button>
       <button class="btn" id="bGo">Generate quote</button>
     </div>
   </section>
@@ -808,7 +809,7 @@ nav.tabs{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v2.11.2';
+const APP_VERSION = 'v2.12.0';
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
 const ICONS = {
@@ -1433,7 +1434,7 @@ async function openEditor(id) {
   PROC = ED.corio ? 'corio' : 'calico';
   CSEL = ED.corio ? { slots: [0, 1, 2].map(i => (ED.corio.slots || [])[i] || null), https: !!ED.corio.https } : { slots: [null, null, null], https: false };
   const editable = isEditable(ED.status);
-  $('eCaseNo').textContent = ED.case_no || 'New case';
+  $('eCaseNo').textContent = ED.case_no || 'New tvONE case';
   $('eTerritory').textContent = 'Territory · ' + (ED.territory || ME.territory);
   drawEditorState();
   $('eProject').value = ED.project_name; $('ePartner').value = ED.partner_name;
@@ -1445,7 +1446,7 @@ async function openEditor(id) {
   $('eSave').textContent = ['draft', 'returned'].includes(ED.status) ? 'Save draft' : 'Save changes';
   ED.ledList = (ED.led || []).map(l => ({ p: Number(l.pixel_pitch), w: l.width_px, h: l.height_px }));
   drawLeds(); drawCorio(); calcTotals(); drawCfg(); drawCorio(); edDocs();
-  $('eExtra').replaceChildren(); if (ED.id) { if (ME.role === 'presales' && ['quoted', 'revised'].includes(ED.status)) $('eExtra').append(closeForm(ED)); if (closedNote(ED)) $('eExtra').append(closedNote(ED)); $('eExtra').append(caseTools(ED)); } setPane('details'); show('vEdit'); setTab(id ? 'cases' : 'new'); navTo(id, 'new/tvone'); LASTHASH = location.hash;
+  $('eExtra').replaceChildren(); if (ED.id) { if (['quoted', 'revised'].includes(ED.status) ? ME.role === 'presales' : ['draft', 'returned', 'submitted'].includes(ED.status)) $('eExtra').append(closeForm(ED)); if (closedNote(ED)) $('eExtra').append(closedNote(ED)); $('eExtra').append(caseTools(ED)); } setPane('details'); show('vEdit'); setTab(id ? 'cases' : 'new'); navTo(id, 'new/tvone'); LASTHASH = location.hash;
 }
 const ledOut = l => Math.ceil((l.w || 0) / 3840) * Math.ceil((l.h || 0) / 2160);
 function drawLeds() {
@@ -1567,8 +1568,15 @@ function saveCase() {
   SAVING = saveCaseNow().finally(() => { SAVING = null; });
   return SAVING;
 }
+// A quote is for one partner, state and site. Changing any of them withdraws it, so ask first.
+function quoteDropOk(c, part, st, end) {
+  if (!c || !['quoted', 'revised'].includes(c.status)) return true;
+  if (part === (c.partner_name || '') && st === (c.partner_state || '') && end === (c.end_customer || '')) return true;
+  return confirm('Changing the partner, the partner\'s state or the end customer withdraws the current quote. ' + (c.brand === 'brightsign' ? 'You then generate a new quote.' : 'The case goes back to the product lead for a new quote.') + '\n\nSave the change?');
+}
 async function saveCaseNow() {
   if (!namesOk()) return false;
+  if (!quoteDropOk(ED, $('ePartner').value.trim(), $('eState').value, $('eEnd').value.trim())) return false;
   errBox('eErr', null); $('eSave').disabled = true;
   try { const sent = payload(); const c = await rpc('qd_case_save', { p: sent }); const cfg = ED.cfg, list = ED.ledList, ack = ED.ack, ackSig = ED.ackSig, cq = ED.cq, pid = ED.partner_id, req = ED.req; ED = c; ED.req = req; ED.ackSig = ackSig; if (pid !== sent.partner_id) { ED.partner_id = pid; UNSAVED = true; } ED.cfg = cfg; ED.ledList = list; ED.ack = ack; ED.cq = cq; UNSAVED = false; $('eCaseNo').textContent = c.case_no; if (/^#new/.test(location.hash)) { history.replaceState(null, '', '#case/' + c.id); LASTHASH = location.hash; } return true; }
   catch (e) { errBox('eErr', e); return false; }
@@ -1694,7 +1702,7 @@ function quoteFieldsCheck(mi, di, ci, vi) {
   const m = mi.value === '' ? NaN : +mi.value, d = di.value === '' ? 0 : +di.value, cf = ci.value === '' ? NaN : +ci.value;
   const bad = [[mi, !(m >= 0 && m < 100), mi.value === '' ? 'Enter the margin %.' : 'Margin must be at least 0 and below 100%.'],
                [di, !(d >= 0 && d <= 90), 'Discount must be between 0 and 90%.'],
-               [ci, !(cf > 0), 'CF must be more than 0.'],
+               [ci, !(cf >= 50 && cf <= 250), 'CF must be between 50 and 250.'],
                [vi, !!vi.value && vi.value < todayISO(), 'Valid till can not be in the past.']];
   bad.forEach(([i, b]) => i.classList.toggle('miss', b));
   const f = bad.find(x => x[1]); return f ? f[2] : '';
@@ -1944,7 +1952,7 @@ async function openReview(id) {
   /* header */
   if (!pane) { const back = el('button', 'btn ghost sm', 'Back to cases'); back.onclick = guarded(loadCases); H.append(back); }
   const head = el('div', 'card'), t = el('div', 'row between');
-  t.append(el('h2', null, c.project_name), chip(c.status));
+  { const tt = el('div', 'row'); tt.style.gap = '8px'; tt.append(el('span', 'bchip' + (c.brand === 'greenhippo' ? ' gh' : c.brand === 'brightsign' ? ' bs' : ''), BRAND[c.brand] || c.brand), el('h2', null, c.project_name)); t.append(tt, chip(c.status)); }
   const wait = c.status === 'submitted' && c.submitted_at ? ` · waiting ${ageDays(c.submitted_at)}d` : '';
   head.append(t, el('div', 'note', `${c.partner_name}${c.partner_state ? ' (' + c.partner_state + ')' : ''} · ${c.case_no} · ${r.presales_name || ''} · ${c.territory}${wait}`));
   if (c.end_customer || c.consultant) head.append(el('div', 'note', [c.end_customer ? 'End customer: ' + c.end_customer : '', c.consultant ? 'Consultant: ' + c.consultant : ''].filter(Boolean).join(' · ')));
@@ -2035,7 +2043,7 @@ async function openReview(id) {
     noteAction([rb], ta, async () => { await rpc('qd_case_return_v2', { p_case: c.id, p_note: ta.value.trim(), p_seen: c.updated_at }); toast('Returned to presales'); await refreshAfter(c.id); });
     act.append(lb, rb);
   }
-  if (['quoted', 'revised'].includes(c.status)) act.append(closeForm(c));
+  if (['quoted', 'revised', 'submitted', 'returned', 'draft'].includes(c.status)) act.append(closeForm(c));
   if (closedNote(c)) act.append(closedNote(c));
   if (reopenForm(c)) act.append(reopenForm(c));
   if (act.childElementCount) S.append(act);
@@ -2440,6 +2448,7 @@ function drawBsState() {
   $('bBanner').hidden = !bn; $('bBanner').textContent = bn;
   const namesChanged = !!BS.id && (JSON.stringify(tenderPayload('b')) !== JSON.stringify(tenderOf(BS)) || $('bProject').value.trim() !== (BS.project_name || '') || (BS.partner_id || null) !== (BS.saved_pid || null) || $('bState').value !== (BS.partner_state || '') || $('bEnd').value.trim() !== (BS.end_customer || '') || $('bCons').value.trim() !== (BS.consultant || ''));
   // On a quoted case, Save only appears for a name change; product changes go through Update quote.
+  $('bSave').textContent = ['draft', 'returned'].includes(st) ? 'Save draft' : 'Save changes';
   $('bSave').hidden = !editable || (['quoted', 'revised', 'submitted'].includes(st) && (!namesChanged || dirty));
   const go = editable && (['draft', 'returned'].includes(st) || (['quoted', 'revised'].includes(st) && dirty));
   $('bGo').hidden = !go; $('bGo').textContent = ['quoted', 'revised'].includes(st) ? 'Update quote' : 'Generate quote';
@@ -2551,6 +2560,7 @@ function bsQuoteTable(lines, total, state) {
 function drawBsQuote() {
   drawBsQuoteBody(); if (!BS || !BS.id) return;
   if (ME.role === 'presales' && ['quoted', 'revised'].includes(BS.status) && !bsDirty()) { const s = el('div', 'sub'); s.append(closeForm(BS)); $('bQuote').append(s); }
+  else if (BS.id && ['draft', 'returned'].includes(BS.status) && !BS.cq) { const s = el('div', 'sub'); s.append(closeForm(BS)); $('bQuote').append(s); }
   if (closedNote(BS)) $('bQuote').append(closedNote(BS));
   if (BS.cq && BS.status !== 'draft') $('bQuote').append(caseTools(BS, () => drawBsState()));
 }
@@ -2603,6 +2613,7 @@ const markB = partnerPicker('b');
 function saveBs() { if (BSAVING) return BSAVING; BSAVING = saveBsNow().finally(() => { BSAVING = null; }); return BSAVING; }
 async function saveBsNow() {
   if (!bsNamesOk()) return false;
+  if (!quoteDropOk(BS, $('bPartner').value.trim(), $('bState').value, $('bEnd').value.trim())) return false;
   errBox('bErr', null); $('bSave').disabled = true;
   try {
     const c = await rpc('qd_case_save', { p: { id: BS.id, brand: 'brightsign', project_name: $('bProject').value.trim(), partner_name: $('bPartner').value.trim(), partner_id: BS.partner_id || null,
@@ -2613,7 +2624,7 @@ async function saveBsNow() {
   } catch (e) { errBox('bErr', e); return false; }
   finally { $('bSave').disabled = false; }
 }
-$('bSave').onclick = async () => { if (await saveBs()) { $('bSave').textContent = 'Saved'; setTimeout(() => $('bSave').textContent = 'Save', 1500); } };
+$('bSave').onclick = async () => { const lbl = $('bSave').textContent; if (await saveBs()) { $('bSave').textContent = 'Saved'; setTimeout(() => { if ($('bSave').textContent === 'Saved') $('bSave').textContent = lbl; }, 1500); } };
 $('bGo').onclick = async () => {
   if (!bsNamesOk()) return;
   if (!bsLines().length) { setBPane('products'); errBox('bErr', new Error('Add at least one product.')); return; }
@@ -2750,7 +2761,7 @@ async function drawMissing() {
 }
 ['sGst', 'sState', 'sValid', 'sCf', 'sMargin', 'sPay', 'sDel', 'sFloorTv', 'sFloorBs', 'sFloorGh'].forEach(i => $(i).addEventListener('input', () => { DIRTY.admin = true; }));
 $('sSave').onclick = async () => {
-  const chk = [['sGst', 0, 40, 'GST must be 0 to 40%.'], ['sValid', 1, 365, 'Validity must be 1 to 365 days.'], ['sCf', 0.01, 100000, 'BrightSign CF must be more than 0.'], ['sMargin', 0, 99, 'BrightSign margin must be 0 to 99%.'],
+  const chk = [['sGst', 0, 40, 'GST must be 0 to 40%.'], ['sValid', 1, 365, 'Validity must be 1 to 365 days.'], ['sCf', 50, 250, 'BrightSign CF must be between 50 and 250.'], ['sMargin', 0, 99, 'BrightSign margin must be 0 to 99%.'],
     ['sFloorTv', 0, 90, 'Margin floor must be 0 to 90%.'], ['sFloorBs', 0, 90, 'Margin floor must be 0 to 90%.'], ['sFloorGh', 0, 90, 'Margin floor must be 0 to 90%.']];
   for (const [id, lo, hi, msg] of chk) { const v = $(id).value; const bad = v === '' || !(+v >= lo && +v <= hi); $(id).classList.toggle('miss', bad); if (bad) { errBox('sErr', new Error(msg)); $(id).focus(); return; } }
   $('sSave').disabled = true; errBox('sErr', null);
@@ -2797,6 +2808,7 @@ const HIST = {
   returned: x => 'Returned to presales' + (x.detail.note ? ': ' + x.detail.note : ''),
   closed: x => 'Closed as ' + x.detail.outcome + (x.detail.category ? ' · ' + x.detail.category : '') + (x.detail.competitor ? ' · vs ' + x.detail.competitor : '') + (x.detail.competitor_price ? ' at INR ' + inr(x.detail.competitor_price) : '') + (x.detail.reason ? ' · ' + x.detail.reason : ''),
   follow_up_set: x => x.detail.date ? 'Follow-up set for ' + fdate(x.detail.date) : 'Follow-up cleared',
+  quote_withdrawn: x => 'Quote withdrawn' + (x.detail && x.detail.reason ? ' (' + x.detail.reason + ')' : ''),
   reopened: x => 'Reopened by the product lead' + (x.detail.note ? ': ' + x.detail.note : '')
 };
 function caseTools(c, after) {
@@ -2804,7 +2816,7 @@ function caseTools(c, after) {
   if (['quoted', 'revised'].includes(c.status)) {
     w.append(el('h3', null, 'Next follow-up'));
     const r = el('div', 'row'), i = el('input'), sv = el('button', 'btn ghost sm', 'Save'), cl = el('button', 'btn ghost sm', 'Clear');
-    i.type = 'date'; i.min = todayISO(); i.value = c.follow_up || ''; i.setAttribute('aria-label', 'Next follow-up date'); i.style.maxWidth = '190px';
+    i.type = 'date'; i.min = todayISO(); i.max = plusDaysISO(365); i.value = c.follow_up || ''; i.setAttribute('aria-label', 'Next follow-up date'); i.style.maxWidth = '190px';
     const set = async v => { sv.disabled = cl.disabled = true; try { const x = await rpc('qd_case_follow_up', { p_case: c.id, p_date: v || null }); c.follow_up = x.follow_up; toast(v ? 'Follow-up set for ' + fdate(v) : 'Follow-up cleared'); if (after) after(); } catch (e) { alert(e.message); } finally { sv.disabled = cl.disabled = false; } };
     sv.onclick = () => { if (!i.value) { i.classList.add('miss'); i.focus(); return; } set(i.value); }; cl.onclick = () => { i.value = ''; set(null); };
     const quick = el('div', 'opts');
@@ -2838,9 +2850,13 @@ const WHY = { won: ['Price', 'Spec or features', 'Relationship', 'Brand preferen
 const RIVALS = { greenhippo: ['disguise', 'Pixera', 'Resolume', 'Watchout', 'Millumin', 'TouchDesigner', 'Other'], tvone: ['Novastar', 'Datapath', 'Barco', 'Christie', 'Analog Way', 'Extron', 'RGB Spectrum', 'Kramer', 'Other'], brightsign: ['Android media box', 'Samsung SoC / MagicInfo', 'LG webOS', 'Mini PC', 'Xibo / Yodeck box', 'Other'] };
 function closeForm(c) {
   const w = el('div', 'list'); w.style.gap = '8px';
-  w.append(el('h3', null, 'Close the case'), el('p', 'note', ME.role === 'presales' ? 'Close the case as soon as the partner tells you the result. The reason and competitor feed win/loss reporting.' : 'Presales can re-quote until the case is closed. The reason and competitor feed win/loss reporting.'));
+  if (c.brand === 'brightsign' && c.status === 'submitted') { w.hidden = true; w._pick = () => { }; return w; }   // a discount request on a live quote: answer it first
+  // No quote yet: the only way out is closing it as dropped, with the reasons that fit an enquiry that died.
+  const unq = !['quoted', 'revised'].includes(c.status), why = o => unq ? ['Project dropped or postponed', 'Partner lost the bid', 'Spec changed', 'Other'] : WHY[o];
+  if (unq) w.append(el('h3', null, 'Enquiry dropped?'), el('p', 'note', 'There is no live quote on this case. If the project is dead, close it here so it leaves the open list and counts in win/loss reporting.'));
+  else w.append(el('h3', null, 'Close the case'), el('p', 'note', ME.role === 'presales' ? 'Close the case as soon as the partner tells you the result. The reason and competitor feed win/loss reporting.' : 'Presales can re-quote until the case is closed. The reason and competitor feed win/loss reporting.'));
   let outcome = null;
-  const seg = el('div', 'row'), bw = el('button', 'btn ghost', 'Won'), bl = el('button', 'btn ghost', 'Lost'); seg.append(bw, bl);
+  const seg = el('div', 'row'), bw = el('button', 'btn ghost', 'Won'), bl = el('button', 'btn ghost', unq ? 'Close as dropped' : 'Lost'); if (unq) seg.append(bl); else seg.append(bw, bl);
   const form = el('div', 'list'); form.hidden = true; form.style.gap = '8px';
   const cl = el('label', null, 'Why'), cat = el('select'); cat.hidden = true; const whyBox = el('div', 'opts'); cl.append(cat, whyBox);
   const kl = el('label', null, 'Competitor brand'), comp = el('input'), dl = el('datalist'); dl.id = 'rv' + c.id.slice(0, 8);
@@ -2852,11 +2868,11 @@ function closeForm(c) {
   const pick = o => {
     outcome = o; bw.className = 'btn' + (o === 'won' ? '' : ' ghost'); bl.className = 'btn' + (o === 'lost' ? '' : ' ghost');
     cat.replaceChildren(el('option', null, 'Choose…')); cat.firstChild.value = '';
-    WHY[o].forEach(x => { const op = el('option', null, x); op.value = x; cat.append(op); });
+    why(o).forEach(x => { const op = el('option', null, x); op.value = x; cat.append(op); }); kl.hidden = pl.hidden = unq;
     kl.firstChild.textContent = o === 'won' ? 'Competitor brand (optional)' : 'Competitor brand';
-    whyBox.replaceChildren(); WHY[o].forEach(x => { const b = el('button', 'opt', x); b.type = 'button'; b.setAttribute('aria-pressed', 'false');
+    whyBox.replaceChildren(); why(o).forEach(x => { const b = el('button', 'opt', x); b.type = 'button'; b.setAttribute('aria-pressed', 'false');
       b.onclick = () => { cat.value = x; cat.classList.remove('miss'); whyBox.querySelectorAll('.opt').forEach(y => y.setAttribute('aria-pressed', String(y === b))); err.hidden = true; }; whyBox.append(b); });
-    go.textContent = o === 'won' ? 'Close as won' : 'Close as lost'; form.hidden = false; err.hidden = true;
+    go.textContent = o === 'won' ? 'Close as won' : unq ? 'Close as dropped' : 'Close as lost'; form.hidden = false; err.hidden = true; if (unq) bl.hidden = true;
   };
   bw.onclick = () => pick('won'); bl.onclick = () => pick('lost');
   go.onclick = async () => {
@@ -3164,7 +3180,7 @@ function drawGhState() {
   ban.textContent = bn; ban.hidden = !bn;
   const go = $('gGo'); go.hidden = !ed || st === 'submitted' || (['quoted', 'revised'].includes(st) && !UNSAVED);
   go.textContent = ['quoted', 'revised'].includes(st) ? 'Save and re-quote' : sendLabel();
-  $('gSave').hidden = !ed; $('gSave').textContent = !GH.id ? 'Save draft' : UNSAVED ? 'Save' : 'Saved'; $('gSave').disabled = !UNSAVED;
+  $('gSave').hidden = !ed; $('gSave').textContent = !GH.id || ['draft', 'returned'].includes(st) ? (GH.id && !UNSAVED ? 'Saved' : 'Save draft') : UNSAVED ? 'Save changes' : 'Saved'; $('gSave').disabled = !UNSAVED;
   // quote and case tools
   const qc = $('gQuoteCard'), qb = $('gQuote'); qb.replaceChildren();
   if (GH.id && GH.cq) {
@@ -3174,6 +3190,7 @@ function drawGhState() {
     g.append(waButton(GH, GH.cq), mk('Quote PDF', bsQuotePdf), mk('Quote Excel', bsQuoteXlsx)); qb.append(g);
   }
   if (GH.id && ME.role === 'presales' && ['quoted', 'revised'].includes(st) && !UNSAVED) { const sb2 = el('div', 'sub'); sb2.append(closeForm(GH)); qb.append(sb2); }
+  else if (GH.id && ['draft', 'returned', 'submitted'].includes(st) && !UNSAVED) { const sb2 = el('div', 'sub'); sb2.append(closeForm(GH)); qb.append(sb2); }
   if (GH.id && closedNote(GH)) qb.append(closedNote(GH));
   if (GH.id && st !== 'draft') qb.append(caseTools(GH, () => drawGhState()));
   qc.hidden = !qb.childElementCount;
@@ -3183,6 +3200,7 @@ async function saveGh() {
   const proj = $('gProject').value.trim(), part = $('gPartner').value.trim();
   $('gProject').classList.toggle('miss', !proj); $('gPartner').classList.toggle('miss', !part);
   if (!proj || !part) { $('gErr').hidden = false; $('gErr').textContent = 'Enter the project name and pick the partner.'; return false; }
+  if (!quoteDropOk(GH, part, $('gState').value, $('gEnd').value.trim())) return false;
   const btn = $('gSave'); btn.disabled = true; btn.textContent = 'Saving…';
   try {
     const c = await rpc('qd_case_save', { p: { id: GH.id, brand: 'greenhippo', project_name: proj, partner_name: part, partner_id: GH.partner_id || null,
@@ -3210,9 +3228,9 @@ function reviewGh(r, pane, host) {
   const root = el('div', 'rv'), H = el('div', 'list rvh'), S = el('div', 'list rvside'), B = el('div', 'list rvbody');
   if (!pane) { const back = el('button', 'btn ghost sm', 'Back to cases'); back.onclick = guarded(loadCases); H.append(back); }
   const head = el('div', 'card'), t = el('div', 'row between');
-  t.append(el('h2', null, c.project_name), chip(c.status));
+  { const tt = el('div', 'row'); tt.style.gap = '8px'; tt.append(el('span', 'bchip' + (c.brand === 'greenhippo' ? ' gh' : c.brand === 'brightsign' ? ' bs' : ''), BRAND[c.brand] || c.brand), el('h2', null, c.project_name)); t.append(tt, chip(c.status)); }
   const wait = c.status === 'submitted' && c.submitted_at ? ` · waiting ${ageDays(c.submitted_at)}d` : '';
-  head.append(t, el('div', 'note', `Green Hippo · ${c.partner_name}${c.partner_state ? ' (' + c.partner_state + ')' : ''} · ${c.case_no} · ${r.presales_name || ''} · ${c.territory}${wait}`));
+  head.append(t, el('div', 'note', `${c.partner_name}${c.partner_state ? ' (' + c.partner_state + ')' : ''} · ${c.case_no} · ${r.presales_name || ''} · ${c.territory}${wait}`));
   if (c.end_customer || c.consultant) head.append(el('div', 'note', [c.end_customer ? 'End customer: ' + c.end_customer : '', c.consultant ? 'Consultant: ' + c.consultant : ''].filter(Boolean).join(' · ')));
   if (c.tender_no || c.bid_due || c.gem) head.append(el('div', 'note', [c.gem ? 'GeM bid' : 'Tender', c.tender_no, c.bid_due ? 'due ' + fdate(c.bid_due) : '', c.emd_inr ? 'EMD INR ' + inr(c.emd_inr) : '', c.maf_needed ? 'MAF needed' : ''].filter(Boolean).join(' · ')));
   const q = gh.plan.req || {};
@@ -3262,7 +3280,7 @@ function reviewGh(r, pane, host) {
     noteAction([rb], ta, async () => { await rpc('qd_case_return_v2', { p_case: c.id, p_note: ta.value.trim(), p_seen: c.updated_at }); toast('Returned to presales'); await refreshAfter(c.id); });
     act.append(lb, rb);
   }
-  if (['quoted', 'revised'].includes(c.status)) act.append(closeForm(c));
+  if (['quoted', 'revised', 'submitted', 'returned', 'draft'].includes(c.status)) act.append(closeForm(c));
   if (closedNote(c)) act.append(closedNote(c));
   if (reopenForm(c)) act.append(reopenForm(c));
   if (act.childElementCount) S.append(act);
@@ -3376,7 +3394,7 @@ function reviewBs(r, pane, host) {
     noteAction([rb], ta, async () => { await rpc('qd_case_return_v2', { p_case: c.id, p_note: ta.value.trim(), p_seen: c.updated_at }); toast('Discount request declined'); await refreshAfter(c.id); });
     act.append(lb, rb);
   }
-  if (['quoted', 'revised'].includes(c.status)) act.append(closeForm(c));
+  if (['quoted', 'revised', 'submitted', 'returned', 'draft'].includes(c.status)) act.append(closeForm(c));
   if (closedNote(c)) act.append(closedNote(c));
   if (reopenForm(c)) act.append(reopenForm(c));
   if (act.childElementCount) S.append(act);
