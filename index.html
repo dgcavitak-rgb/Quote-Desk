@@ -507,6 +507,8 @@ nav.tabs #tabNew[aria-pressed="true"]{background:var(--accent);color:var(--accen
 .dt-who{display:flex;align-items:center;gap:10px;min-width:0} .dt-who b{display:block} .dt-who small{display:block}
 .av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;font:600 12px var(--body);color:color-mix(in srgb,var(--accent) 80%,var(--fg));background:color-mix(in srgb,var(--accent) 14%,transparent)}
 .dt-row .warn{color:var(--warn);font-weight:600}
+/* Phones: each presales becomes a small card, every figure labelled, nothing hidden off to the side */
+@media (max-width:640px){.dt-hd{display:none}.dt-row{min-width:0;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 10px;padding:12px}.dt-who,.dt-row>span:last-child{grid-column:1/-1}.dt-row>span[data-l]::before{content:attr(data-l);display:block;font:500 11px var(--body);color:var(--mute);margin-bottom:2px}.dt-row>span:last-child::before{display:inline;margin-right:6px}}
 @media (min-width:900px){
   .dbanner{grid-column:span 12} .dtiles{grid-column:span 12}
   .dchart{grid-column:span 8} .ddonut{grid-column:span 4}
@@ -806,7 +808,7 @@ nav.tabs{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v2.11.1';
+const APP_VERSION = 'v2.11.2';
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
 const ICONS = {
@@ -1906,7 +1908,8 @@ function dashTeam(D) {
     const r = el('div', 'dt-row'), who = el('span', 'dt-who'), av = el('span', 'av', (m.name || '?').split(' ').map(x => x[0]).slice(0, 2).join(''));
     const nm = el('span'); nm.append(el('b', null, m.name), el('small', 'note', m.territory || '')); who.append(av, nm);
     const la = el('span', m.last_active ? null : 'warn', m.last_active ? relTime(m.last_active) : 'Not signed in');
-    r.append(who, el('span', 'mono', String(m.open_n)), el('span', 'mono', String(m.quotes_n)), el('span', 'mono', m.won_n + ' / ' + m.lost_n), el('span', 'mono', inrShort(m.pipeline_inr)), la); t.append(r);
+    const st = (l, v) => { const x = el('span', 'mono', v); x.dataset.l = l; return x; }; la.dataset.l = 'Last active';
+    r.append(who, st('Open', String(m.open_n)), st('Quotes', String(m.quotes_n)), st('Won / lost', m.won_n + ' / ' + m.lost_n), st('Pipeline', inrShort(m.pipeline_inr)), la); t.append(r);
   });
   c.append(t); return c;
 }
