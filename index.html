@@ -448,6 +448,62 @@ nav.tabs #tabNew[aria-pressed="true"]{background:var(--accent);color:var(--accen
 .dial .dtxt{display:flex;flex-direction:column;gap:2px;min-width:0}
 .dial .dtxt b{font:600 26px/30px var(--mono);font-variant-numeric:tabular-nums}
 .dial .dtxt small{font:500 12px var(--body);color:var(--mute)}
+
+/* dashboard */
+.dash{display:flex;flex-direction:column;gap:16px}
+.dhead{flex-wrap:wrap;gap:12px} .dhead h2{margin:0} .dhead .note{display:block}
+.dgrid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px}
+.dgrid>*{grid-column:span 12;min-width:0}
+.dbanner{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;color:#fff;background:radial-gradient(120% 140% at 0% 0%,#2a5bd7 0%,#12204a 55%,#0b1330 100%);box-shadow:var(--e2)}
+.dbanner{text-align:left;flex-direction:row;align-items:center}.dbanner .db-l{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1 1 280px}.dbanner .btn{flex:none}
+.dbanner .db-k{font:600 13px var(--body);opacity:.85;letter-spacing:.02em}
+.dbanner .db-big{font:600 44px/48px var(--mono);font-variant-numeric:tabular-nums}
+.dbanner .db-s{font:500 14px var(--body);opacity:.9}
+.dbanner .btn{background:#fff;color:#0b1330;box-shadow:none}
+.dtiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px}
+.dtile{display:flex;flex-direction:column;gap:10px;padding:16px 18px}
+.dt-h{display:flex;align-items:center;gap:8px;color:var(--mute);font:600 13px var(--body)} .dt-h .ic{width:18px;height:18px;color:var(--accent)}
+.dt-b{display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
+.dt-l{display:flex;flex-direction:column;gap:6px;min-width:0}
+.dt-big{font:600 30px/34px var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.dsub{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.dpill{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:2px 8px;font:600 12px var(--body);white-space:nowrap}
+.dpill.ok{color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,transparent)} .dpill.bad{color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,transparent)} .dpill.mut{color:var(--mute);background:color-mix(in srgb,var(--fg) 6%,transparent)}
+.ring{position:relative;width:56px;height:56px;flex:none;color:var(--accent)} .ring svg{width:56px;height:56px}
+.ring.ok{color:var(--ok)} .ring.bad{color:var(--bad)} .ring.info{color:var(--accent)}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font:600 12px var(--mono);color:var(--fg)}
+.dchart h3,.ddonut h3,.datt h3,.dfeed h3,.dteam h3{margin:0}
+.dlegend{display:flex;gap:12px;font:500 12px var(--body);color:var(--mute)} .dlegend i,.dtip i,.dd-r i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.dsvg{position:relative;margin-top:12px} .dsvg svg{width:100%;height:auto;display:block}
+.dtip{position:absolute;top:0;transform:translateX(-50%);background:#0b1330;color:#fff;border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:2px;font:500 12px var(--body);pointer-events:none;box-shadow:var(--e2);white-space:nowrap}
+.dtip b{font:600 12px var(--body)}
+.dd-b{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-top:10px}
+.dd-fig{position:relative;width:150px;height:150px;flex:none} .dd-fig svg{width:150px;height:150px}
+.dd-c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center} .dd-c b{font:600 18px var(--mono)} .dd-c small{color:var(--mute);font:500 12px var(--body)}
+.dd-l{display:flex;flex-direction:column;gap:10px;flex:1;min-width:150px}
+.dd-r{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center} .dd-r span{font:600 14px var(--body)} .dd-r b{font:600 14px var(--mono);text-align:right} .dd-r small{grid-column:1/-1}
+.dlist{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.drow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--panel2);border:0;border-radius:14px;padding:10px 12px;color:var(--fg);cursor:pointer;min-height:48px}
+.drow:hover{background:color-mix(in srgb,var(--accent) 7%,var(--panel2))}
+.drow>.ic{width:18px;height:18px;color:var(--mute);flex:none}
+.dic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;flex:none} .dic .ic{width:18px;height:18px}
+.dic.bad{color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,transparent)} .dic.warn{color:var(--warn);background:color-mix(in srgb,var(--warn) 14%,transparent)} .dic.info{color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent)}
+.dtx{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1} .dtx b,.dtx .note{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dtime{display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:118px;flex:none} .dtime small{font:500 12px var(--body);color:var(--mute)}
+.dtable{display:flex;flex-direction:column;gap:6px;margin-top:10px;overflow-x:auto}
+.dt-row{display:grid;grid-template-columns:minmax(180px,2fr) repeat(4,minmax(70px,1fr)) minmax(110px,1fr);gap:10px;align-items:center;padding:8px 12px;border-radius:14px;background:var(--panel2);min-width:640px}
+.dt-hd{background:none;font:600 12px var(--body);color:var(--mute);padding-top:0;padding-bottom:0}
+.dt-who{display:flex;align-items:center;gap:10px;min-width:0} .dt-who b{display:block} .dt-who small{display:block}
+.av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;flex:none;font:600 12px var(--body);color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.dt-row .warn{color:var(--warn);font-weight:600}
+@media (min-width:900px){
+  .dbanner{grid-column:span 12} .dtiles{grid-column:span 12}
+  .dchart{grid-column:span 8} .ddonut{grid-column:span 4}
+  .datt{grid-column:span 6} .dfeed{grid-column:span 6} .dteam{grid-column:span 12}
+  .ddonut .dd-b{flex-direction:column;align-items:stretch} .ddonut .dd-fig{align-self:center}
+}
+@media (min-width:1200px){ .dtiles.four{grid-template-columns:repeat(4,minmax(0,1fr))} }
+nav.tabs{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}
 .sticky:not(:has(> :not([hidden]))){display:none}
 .dial.ok .dtxt b{color:var(--ok)} .dial.warn .dtxt b{color:var(--warn)} .dial.bad .dtxt b{color:var(--bad)} .dial.neutral .dtxt b{color:var(--accent)}
 </style>
@@ -489,7 +545,7 @@ nav.tabs #tabNew[aria-pressed="true"]{background:var(--accent);color:var(--accen
   <section id="vList" hidden>
     <div class="split" id="listSplit">
       <div class="list">
-        <div class="row between" id="listHead"><h2 id="listTitle">My cases</h2><div class="row"><button class="btn ghost sm" id="adminBtn" hidden>Admin</button><button class="btn ghost sm" id="exportBtn">Export</button><button class="btn sm" id="newCase">New case</button></div></div>
+        <div class="row between" id="listHead"><h2 id="listTitle">My cases</h2><div class="row"><button class="btn ghost sm" id="dashBtn">Dashboard</button><button class="btn ghost sm" id="adminBtn" hidden>Admin</button><button class="btn ghost sm" id="exportBtn">Export</button><button class="btn sm" id="newCase">New case</button></div></div>
         <div class="notice" id="notice" hidden></div>
         <div class="card" id="inbox" hidden></div>
         <div class="k3" id="kpis" hidden></div>
@@ -499,6 +555,9 @@ nav.tabs #tabNew[aria-pressed="true"]{background:var(--accent);color:var(--accen
       <div id="sidePane" class="list"></div>
     </div>
   </section>
+
+  <!-- Dashboard: lead sees everything, presales see their own cases -->
+  <section id="vDash" hidden><div id="dash" class="dash"></div></section>
 
   <!-- Case editor (presales, or lead creating a case) -->
   <section id="vEdit" class="list" hidden>
@@ -725,6 +784,7 @@ nav.tabs #tabNew[aria-pressed="true"]{background:var(--accent);color:var(--accen
 </div>
 <nav class="tabs" id="tabs" hidden>
   <button id="tabCases" aria-pressed="true">Cases</button>
+  <button id="tabDash" aria-pressed="false">Dashboard</button>
   <button id="tabNew" aria-pressed="false" aria-label="New case"><span class="vh">New case</span></button>
 </nav>
 
@@ -735,7 +795,7 @@ nav.tabs #tabNew[aria-pressed="true"]{background:var(--accent);color:var(--accen
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v2.9.0';
+const APP_VERSION = 'v2.10.0';
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
 const ICONS = {
@@ -922,7 +982,7 @@ function corioShort(i, r) {
 }
 let ME = null, CASES = [], FILTER = 'all', ED = null;
 
-function show(view) { ['vAuth', 'vNoAccess', 'vList', 'vEdit', 'vBrand', 'vBs', 'vGh', 'vRates', 'vAdmin'].forEach(v => $(v).hidden = v !== view); window.scrollTo(0, 0); }
+function show(view) { ['vAuth', 'vNoAccess', 'vList', 'vDash', 'vEdit', 'vBrand', 'vBs', 'vGh', 'vRates', 'vAdmin'].forEach(v => $(v).hidden = v !== view); window.scrollTo(0, 0); }
 function chip(status) { const s = STATUS[status] || [status, 'mut']; return el('span', 'chip ' + s[1], s[0]); }
 async function rpc(name, args) {
   const { data, error } = await sb.rpc(name, args || {});
@@ -1043,6 +1103,7 @@ async function go(h) {
     const m = (h || '').replace(/^#/, '');
     if (m === 'rates' && ME.role === 'lead') await openRates();
     else if (m === 'admin' && ME.role === 'lead') await openAdmin();
+    else if (m === 'dash') await openDash();
     else if (m === 'new') await pickBrand();
     else if (m === 'new/bs') await openBsEditor(null);
     else if (m === 'new/tvone') await openEditor(null);
@@ -1122,7 +1183,7 @@ async function boot() {
   ['eState', 'bState', 'gState', 'sState'].forEach(id => { const sel = $(id); if (sel.options.length > 1) return; (SET.states || []).forEach(st => { const o = el('option', null, st); o.value = st; sel.append(o); }); });
   document.querySelector('.wrap').classList.toggle('wide', ME.role !== 'presales');
   const h = location.hash;
-  if (/^#(case\/|new|rates|admin)/.test(h)) await go(h); else await loadCases();
+  if (/^#(case\/|new|rates|admin|dash)/.test(h)) await go(h); else await loadCases();
 }
 
 /* ---------- Case list ---------- */
@@ -1499,9 +1560,10 @@ $('eSubmit').onclick = async () => {
 $('backFromEdit').onclick = guarded(loadCases);
 $('newCase').onclick = guarded(() => pickBrand());
 $('tabNew').onclick = guarded(() => pickBrand());
-$('tabCases').prepend(icon('folder')); $('tabNew').prepend(icon('plus'));
+$('tabCases').prepend(icon('folder')); $('tabDash').prepend(icon('trend')); $('tabNew').prepend(icon('plus'));
+$('tabDash').onclick = guarded(() => openDash()); $('dashBtn').onclick = guarded(() => openDash());
 $('tabCases').onclick = guarded(loadCases);
-function setTab(t) { $('tabCases').setAttribute('aria-pressed', t === 'cases'); $('tabNew').setAttribute('aria-pressed', t === 'new'); }
+function setTab(t) { $('tabCases').setAttribute('aria-pressed', t === 'cases'); $('tabDash').setAttribute('aria-pressed', t === 'dash'); $('tabNew').setAttribute('aria-pressed', t === 'new'); }
 
 /* ---------- Calico PDF ---------- */
 function parsePdf(t) {
@@ -1655,6 +1717,165 @@ function drawDial(box, eff, floor, show) {
   box.innerHTML = `<svg viewBox="0 0 132 82" aria-hidden="true">${g}</svg><div class="dtxt"><b>${eff.toFixed(1)}%</b><small>Margin after discount</small><small>${floor > 0 ? (eff < floor ? `Below your ${floor}% floor` : `Floor ${floor}%`) : 'No floor set for this brand'}</small></div>`;
   box.setAttribute('role', 'img'); box.setAttribute('aria-label', `Margin after discount ${eff.toFixed(1)}%` + (floor > 0 ? (eff < floor ? `, below the ${floor}% floor` : `, floor ${floor}%`) : ''));
 }
+
+/* ================= Dashboard ================= */
+let DASH_DAYS = 30;
+const inrShort = v => { v = Number(v) || 0; const a = Math.abs(v); return '₹ ' + (a >= 1e7 ? (v / 1e7).toFixed(a >= 1e8 ? 0 : 1) + ' Cr' : a >= 1e5 ? (v / 1e5).toFixed(a >= 1e6 ? 0 : 1) + ' L' : a >= 1e3 ? (v / 1e3).toFixed(0) + ' K' : inr(v)); };
+const relTime = t => { if (!t) return 'never'; const m = Math.round((Date.now() - new Date(t)) / 60000); if (m < 1) return 'just now'; if (m < 60) return m + 'm ago'; const h = Math.round(m / 60); if (h < 24) return h + 'h ago'; const d = Math.round(h / 24); return d < 30 ? d + 'd ago' : fdate(t); };
+function deltaPill(now, prev, unit) {
+  if (prev == null || now == null) return null;
+  let txt, up;
+  if (unit === 'pts') { const dd = Math.round((now - prev) * 10) / 10; if (!dd) return el('span', 'dpill mut', '= same as before'); up = dd > 0; txt = (up ? '▲ +' : '▼ ') + dd + ' pts'; }
+  else { if (!prev) return now ? el('span', 'dpill ok', '▲ new') : null; const pc = Math.round((now - prev) / prev * 100); if (!pc) return el('span', 'dpill mut', '= same as before'); up = pc > 0; txt = (up ? '▲ +' : '▼ ') + pc + '%'; }
+  const p = el('span', 'dpill ' + (up ? 'ok' : 'bad'), txt); p.title = 'Compared with the previous ' + DASH_DAYS + ' days'; return p;
+}
+function ring(pct, cls, label) {
+  const v = Math.max(0, Math.min(100, Number(pct) || 0)), R = 22, C = 2 * Math.PI * R, d = el('div', 'ring ' + (cls || ''));
+  d.innerHTML = `<svg viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="${R}" fill="none" stroke="color-mix(in srgb,var(--fg) 9%,transparent)" stroke-width="6"/><circle cx="28" cy="28" r="${R}" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-dasharray="${(C * v / 100).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 28 28)"/></svg><b>${label}</b>`;
+  return d;
+}
+function dtile(ic, title, big, sub, extra) {
+  const t = el('div', 'card dtile'), h = el('div', 'dt-h'); h.append(icon(ic), el('span', null, title)); t.append(h);
+  const b = el('div', 'dt-b'), l = el('div', 'dt-l'); l.append(el('b', 'dt-big', big)); if (sub) l.append(sub); b.append(l); if (extra) b.append(extra); t.append(b); return t;
+}
+async function openDash(days) {
+  if (days) DASH_DAYS = days;
+  await flushAuto(); show('vDash'); setTab('dash'); route('dash'); LASTHASH = location.hash;
+  const box = $('dash'); if (!box.firstChild) { const sk = [0, 1, 2].map(() => { const d = el('div', 'skel'); d.setAttribute('aria-hidden', 'true'); return d; }); box.replaceChildren(...sk); }
+  let D; try { D = await rpc('qd_dashboard', { p_days: DASH_DAYS }); } catch (e) {
+    const off = el('div', 'card empty'), again = el('button', 'btn sec', 'Try again'); again.onclick = () => openDash();
+    off.append(art('offline', ''), el('b', null, 'Could not load the dashboard'), el('span', 'note', e.message || ''), again); box.replaceChildren(off); return;
+  }
+  drawDash(D);
+}
+function drawDash(D) {
+  const box = $('dash'), lead = D.role === 'lead', T = D.tiles, B = D.banner;
+  box.replaceChildren();
+  /* header: greeting and the period switch */
+  const hd = el('div', 'row between dhead'), ht = el('div'), hr = new Date().getHours();
+  ht.append(el('h2', null, 'Dashboard'), el('span', 'note', `${hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening'}, ${(D.name || '').split(' ')[0]} · ${lead ? 'all brands, all presales' : 'your cases'}`));
+  const seg = el('div', 'seg'); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Period');
+  [[7, '7D'], [30, '30D'], [90, '90D']].forEach(([n, l]) => { const b = el('button', null, l); b.type = 'button'; b.setAttribute('aria-pressed', n === D.days); b.setAttribute('aria-label', 'Last ' + n + ' days'); b.onclick = () => openDash(n); seg.append(b); });
+  hd.append(ht, seg); box.append(hd);
+  const g = el('div', 'dgrid'); box.append(g);
+  /* dark banner: what is waiting right now */
+  const bn = el('div', 'card dbanner'), bl = el('div', 'db-l'), go = el('button', 'btn');
+  if (lead) {
+    const w = B.waiting;
+    bl.append(el('span', 'db-k', w ? 'Waiting for your quote' : 'All caught up'), el('b', 'db-big', w ? String(w) : '0'),
+      el('span', 'db-s', w ? [`oldest ${B.oldest_days === 0 ? 'today' : B.oldest_days + (B.oldest_days === 1 ? ' day' : ' days')}`, B.discounts ? B.discounts + ' discount request' + (B.discounts > 1 ? 's' : '') : '', B.follow_today ? B.follow_today + ' follow-up' + (B.follow_today > 1 ? 's' : '') + ' due' : ''].filter(Boolean).join(' · ')
+        : `${inrShort(T.pipeline_inr)} open across ${T.pipeline_n} quote${T.pipeline_n === 1 ? '' : 's'}` + (B.follow_today ? ` · ${B.follow_today} follow-up${B.follow_today > 1 ? 's' : ''} due` : '')));
+    go.append(icon('arrow')); go.prepend(document.createTextNode(w ? 'Open the queue ' : 'Open cases ')); go.onclick = guarded(loadCases);
+  } else {
+    const need = B.returned + B.follow_today;
+    bl.append(el('span', 'db-k', need ? 'Needs you' : 'You are up to date'), el('b', 'db-big', String(need)),
+      el('span', 'db-s', [B.returned ? B.returned + ' returned by the lead' : '', B.follow_today ? B.follow_today + ' follow-up' + (B.follow_today > 1 ? 's' : '') + ' due' : '', B.drafts ? B.drafts + ' draft' + (B.drafts > 1 ? 's' : '') : '', B.waiting ? B.waiting + ' with the lead' : ''].filter(Boolean).join(' · ') || 'Nothing pending. Start a new case when an enquiry comes in.'));
+    go.append(icon('plus')); go.append(document.createTextNode(' New case')); go.onclick = guarded(() => pickBrand());
+  }
+  bn.append(bl, go); g.append(bn);
+  /* figure tiles */
+  const wr = T.won_n + T.lost_n ? Math.round(T.won_n / (T.won_n + T.lost_n) * 100) : null, wrp = T.won_prev + T.lost_prev ? Math.round(T.won_prev / (T.won_prev + T.lost_prev) * 100) : null;
+  const tiles = el('div', 'dtiles' + (lead ? ' four' : ''));
+  const s1 = el('span', 'note', T.pipeline_n + ' open quote' + (T.pipeline_n === 1 ? '' : 's'));
+  tiles.append(dtile('wallet', 'Open pipeline', inrShort(T.pipeline_inr), s1));
+  const s2 = el('span', 'dsub'); s2.append(el('span', 'note', inrShort(T.quotes_inr)), deltaPill(T.quotes_n, T.quotes_prev) || '');
+  tiles.append(dtile('file', 'Quotes issued', String(T.quotes_n), s2));
+  const s3 = el('span', 'dsub'); s3.append(el('span', 'note', `${T.won_n} won · ${T.lost_n} lost`), (wr != null && wrp != null ? deltaPill(wr, wrp, 'pts') : null) || '');
+  tiles.append(dtile('trophy', 'Win rate', wr == null ? '—' : wr + '%', s3, ring(wr || 0, 'ok', '')));
+  if (lead) {
+    const fl = D.tiles.floors || {}, fmax = Math.max(Number(fl.tvone) || 0, Number(fl.brightsign) || 0, Number(fl.greenhippo) || 0), am = T.avg_margin;
+    const s4 = el('span', 'dsub'); s4.append(T.below_floor ? el('span', 'dpill bad', T.below_floor + ' below floor') : el('span', 'note', fmax ? 'none below floor' : 'no floors set'), (am != null && T.avg_margin_prev != null ? deltaPill(am, T.avg_margin_prev, 'pts') : null) || '');
+    tiles.append(dtile('percent', 'Avg margin after discount', am == null ? '—' : am + '%', s4, ring(am || 0, T.below_floor ? 'bad' : 'info', '')));
+  }
+  g.append(tiles);
+  /* chart + brand donut */
+  g.append(dashChart(D), dashDonut(D));
+  /* needs attention + activity */
+  g.append(dashAttention(D), dashFeed(D));
+  if (lead && D.team) g.append(dashTeam(D));
+}
+function dashChart(D) {
+  const c = el('div', 'card dchart'), h = el('div', 'row between'), S = D.series || [];
+  const tot = S.reduce((t, x) => t + Number(x.issued_inr || 0), 0), won = S.reduce((t, x) => t + Number(x.won_inr || 0), 0);
+  const ht = el('div'); ht.append(el('h3', null, 'Quote value'), el('span', 'note', `${D.weekly ? 'Per week' : 'Per day'} · last ${D.days} days · ${inrShort(tot)} quoted, ${inrShort(won)} won`));
+  const lg = el('div', 'dlegend'); lg.innerHTML = '<span><i style="background:var(--accent)"></i>Quoted</span><span><i style="background:var(--ok)"></i>Won</span>';
+  h.append(ht, lg); c.append(h);
+  const full = $('dash').clientWidth || 360, W = Math.max(300, Math.round(window.innerWidth >= 900 ? full * 8 / 12 - 56 : full - 40)), H = 210, pl = 44, pb = 22, n = Math.max(S.length, 1), max = Math.max(1, ...S.map(x => Math.max(Number(x.issued_inr || 0), Number(x.won_inr || 0))));
+  const step = (W - pl) / n, bw = Math.max(3, Math.min(28, step * 0.62)), y = v => (H - pb) - (v / max) * (H - pb - 12);
+  let svg = `<defs><pattern id="dhatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="var(--accent)"/><line x1="0" y1="0" x2="0" y2="6" stroke="color-mix(in srgb,#fff 45%,transparent)" stroke-width="3"/></pattern></defs>`;
+  [0, 0.5, 1].forEach(f => { const yy = y(max * f); svg += `<line x1="${pl}" x2="${W}" y1="${yy}" y2="${yy}" stroke="var(--line)" stroke-dasharray="3 4"/><text x="${pl - 6}" y="${yy + 3}" text-anchor="end" font-size="11" fill="var(--mute)" font-family="var(--mono)">${f ? inrShort(max * f).replace('₹ ', '') : '0'}</text>`; });
+  let hi = -1, hv = -1; S.forEach((x, i) => { if (Number(x.issued_inr) > hv) { hv = Number(x.issued_inr); hi = i; } }); if (hv <= 0) hi = -1;
+  S.forEach((x, i) => {
+    const cx = pl + step * i + step / 2, iv = Number(x.issued_inr || 0), wv = Number(x.won_inr || 0);
+    svg += `<rect x="${cx - bw / 2}" y="${12}" width="${bw}" height="${H - pb - 12}" rx="${Math.min(6, bw / 2)}" fill="color-mix(in srgb,var(--fg) 4%,transparent)"/>`;
+    if (iv > 0) svg += `<rect x="${cx - bw / 2}" y="${y(iv)}" width="${bw}" height="${(H - pb) - y(iv)}" rx="${Math.min(6, bw / 2)}" fill="${i === hi ? 'url(#dhatch)' : 'color-mix(in srgb,var(--accent) 75%,transparent)'}"/>`;
+    if (wv > 0) svg += `<rect x="${cx - bw / 4}" y="${y(wv)}" width="${bw / 2}" height="${(H - pb) - y(wv)}" rx="${Math.min(4, bw / 4)}" fill="var(--ok)"/>`;
+    const lblEvery = Math.ceil(n / Math.max(3, Math.floor(W / 80)));
+    if (i % lblEvery === 0 && (i === 0 || n - 1 - i >= lblEvery / 2 || i === n - 1)) svg += `<text x="${cx}" y="${H - 6}" text-anchor="middle" font-size="11" fill="var(--mute)" font-family="var(--body)">${new Date(x.start + 'T00:00').toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })}</text>`;
+  });
+  const wrap = el('div', 'dsvg'), tip = el('div', 'dtip'); tip.hidden = true;
+  wrap.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Quote value ${D.weekly ? 'per week' : 'per day'} for the last ${D.days} days: ${inrShort(tot)} quoted, ${inrShort(won)} won">${svg}</svg>`;
+  wrap.append(tip);
+  const pick = ev => {
+    const r = wrap.getBoundingClientRect(), px = ((ev.touches ? ev.touches[0].clientX : ev.clientX) - r.left) / r.width * W, i = Math.floor((px - pl) / step);
+    if (i < 0 || i >= S.length) { tip.hidden = true; return; }
+    const x = S[i], dt = new Date(x.start + 'T00:00');
+    tip.innerHTML = `<b>${D.weekly ? 'Week of ' : ''}${dt.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}</b><span><i style="background:var(--accent)"></i>Quoted ${inrShort(x.issued_inr)} · ${x.issued_n}</span><span><i style="background:var(--ok)"></i>Won ${inrShort(x.won_inr)}</span>`;
+    tip.hidden = false; const left = ((pl + step * i + step / 2) / W) * r.width; tip.style.left = Math.min(Math.max(left, 70), r.width - 70) + 'px';
+  };
+  wrap.addEventListener('mousemove', pick); wrap.addEventListener('touchstart', pick, { passive: true }); wrap.addEventListener('mouseleave', () => tip.hidden = true);
+  c.append(wrap); return c;
+}
+function dashDonut(D) {
+  const c = el('div', 'card ddonut'), BR = { brightsign: ['BrightSign', 'var(--bs)'], tvone: ['tvONE', 'var(--tv)'], greenhippo: ['Green Hippo', 'var(--gh)'] };
+  const rows = (D.brands || []).map(b => ({ ...b, v: Number(b.pipeline_inr || 0) })), tot = rows.reduce((t, b) => t + b.v, 0), open = rows.reduce((t, b) => t + Number(b.open_n || 0), 0);
+  c.append(el('h3', null, 'Pipeline by brand'), el('span', 'note', 'Open quotes, latest revision'));
+  const R = 52, C = 2 * Math.PI * R; let off = 0, segs = `<circle cx="70" cy="70" r="${R}" fill="none" stroke="color-mix(in srgb,var(--fg) 8%,transparent)" stroke-width="16"/>`;
+  if (tot > 0) rows.forEach(b => { if (!b.v) return; const len = C * b.v / tot; segs += `<circle cx="70" cy="70" r="${R}" fill="none" stroke="${BR[b.brand][1]}" stroke-width="16" stroke-dasharray="${Math.max(len - 3, 1).toFixed(1)} ${C.toFixed(1)}" stroke-dashoffset="${(-off).toFixed(1)}" transform="rotate(-90 70 70)" stroke-linecap="butt"/>`; off += len; });
+  const body = el('div', 'dd-b'), fig = el('div', 'dd-fig');
+  fig.innerHTML = `<svg viewBox="0 0 140 140" role="img" aria-label="Open pipeline ${inrShort(tot)}: ${rows.map(b => BR[b.brand][0] + ' ' + inrShort(b.v)).join(', ')}">${segs}</svg><div class="dd-c"><b>${tot ? inrShort(tot) : open}</b><small>${tot ? 'open' : 'open cases'}</small></div>`;
+  const lg = el('div', 'dd-l'); rows.forEach(b => { const r = el('div', 'dd-r'); const k = el('span'); k.innerHTML = `<i style="background:${BR[b.brand][1]}"></i>`; k.append(document.createTextNode(BR[b.brand][0])); r.append(k, el('b', null, tot ? inrShort(b.v) : '—'), el('small', 'note', b.open_n + ' open')); lg.append(r); });
+  body.append(fig, lg); c.append(body); return c;
+}
+function dashOpen(id) { return guarded(async () => { route('case/' + id); await go('#case/' + id); }); }
+function dashAttention(D) {
+  const c = el('div', 'card datt'), A = D.attention || [];
+  const h = el('div', 'row between'); h.append(el('h3', null, 'Needs attention'), el('span', 'chip ' + (A.some(a => a.sev === 'bad') ? 'bad' : A.length ? 'warn' : 'ok'), A.length ? A.length + ' item' + (A.length > 1 ? 's' : '') : 'All clear')); c.append(h);
+  if (!A.length) { c.append(el('p', 'note', D.role === 'lead' ? 'No overdue follow-ups, expiring quotes, below-floor margins or long waits.' : 'No overdue follow-ups, expiring quotes or returned cases.')); return c; }
+  const ICN = { overdue: 'bell', follow: 'bell', expiry: 'clock', bid: 'calendar', waiting: 'inbox', floor: 'percent', returned: 'undo' };
+  const ul = el('div', 'dlist'); A.slice(0, 8).forEach(a => {
+    const r = el('button', 'drow'); r.type = 'button'; const ic = el('span', 'dic ' + a.sev); ic.append(icon(ICN[a.kind] || 'alert'));
+    const tx = el('span', 'dtx'); tx.append(el('b', null, a.project + ' · ' + a.partner), el('span', 'note', a.text + ' · ' + a.case_no));
+    r.append(ic, tx, icon('arrow')); r.onclick = dashOpen(a.case_id); ul.append(r);
+  });
+  c.append(ul); if (A.length > 8) c.append(el('span', 'note', '+' + (A.length - 8) + ' more in the case list')); return c;
+}
+function dashFeed(D) {
+  const c = el('div', 'card dfeed'), F = D.feed || [];
+  c.append(el('h3', null, 'Latest activity'));
+  if (!F.length) { c.append(el('p', 'note', 'Nothing yet. Cases, quotes and closures show up here as they happen.')); return c; }
+  const L = { case_created: ['Case created', 'mut'], submitted: ['Sent to lead', 'info'], quote_created: ['Quote issued', 'info'], quote_self: ['Quote generated', 'info'], returned: ['Returned', 'warn'], closed: ['Closed', 'ok'], reopened: ['Reopened', 'warn'], discount_requested: ['Discount asked', 'warn'], discount_withdrawn: ['Discount withdrawn', 'mut'] };
+  const ul = el('div', 'dlist'); F.forEach(f => {
+    const [lab, cls] = L[f.action] || [f.action, 'mut'], r = el('button', 'drow'); r.type = 'button';
+    const tm = el('span', 'dtime'); tm.append(el('small', null, relTime(f.at)), el('span', 'chip ' + (f.action === 'closed' ? (f.outcome === 'lost' ? 'bad' : 'ok') : cls), f.action === 'closed' && f.outcome ? (f.outcome === 'won' ? 'Won' : 'Lost') : lab));
+    const tx = el('span', 'dtx'); tx.append(el('b', null, f.project + (f.revision != null && /quote/.test(f.action) ? ' · R' + f.revision : '')), el('span', 'note', [f.by, f.case_no, f.quote_inr != null && /quote/.test(f.action) ? inrShort(f.quote_inr) : ''].filter(Boolean).join(' · ')));
+    r.append(tm, tx); r.onclick = dashOpen(f.case_id); ul.append(r);
+  });
+  c.append(ul); return c;
+}
+function dashTeam(D) {
+  const c = el('div', 'card dteam'), h = el('div', 'row between');
+  h.append(el('h3', null, 'Team'), el('span', 'note', `last ${D.days} days`)); c.append(h);
+  const t = el('div', 'dtable'), hd = el('div', 'dt-row dt-hd'); ['Presales', 'Open', 'Quotes', 'Won / lost', 'Pipeline', 'Last active'].forEach(x => hd.append(el('span', null, x))); t.append(hd);
+  (D.team || []).forEach(m => {
+    const r = el('div', 'dt-row'), who = el('span', 'dt-who'), av = el('span', 'av', (m.name || '?').split(' ').map(x => x[0]).slice(0, 2).join(''));
+    const nm = el('span'); nm.append(el('b', null, m.name), el('small', 'note', m.territory || '')); who.append(av, nm);
+    const la = el('span', m.last_active ? null : 'warn', m.last_active ? relTime(m.last_active) : 'Not signed in');
+    r.append(who, el('span', 'mono', String(m.open_n)), el('span', 'mono', String(m.quotes_n)), el('span', 'mono', m.won_n + ' / ' + m.lost_n), el('span', 'mono', inrShort(m.pipeline_inr)), la); t.append(r);
+  });
+  c.append(t); return c;
+}
+
 // Return / decline / close: a note is required and each sends once.
 function noteAction(btns, ta, fn) {
   btns.forEach(b => b.addEventListener('click', async () => {
