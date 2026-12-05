@@ -51,6 +51,7 @@ textarea{min-height:80px;resize:vertical}
 input[type=number]{font-family:var(--mono)}
 input:focus,select:focus,textarea:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
 input.miss{border-color:var(--bad)}
+button,input,select,textarea{font-family:inherit}
 input:disabled,button:disabled,textarea:disabled{opacity:.55;cursor:not-allowed}
 .btn{background:var(--accent);color:var(--accent-ink);border:0;font:600 14px var(--body);padding:12px 20px;cursor:pointer}
 .btn.sm{min-height:36px;padding:7px 14px;font-size:13px}
@@ -200,7 +201,7 @@ nav.tabs button[aria-pressed="true"]{color:var(--accent);background:color-mix(in
 .ql>span:not(:first-child){text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
 .ql .note{display:block}
 @media (max-width:520px){.ql{grid-template-columns:minmax(0,1fr) 34px 96px}.ql>span:nth-child(3){display:none}}
-@media (pointer:coarse){.seg button{min-height:40px} nav.tabs button{min-height:44px} .qty button{width:40px;height:40px} .qty.sm button{width:36px;height:36px} .qty.sm input{min-height:36px} .wifi{min-height:40px;padding:8px 16px} .addb{min-height:40px} .filters button{min-height:36px;padding:8px 14px} .btn.sm{min-height:40px}}
+@media (pointer:coarse){.ghead{min-height:40px}.seg button{min-height:40px} nav.tabs button{min-height:44px} .qty button{width:40px;height:40px} .qty.sm button{width:36px;height:36px} .qty.sm input{min-height:36px} .wifi{min-height:40px;padding:8px 16px} .addb{min-height:40px} .filters button{min-height:36px;padding:8px 14px} .btn.sm{min-height:40px}}
 .pplab{position:relative}
 .pp{position:absolute;left:0;right:0;top:100%;margin-top:4px;z-index:25;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 10px 28px rgba(0,0,0,.14);max-height:280px;overflow:auto;padding:4px}
 .pp button{display:block;width:100%;text-align:left;border:0;background:none;color:var(--fg);font:500 14px var(--body);padding:10px 12px;border-radius:10px;cursor:pointer}
@@ -312,12 +313,13 @@ h2>.ic{width:20px;height:20px;color:var(--mute);margin-right:8px}
 .case:active,.brand:active{transform:scale(.985)}
 .seg button,.yn button,.filters button,.stp button,nav.tabs button{transition:transform .12s var(--ease),background-color .15s,color .15s}
 .seg button:active,.yn button:active,.filters button:active,.stp button:active,nav.tabs button:active{transform:scale(.95)}
-@media (hover:hover){.case:hover,.brand:hover{transform:translateY(-1px);box-shadow:0 4px 14px rgb(0 0 0/.08)}.btn:hover:not(:disabled){filter:brightness(1.05)}}
+@media (hover:hover){.opt:hover:not(:disabled),.ghopt:hover,.ghead:hover,nav.tabs button:hover,.seg button[aria-pressed=false]:hover:not(:disabled),.filters button:hover{background:color-mix(in srgb,var(--accent) 7%,transparent)}.ghead:hover{color:var(--fg)}
+.case:hover,.brand:hover{transform:translateY(-1px);box-shadow:0 4px 14px rgb(0 0 0/.08)}.btn:hover:not(:disabled){filter:brightness(1.05)}}
 :focus{outline:0}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 h1:focus,h2:focus,[tabindex="-1"]:focus{outline:0}
 @keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-.card,.case{animation:rise .24s var(--ease) both}
+section.enter .card,section.enter .case{animation:rise .24s var(--ease) both}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;transform:none!important}}
 .yn button{min-height:40px}
 .filters button{min-height:40px;padding:8px 14px}
@@ -361,10 +363,12 @@ h1:focus,h2:focus,[tabindex="-1"]:focus{outline:0}
 .qact{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;background:var(--panel);padding:0 16px 14px;border-radius:0 0 18px 18px;box-shadow:var(--e1)}
 .qact .btn{min-height:40px}
 .sheet{position:fixed;inset:0;background:rgb(0 0 0/.35);display:flex;align-items:flex-end;justify-content:center;z-index:20;animation:fade .18s var(--ease)}
-.sheet>.card{width:min(560px,100%);max-height:88vh;overflow:auto;border-radius:22px 22px 0 0;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px));animation:up .26s var(--ease)}
-@media (min-width:900px){.sheet{align-items:center}.sheet>.card{border-radius:22px}}
+.sheet>.card{width:min(560px,100%);max-height:88vh;overflow:auto;border-radius:24px 24px 0 0;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px));animation:up .26s var(--ease)}
+@media (min-width:900px){.sheet{align-items:center}.sheet>.card{border-radius:24px}}
 @keyframes up{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
 @keyframes fade{from{opacity:0}to{opacity:1}}
+.sheet.out{animation:fade .16s var(--ease) reverse both}.sheet.out>.card{animation:up .16s var(--ease) reverse both}
+.toast{animation:rise .2s var(--ease) both}.toast.out{animation:fade .2s var(--ease) reverse both}
 .opt[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .kpi.zero{opacity:1}
 .kpi.zero b{color:var(--mute)}
@@ -413,7 +417,7 @@ input,select,textarea{border-radius:14px;background:var(--panel2)}
 /* buttons: rounded pills, soft blue glow */
 .btn{border-radius:999px;box-shadow:var(--glow)}
 .btn.ghost,.btn.sec{border-radius:999px}
-.btn.ghost.sm{border-radius:12px}
+.btn.ghost.sm{border-radius:999px}
 .btn:active:not(:disabled){box-shadow:none}
 /* brand colours: tvONE keeps its orange identity on chips and tiles */
 .bchip{color:var(--tv);background:color-mix(in srgb,var(--tv) 12%,transparent)}
@@ -490,7 +494,7 @@ nav.tabs #tabNew[aria-pressed="true"]{background:var(--accent);color:var(--accen
 .dd-l{display:flex;flex-direction:column;gap:10px;flex:1;min-width:150px}
 .dd-r{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center} .dd-r span{font:600 14px var(--body)} .dd-r b{font:600 14px var(--mono);text-align:right} .dd-r small{grid-column:1/-1}
 .dlist{display:flex;flex-direction:column;gap:6px;margin-top:10px}
-.drow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--panel2);border:0;border-radius:14px;padding:10px 12px;color:var(--fg);cursor:pointer;min-height:48px}
+.drow{font:inherit;display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--panel2);border:0;border-radius:14px;padding:10px 12px;color:var(--fg);cursor:pointer;min-height:48px}
 .drow:hover{background:color-mix(in srgb,var(--accent) 7%,var(--panel2))}
 .drow>.ic{width:18px;height:18px;color:var(--mute);flex:none}
 .dic{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;flex:none} .dic .ic{width:18px;height:18px}
@@ -802,7 +806,7 @@ nav.tabs{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v2.11.0';
+const APP_VERSION = 'v2.11.1';
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
 const ICONS = {
@@ -989,7 +993,7 @@ function corioShort(i, r) {
 }
 let ME = null, CASES = [], FILTER = 'all', ED = null;
 
-function show(view) { document.body.dataset.view = view; ['vAuth', 'vNoAccess', 'vList', 'vDash', 'vEdit', 'vBrand', 'vBs', 'vGh', 'vRates', 'vAdmin'].forEach(v => $(v).hidden = v !== view); window.scrollTo(0, 0); }
+function show(view) { const was = document.body.dataset.view; document.body.dataset.view = view; if (was !== view) { const v = $(view); v.classList.add('enter'); clearTimeout(v._en); v._en = setTimeout(() => v.classList.remove('enter'), 900); } ['vAuth', 'vNoAccess', 'vList', 'vDash', 'vEdit', 'vBrand', 'vBs', 'vGh', 'vRates', 'vAdmin'].forEach(v => $(v).hidden = v !== view); window.scrollTo(0, 0); }
 function chip(status) { const s = STATUS[status] || [status, 'mut']; return el('span', 'chip ' + s[1], s[0]); }
 async function rpc(name, args) {
   const { data, error } = await sb.rpc(name, args || {});
@@ -999,7 +1003,7 @@ async function rpc(name, args) {
 function errBox(id, e) { const b = $(id); b.setAttribute('role', 'alert'); b.hidden = !e; b.textContent = e ? (e.message || String(e)) : ''; }
 function toast(msg) { document.querySelectorAll('.toast').forEach(x => x.remove()); const t = el('div', 'toast'); t.append(icon('check'), el('span', null, msg)); t.setAttribute('role', 'status'); document.body.append(t);
   // float above whatever is fixed at the bottom (tab bar, phone action bar) so the toast never covers a button
-  { const tops = [...document.querySelectorAll('nav.tabs, .sticky')].filter(x => !x.closest('[hidden]') && x.getBoundingClientRect().height > 0 && getComputedStyle(x).position === 'fixed').map(x => x.getBoundingClientRect().top); if (tops.length) t.style.bottom = (innerHeight - Math.min(...tops) + 12) + 'px'; } setTimeout(() => t.remove(), 3200); }
+  { const tops = [...document.querySelectorAll('nav.tabs, .sticky')].filter(x => !x.closest('[hidden]') && x.getBoundingClientRect().height > 0 && getComputedStyle(x).position === 'fixed').map(x => x.getBoundingClientRect().top); if (tops.length) t.style.bottom = (innerHeight - Math.min(...tops) + 12) + 'px'; } setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 200); }, 3200); }
 const isStale = e => /^STALE:/.test(e.message || '');
 const staleMsg = e => (e.message || '').replace(/^STALE:\s*/, '');
 let SET = {};
@@ -2868,7 +2872,7 @@ function closeForm(c) {
 // Modal sheets: Tab stays inside, the page behind does not scroll, Escape or Back closes, focus returns to the button that opened it.
 function modal(sh) {
   const opener = document.activeElement; document.body.classList.add('modal-open');
-  const done = () => { if (!sh.isConnected) return; sh.remove(); if (!document.querySelector('.sheet')) document.body.classList.remove('modal-open'); window.removeEventListener('popstate', done); if (opener && opener.isConnected && opener.focus) opener.focus({ preventScroll: true }); };
+  const done = () => { if (!sh.isConnected || sh.classList.contains('out')) return; const gone = () => { sh.remove(); if (!document.querySelector('.sheet')) document.body.classList.remove('modal-open'); }; if (REDUCED) gone(); else { sh.classList.add('out'); setTimeout(gone, 160); } if (!document.querySelector('.sheet')) document.body.classList.remove('modal-open'); window.removeEventListener('popstate', done); if (opener && opener.isConnected && opener.focus) opener.focus({ preventScroll: true }); };
   sh.addEventListener('keydown', e => {
     if (e.key === 'Escape') { e.stopPropagation(); done(); return; }
     if (e.key !== 'Tab') return;
