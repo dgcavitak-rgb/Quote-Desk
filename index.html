@@ -232,6 +232,9 @@ nav.tabs button[aria-pressed="true"]{color:var(--accent);background:color-mix(in
 .qhint{font-size:12px;color:var(--mute)} .qhint.bad{color:var(--bad)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 body.modal-open{overflow:hidden}
+.netbar{position:sticky;top:0;z-index:20;background:var(--warn);color:#fff;font:600 13px var(--body);text-align:center;padding:8px 16px}
+.newver{position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:30;display:flex;gap:10px;align-items:center;background:var(--fg);color:var(--bg);border-radius:999px;padding:8px 8px 8px 16px;font:500 13px var(--body);box-shadow:var(--e2);max-width:calc(100vw - 24px)}
+.newver button{background:var(--accent);color:var(--accent-ink);border:0;border-radius:999px;padding:6px 14px;font:600 13px var(--body);cursor:pointer}
 .bchip.gh{color:color-mix(in srgb,var(--gh) 80%,var(--fg))}
 .dtime .chip.info{color:color-mix(in srgb,var(--info) 80%,var(--fg))}
 @media (max-width:640px){.kpi span{white-space:normal;line-height:1.3}}
@@ -681,6 +684,7 @@ nav.tabs{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}
     <div class="card"><div class="row between"><h2>Missing prices</h2><span class="chip warn" id="mpCount"></span></div><div class="list" id="mpBox"></div></div>
     <div class="card"><div class="row between"><h2>People</h2><span class="note">Each new login or reset gets its own one-time password, changed at first sign-in</span></div><div class="list" id="pplBox"></div></div>
     <div class="card"><h2>Backup</h2><p class="note">Every case, quote revision, quote line and history entry in one Excel file. Download it weekly and keep it on the company drive.</p><div class="row"><button class="btn ghost" id="backupBtn">Download backup (Excel)</button></div></div>
+    <div class="card"><div class="row between"><h2>App errors</h2><span class="chip" id="errCount"></span></div><p class="note">Problems the app hit on anyone's phone or laptop in the last 30 days: dropped connections, server errors, crashes. Empty is good.</p><div class="list" id="errBox"></div></div>
   </section>
 
   <!-- CMS rates (lead) -->
@@ -809,7 +813,7 @@ nav.tabs{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v2.12.1';
+const APP_VERSION = 'v2.13.0';
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
 const ICONS = {
@@ -998,11 +1002,62 @@ let ME = null, CASES = [], FILTER = 'all', ED = null;
 
 function show(view) { const was = document.body.dataset.view; document.body.dataset.view = view; if (was !== view) { const v = $(view); v.classList.add('enter'); clearTimeout(v._en); v._en = setTimeout(() => v.classList.remove('enter'), 900); } ['vAuth', 'vNoAccess', 'vList', 'vDash', 'vEdit', 'vBrand', 'vBs', 'vGh', 'vRates', 'vAdmin'].forEach(v => $(v).hidden = v !== view); window.scrollTo(0, 0); }
 function chip(status) { const s = STATUS[status] || [status, 'mut']; return el('span', 'chip ' + s[1], s[0]); }
-async function rpc(name, args) {
-  const { data, error } = await sb.rpc(name, args || {});
-  if (error) throw new Error(error.message || 'Something went wrong. Try again.');
-  return data;
+// Server calls. Reads retry once on a dropped connection; an expired sign-in is refreshed and the call repeated.
+// Writes are never repeated blindly: if the line drops mid-save the person sees a clear message and nothing is sent twice.
+const READS = /^qd_(case_list|case_get|case_history|dashboard|settings|me|bs_catalog|cms_rates|partners|members|missing_prices|inbox|gh_items|gh_plan|corio_cards|margin_report|export|errors)$/;
+const isNetErr = m => /failed to fetch|networkerror|load failed|network request failed|fetch failed|timed out|aborted/i.test(m || '');
+async function rpc(name, args, _try = 0) {
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 30000);
+  let data, error;
+  try { let q = sb.rpc(name, args || {}); if (q && typeof q.abortSignal === 'function') q = q.abortSignal(ctl.signal); ({ data, error } = await q); }
+  catch (e) { error = { message: e.name === 'AbortError' ? 'timed out' : (e.message || String(e)) }; }
+  finally { clearTimeout(timer); }
+  if (!error) return data;
+  const m = error.message || '';
+  if (/jwt expired|invalid jwt|not authenticated/i.test(m) && _try === 0) { try { await sb.auth.refreshSession(); } catch (e) { } return rpc(name, args, 1); }
+  if (isNetErr(m)) {
+    if (READS.test(name) && _try === 0) { await new Promise(r => setTimeout(r, 1200)); return rpc(name, args, 1); }
+    reportError('network: ' + m, name);
+    throw new Error(navigator.onLine === false ? 'You are offline. Nothing was lost on this screen; try again when you are back online.'
+      : READS.test(name) ? 'Could not reach the server. Check your connection and try again.'
+      : 'The connection dropped while saving. Your entries are still on screen. Check your connection, then tap the button again.');
+  }
+  if (/^(5\d\d|internal)/i.test(error.code || '') || /internal server error/i.test(m)) reportError('server: ' + m, name);
+  throw new Error(m || 'Something went wrong. Try again.');
 }
+// App errors go to the lead's Admin page (at most a few per minute from one phone).
+let ERRSENT = [];
+function reportError(msg, ctx) {
+  try {
+    const now = Date.now(); ERRSENT = ERRSENT.filter(t => now - t < 60000); if (ERRSENT.length >= 5 || !ME) return; ERRSENT.push(now);
+    sb.rpc('qd_log_error', { p_version: APP_VERSION, p_message: String(msg).slice(0, 1000), p_context: (String(ctx || '') + ' @ ' + location.hash).slice(0, 300), p_agent: navigator.userAgent.slice(0, 200) }).then(() => { }, () => { });
+  } catch (e) { }
+}
+window.addEventListener('error', e => reportError((e.message || 'error') + (e.filename ? ' (' + e.filename.split('/').pop() + ':' + e.lineno + ')' : ''), 'window'));
+window.addEventListener('unhandledrejection', e => reportError('unhandled: ' + ((e.reason && e.reason.message) || String(e.reason)), 'promise'));
+// Offline: say so at the top, and say when the connection is back.
+function netBanner() {
+  let b = $('netBar'); if (!b) { b = el('div', 'netbar'); b.id = 'netBar'; b.setAttribute('role', 'status'); document.body.prepend(b); }
+  b.hidden = navigator.onLine !== false; b.textContent = 'You are offline. You can keep reading; saving waits until you are back online.';
+}
+// A tab left open for days still gets fixes: when a newer version is published, offer a reload.
+let VERCHK = 0;
+async function checkVersion() {
+  if (Date.now() - VERCHK < 10 * 60000) return; VERCHK = Date.now();
+  try {
+    const t = await (await fetch(location.pathname + '?vc=' + Date.now(), { cache: 'no-store' })).text();
+    const v = (t.match(/APP_VERSION = '([^']+)'/) || [])[1];
+    if (!v || v === APP_VERSION || $('newVer')) return;
+    const b = el('div', 'newver'); b.id = 'newVer'; b.setAttribute('role', 'status');
+    const go = el('button', null, 'Reload'); go.onclick = () => location.reload();
+    b.append(el('span', null, 'A new version of Quote Desk is ready.'), go); document.body.append(b);
+  } catch (e) { }
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkVersion(); });
+setInterval(checkVersion, 15 * 60000);
+window.addEventListener('offline', netBanner);
+window.addEventListener('online', () => { netBanner(); toast('Back online'); });
+if (navigator.onLine === false) setTimeout(netBanner, 0);
 function errBox(id, e) { const b = $(id); b.setAttribute('role', 'alert'); b.hidden = !e; b.textContent = e ? (e.message || String(e)) : ''; }
 function toast(msg) { document.querySelectorAll('.toast').forEach(x => x.remove()); const t = el('div', 'toast'); t.append(icon('check'), el('span', null, msg)); t.setAttribute('role', 'status'); document.body.append(t);
   // float above whatever is fixed at the bottom (tab bar, phone action bar) so the toast never covers a button
@@ -1548,8 +1603,12 @@ let AUD = false;
 function setAudio(v) { AUD = !!v; $('eAudYes').setAttribute('aria-pressed', AUD); $('eAudNo').setAttribute('aria-pressed', !AUD); }
 $('eAudYes').onclick = () => { setAudio(true); calcTotals(); };
 $('eAudNo').onclick = () => { setAudio(false); calcTotals(); };
+// A new case carries a key made on this phone. If the line drops after the server saved it and the person taps Save again,
+// the server finds the case by that key instead of creating a second one.
+const uuid4 = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = crypto.getRandomValues(new Uint8Array(1))[0] & 15; return (c === 'x' ? r : (r & 3 | 8)).toString(16); }));
+const newKey = o => o.id ? null : (o._nk || (o._nk = uuid4()));
 function payload() {
-  return { id: ED.id, project_name: $('eProject').value.trim(), partner_name: $('ePartner').value.trim(), partner_id: ED.partner_id || null,
+  return { id: ED.id, new_id: newKey(ED), project_name: $('eProject').value.trim(), partner_name: $('ePartner').value.trim(), partner_id: ED.partner_id || null,
     partner_state: $('eState').value, end_customer: $('eEnd').value.trim(), consultant: $('eCons').value.trim(), ...tenderPayload('e'), n_display: num('eDisp'), n_projector: num('eProj'),
     req_in_4k60: num('eIn60'), req_in_4k30: num('eIn30'), audio_required: AUD, led: ED.ledList.map(l => ({ pixel_pitch: l.p, width_px: l.w, height_px: l.h })),
     corio: PROC === 'corio' ? { model: 'C3-503', slots: CSEL.slots, https: !!CSEL.https } : null };
@@ -2617,7 +2676,7 @@ async function saveBsNow() {
   if (!quoteDropOk(BS, $('bPartner').value.trim(), $('bState').value, $('bEnd').value.trim())) return false;
   errBox('bErr', null); $('bSave').disabled = true;
   try {
-    const c = await rpc('qd_case_save', { p: { id: BS.id, brand: 'brightsign', project_name: $('bProject').value.trim(), partner_name: $('bPartner').value.trim(), partner_id: BS.partner_id || null,
+    const c = await rpc('qd_case_save', { p: { id: BS.id, new_id: newKey(BS), brand: 'brightsign', project_name: $('bProject').value.trim(), partner_name: $('bPartner').value.trim(), partner_id: BS.partner_id || null,
       partner_state: $('bState').value, end_customer: $('bEnd').value.trim(), consultant: $('bCons').value.trim(), ...tenderPayload('b'),
       bs_lines: bsLines(), bs_req: { builds: BS.builds.filter(b => b.qty > 0).map(b => ({ player: b.player, qty: b.qty, storage: b.storage || null, wifi: !!b.wifi })), cms: BS.cms || null, cms_none: !BS.cms && !!BS.cmsNone } } });
     const keep = { qty: BS.qty, builds: BS.builds, cms: BS.cms, partner_id: BS.partner_id, cq: c.status === 'draft' ? null : BS.cq, presales_name: BS.presales_name };
@@ -2729,7 +2788,14 @@ async function openAdmin() {
   $('sGst').value = SET.gst_rate; $('sState').value = SET.billing_state; $('sValid').value = SET.valid_days; $('sCf').value = SET.bs_cf; $('sMargin').value = SET.bs_margin;
   $('sPay').value = SET.payment_terms || ''; $('sDel').value = SET.delivery_terms || ''; $('sFloorTv').value = SET.margin_floor_tvone ?? 0; $('sFloorBs').value = SET.margin_floor_bs ?? 0; $('sFloorGh').value = SET.margin_floor_gh ?? 0;
   show('vAdmin'); route('admin'); LASTHASH = location.hash;
-  drawMissing(); drawPeople(); drawMargins(); drawGhPrices(); adminIndex();
+  drawMissing(); drawPeople(); drawMargins(); drawGhPrices(); drawErrors(); adminIndex();
+}
+async function drawErrors() {
+  const box = $('errBox'); box.replaceChildren(el('p', 'note', 'Loading…'));
+  let r; try { r = await rpc('qd_errors'); } catch (e) { box.replaceChildren(el('p', 'note', 'Error log not available yet.')); $('errCount').textContent = ''; return; }
+  $('errCount').textContent = r.length ? r.length + ' in 30 days' : 'None'; $('errCount').className = 'chip ' + (r.length ? 'warn' : 'ok');
+  if (!r.length) { box.replaceChildren(el('p', 'note', 'No errors reported.')); return; }
+  box.replaceChildren(...r.slice(0, 20).map(x => { const d = el('div', 'sub'); d.append(el('div', 'mono', x.message), el('div', 'note', `${relTime(x.at)} · ${x.who} · ${x.app_version} · ${x.context || ''}`)); return d; }));
 }
 function adminIndex() {
   const v = $('vAdmin'); if (v.querySelector('.aidx')) return;
@@ -3205,7 +3271,7 @@ async function saveGh() {
   if (!quoteDropOk(GH, part, $('gState').value, $('gEnd').value.trim())) return false;
   const btn = $('gSave'); btn.disabled = true; btn.textContent = 'Saving…';
   try {
-    const c = await rpc('qd_case_save', { p: { id: GH.id, brand: 'greenhippo', project_name: proj, partner_name: part, partner_id: GH.partner_id || null,
+    const c = await rpc('qd_case_save', { p: { id: GH.id, new_id: newKey(GH), brand: 'greenhippo', project_name: proj, partner_name: part, partner_id: GH.partner_id || null,
       partner_state: $('gState').value, end_customer: $('gEnd').value.trim(), consultant: $('gCons').value.trim(), ...tenderPayload('g'), gh_req: ghReq() } });
     const was = GH.status, cq = GH.cq, pn = GH.presales_name; GH = { ...c, cq: c.status === 'submitted' && ['quoted', 'revised'].includes(was) ? cq : cq, presales_name: pn };
     UNSAVED = false; $('gCaseNo').textContent = GH.case_no; navTo(GH.id, 'new/gh'); LASTHASH = location.hash;
