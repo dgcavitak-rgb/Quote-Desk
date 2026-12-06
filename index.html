@@ -347,6 +347,17 @@ section.enter :is(.card,.case):nth-child(n+6){animation-delay:.2s}
 .artbg img{animation:float 5s ease-in-out infinite}
 @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
 #tabs button[aria-pressed="true"] .ic{animation:tabpop .32s var(--ease)}
+/* Flips: figure tiles turn in, step tabs swing in, the guide's pages flip over */
+@keyframes flipIn{from{opacity:0;transform:perspective(700px) rotateX(-55deg);transform-origin:50% 0}to{opacity:1;transform:none}}
+@keyframes paneIn{from{opacity:0;transform:perspective(900px) rotateY(-7deg) translateX(14px)}to{opacity:1;transform:none}}
+@keyframes flipY{from{opacity:0;transform:perspective(600px) rotateY(-80deg)}to{opacity:1;transform:none}}
+section.enter .kpi,section.enter .card.dtile{animation:flipIn .5s var(--ease) both}
+section.enter .kpi:nth-child(2),section.enter .card.dtile:nth-child(2){animation-delay:.06s}section.enter .kpi:nth-child(3),section.enter .card.dtile:nth-child(3){animation-delay:.12s}section.enter .kpi:nth-child(4),section.enter .card.dtile:nth-child(4){animation-delay:.18s}
+[data-pane]:not([hidden]),[data-bpane]:not([hidden]){animation:paneIn .28s var(--ease) both}
+.gbody>*{animation:rise .3s var(--ease) both}.gbody>:nth-child(2){animation-delay:.04s}.gbody>:nth-child(3){animation-delay:.08s}.gbody>:nth-child(4){animation-delay:.12s}.gbody>:nth-child(n+5){animation-delay:.16s}
+.gbody>.gart{animation:flipY .45s var(--ease) both}
+.artrow>img{animation:flipY .5s var(--ease) both}
+.chip{transition:background-color .25s,color .25s}
 @keyframes tabpop{0%{transform:scale(.8)}60%{transform:scale(1.12)}100%{transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;transform:none!important}}
 .yn button{min-height:40px}
@@ -746,6 +757,21 @@ a.btn{text-decoration:none}
     <div class="card"><div class="row between"><h2>Margin tracking</h2><span class="chip" id="mgCount"></span></div><div class="row"><p class="note" style="flex:1">Margin after discount on every quote, against the floors above. Only you can issue a quote below the floor.</p><label style="flex:0 0 140px">Period<select id="mgDays"><option value="30">30 days</option><option value="90" selected>90 days</option><option value="365">1 year</option></select></label></div><div class="list" id="mgBox"></div></div>
     <div class="card"><div class="row between"><h2>Missing prices</h2><span class="chip warn" id="mpCount"></span></div><div class="list" id="mpBox"></div></div>
     <div class="card"><div class="row between"><h2>People</h2><span class="note">Each new login or reset gets its own one-time password, changed at first sign-in</span></div><div class="list" id="pplBox"></div></div>
+    <div class="card" id="termsCard"><h2>Quote terms</h2>
+      <p class="note">Printed on every quote. The warranty line follows the brand; the HSN/SAC code prints under each item code.</p>
+      <label>Warranty, BrightSign<textarea id="wBs" rows="3" maxlength="400"></textarea></label>
+      <label>Warranty, tvONE<textarea id="wTv" rows="2" maxlength="400"></textarea></label>
+      <label>Warranty, Green Hippo<textarea id="wGh" rows="2" maxlength="400"></textarea></label>
+      <div class="adm">
+        <label>HSN, media players<input id="hPlayer" inputmode="numeric" maxlength="12"></label>
+        <label>HSN, microSD / SSD<input id="hStorage" inputmode="numeric" maxlength="12"></label>
+        <label>HSN, processors (tvONE, FX4)<input id="hProc" inputmode="numeric" maxlength="12"></label>
+        <label>HSN, media servers (Hippotizer)<input id="hServer" inputmode="numeric" maxlength="12"></label>
+        <label>SAC, CMS and software<input id="hSoft" inputmode="numeric" maxlength="12"></label>
+      </div>
+      <div class="err" id="tErr" hidden></div>
+      <button class="btn" id="termsSave">Save quote terms</button>
+    </div>
     <div class="card" id="partnersCard"><div class="row between"><h2>Partners</h2><span class="chip" id="pCount"></span></div>
       <p class="note">One clean list, shared with Cavitak One. New partners added by presales wait here under "To check": keep them, or merge them into the right partner. Merging moves every case and project across; the old name stays searchable.</p>
       <div class="list" id="pPending"></div>
@@ -884,7 +910,7 @@ a.btn{text-decoration:none}
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v2.19.0';
+const APP_VERSION = 'v2.20.0';
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
 const ICONS = {
@@ -1194,6 +1220,17 @@ const BRAND_BRANCH = () => Object.assign({ brightsign: 'GJ', tvone: 'KA', greenh
 const COMPANY = () => Object.assign({ name: 'CAVITAK MARKETING PVT. LTD.', email: 'info@cavitak.com', phone: '', pan: '', cin: '' }, (SET && SET.company) || {});
 // The supply is within one state when the partner is in the state of the billing branch
 const gstKind = (st, bill) => !st ? '' : String(st).trim().toLowerCase() === String(branchOf(bill).state || '').trim().toLowerCase() ? 'intra' : 'inter';
+// HSN/SAC per item group, and the warranty line per brand (both editable in Admin → Quote terms)
+const HSN = () => Object.assign({ player: '8521 90 90', storage: '8523 51 00', processor: '8543 70 99', server: '8471 50 00', software: '9973 31' }, (SET && SET.hsn) || {});
+function hsnFor(l, brand) {
+  const h = HSN(), g = String((l && l.group) || '').toUpperCase(), t = `${(l && l.sku) || ''} ${(l && l.model) || ''} ${(l && l.desc) || ''}`;
+  if (brand === 'tvone') return h.processor;
+  if (brand === 'greenhippo') return /fx4|datapath/i.test(t) ? h.processor : h.server;
+  if (g === 'STORAGE' || /\b(ssd|sdhc|sdxc|microsd)\b/i.test(t)) return h.storage;
+  if (['CMS', 'CLOUD', 'SOFTWARE'].includes(g)) return h.software;
+  return h.player;
+}
+const warrantyLine = brand => ((SET && SET.warranty) || {})[brand] || '';
 function gstRows(amt, rate, st, bill) {
   const g = Number(rate ?? SET.gst_rate ?? 18), k = gstKind(st, bill);
   if (k === 'intra') { const h = Math.round(amt * g / 200); return [['Subtotal (INR)', amt, 'sub'], [`CGST @ ${g / 2}%`, h, g / 200], [`SGST @ ${g / 2}%`, h, g / 200], ['Grand total (INR)', amt + 2 * h, 'grand']]; }
@@ -1203,13 +1240,13 @@ function gstRows(amt, rate, st, bill) {
 function gstTerms(c, rate) {
   const g = Number(rate ?? SET.gst_rate ?? 18), k = gstKind(c && c.partner_state, c && billOf(c)), br = branchOf(c && billOf(c));
   const t = [k === 'intra' ? `GST: CGST ${g / 2}% + SGST ${g / 2}%, supply within ${c.partner_state}.` : k === 'inter' ? `GST: IGST ${g}%, supply from ${br.state} to ${c.partner_state}.` : `GST @ ${g}% on all items, shown above.`,
-    `Billed by ${COMPANY().name}, ${br.label}, GSTIN ${br.gstin}.`];
+    `Billed by ${COMPANY().name}, ${br.label}, GSTIN ${br.gstin}.`].concat(c && warrantyLine(c.brand) ? ['Warranty: ' + warrantyLine(c.brand)] : []);
   if (SET.payment_terms) t.push('Payment: ' + SET.payment_terms);
   if (SET.delivery_terms) t.push('Delivery: ' + SET.delivery_terms);
   return t;
 }
 // On screen: subtotal and GST lines small, the grand total large.
-function gstBlock(amt, rate, st, bill) { const w = el('div'), rows = gstRows(amt, rate, st, bill); rows.slice(0, -1).forEach(([k, v]) => { const d = el('div', 'gst'); d.append(el('span', null, k), el('span', null, inr(v))); w.append(d); }); const g = rows[rows.length - 1], t = el('div', 'total qtotal'); t.append(el('span', null, 'Grand total, INR (incl. GST)'), el('b', null, inr(g[1]))); w.append(t); return w; }
+function gstBlock(amt, rate, st, bill) { const w = el('div'), rows = gstRows(amt, rate, st, bill); rows.slice(0, -1).forEach(([k, v]) => { const d = el('div', 'gst'); d.append(el('span', null, k), el('span', null, inr(v))); w.append(d); }); const g = rows[rows.length - 1], t = el('div', 'total qtotal'), tb = el('b', null, inr(g[1])); t.append(el('span', null, 'Grand total, INR (incl. GST)'), tb); w.append(t); requestAnimationFrame(() => { if (tb.isConnected) countUp(tb); }); return w; }
 /* ---------- WhatsApp share: a ready message, sent from the person's own WhatsApp ---------- */
 function waShare(c, cq) {
   const st = (STATUS[c.status] || [c.status])[0];
@@ -2665,7 +2702,7 @@ async function quotePdf(ctx) {
   let y = pdfHeader(d, 'QUOTATION', Q.no);
   y = pdfMeta(d, Q.meta, y) + 2;
   const cols = [{ h: 'Sr', w: 10, align: 'center' }, { h: 'Description', w: 98 }, { h: 'Qty', w: 14, align: 'center' }, { h: 'Unit price (INR)', w: 28, align: 'right' }, { h: 'Amount (INR)', w: CW - 150, align: 'right' }];
-  y = pdfTable(d, y, cols, [['1', Q.desc + '\nItem code: ' + Q.code, '1', inr(Q.amt), inr(Q.amt)]], { fs: 9 });
+  y = pdfTable(d, y, cols, [['1', Q.desc + '\nItem code: ' + Q.code + '\nHSN: ' + HSN().processor, '1', inr(Q.amt), inr(Q.amt)]], { fs: 9 });
   y = pdfTotals(d, y, gstRows(Q.amt, ctx.cq.gst_rate, ctx.c.partner_state, billOf(ctx.c)));
   y = pdfPorts(d, ctx.cfg, y + 10);
   d.setFont('helvetica', 'bold'); d.setFontSize(9); d.setTextColor(...PG.ink); d.text('Terms', PG.m, y + 2);
@@ -2739,7 +2776,7 @@ async function quoteXlsx(ctx) {
   }
   r += 1; const hr = ws.getRow(r); hr.values = ['Sr', 'Description', 'Qty', 'Unit price (INR)', 'Amount (INR)'];
   [1, 3].forEach(c => hr.getCell(c).alignment = { horizontal: 'center' }); [4, 5].forEach(c => hr.getCell(c).alignment = { horizontal: 'right' }); xlHead(hr);
-  const lr = ws.getRow(++r), first = r; lr.values = [1, Q.desc + '\nItem code: ' + Q.code, 1, Q.amt, { formula: `C${r}*D${r}`, result: Q.amt }];
+  const lr = ws.getRow(++r), first = r; lr.values = [1, Q.desc + '\nItem code: ' + Q.code + '\nHSN: ' + HSN().processor, 1, Q.amt, { formula: `C${r}*D${r}`, result: Q.amt }];
   lr.eachCell(c => { c.border = box; c.alignment = { vertical: 'top', wrapText: true }; }); lr.getCell(1).alignment = { horizontal: 'center', vertical: 'top' }; lr.getCell(3).alignment = { horizontal: 'center', vertical: 'top' };
   [4, 5].forEach(c => { lr.getCell(c).numFmt = INRFMT; lr.getCell(c).alignment = { horizontal: 'right', vertical: 'top' }; }); lr.height = estLines(Q.desc + '\nx', 62) * 15 + 8;
   r = xlTotals(ws, r, 4, 'E', gstRows(Q.amt, ctx.cq.gst_rate, ctx.c.partner_state, billOf(ctx.c)), `SUM(E${first}:E${first})`);
@@ -3180,8 +3217,18 @@ async function openAdmin() {
   $('sGst').value = SET.gst_rate; $('sState').value = SET.billing_state; $('sValid').value = SET.valid_days; $('sCf').value = SET.bs_cf; $('sMargin').value = SET.bs_margin;
   $('sPay').value = SET.payment_terms || ''; $('sDel').value = SET.delivery_terms || ''; $('sFloorTv').value = SET.margin_floor_tvone ?? 0; $('sFloorBs').value = SET.margin_floor_bs ?? 0; $('sFloorGh').value = SET.margin_floor_gh ?? 0;
   show('vAdmin'); route('admin'); LASTHASH = location.hash;
-  drawMissing(); drawPeople(); drawMargins(); drawGhPrices(); drawErrors(); drawEos(); drawPartners(); adminIndex();
+  drawMissing(); drawPeople(); drawMargins(); drawGhPrices(); drawErrors(); drawEos(); drawPartners(); drawTerms(); adminIndex();
 }
+/* ---------- Admin: quote terms (warranty per brand, HSN/SAC per item group) ---------- */
+const TERMF = [['wBs', 'warranty', 'brightsign'], ['wTv', 'warranty', 'tvone'], ['wGh', 'warranty', 'greenhippo'], ['hPlayer', 'hsn', 'player'], ['hStorage', 'hsn', 'storage'], ['hProc', 'hsn', 'processor'], ['hServer', 'hsn', 'server'], ['hSoft', 'hsn', 'software']];
+function drawTerms() { const h = HSN(); TERMF.forEach(([id, k, f]) => { $(id).value = k === 'hsn' ? h[f] || '' : warrantyLine(f); }); }
+TERMF.forEach(([id]) => $(id).addEventListener('input', () => { DIRTY.admin = true; }));
+$('termsSave').onclick = async () => {
+  const p = { warranty: {}, hsn: {} }; TERMF.forEach(([id, k, f]) => { p[k][f] = $(id).value.trim(); });
+  $('tErr').hidden = true; $('termsSave').disabled = true;
+  try { const r = await rpc('qd_quote_terms_save', { p }); SET.warranty = r.warranty; SET.hsn = r.hsn; DIRTY.admin = false; toast('Quote terms saved'); }
+  catch (e) { $('tErr').hidden = false; $('tErr').textContent = e.message; } finally { $('termsSave').disabled = false; }
+};
 /* ---------- Admin: partners ---------- */
 let PARTNERS = [], PQ = '';
 async function drawPartners() {
@@ -3975,7 +4022,7 @@ function reviewBs(r, pane, host) {
 
 /* ---------- BrightSign quote files: one line per product ---------- */
 function bsQuoteData(ctx) {
-  const c = ctx.c, q = ctx.cq, lines = (q.lines || []).map(l => ({ ...l, sell_each: Math.round(Number(l.sell_each)), sell: Math.round(Number(l.sell)) }));
+  const c = ctx.c, q = ctx.cq, lines = (q.lines || []).map(l => ({ ...l, hsn: hsnFor(l, c.brand), sell_each: Math.round(Number(l.sell_each)), sell: Math.round(Number(l.sell)) }));
   const cloud = lines.some(l => l.group === 'CMS' || l.group === 'CLOUD');
   return { no: `${c.case_no}-R${q.revision}`, lines, total: lines.reduce((s, l) => s + l.sell, 0),
     meta: [['Quote no', `${c.case_no}-R${q.revision}`], ['Date', today()], ['Project', c.project_name], ['Valid till', q.valid_till ? fdate(q.valid_till) : 'On request'], ['Partner', c.partner_name], ['Prepared by', (ctx.presales || '-') + (ctx.phone ? ' · ' + ctx.phone : '')], ['End customer', c.end_customer || '-'], ['Place of supply', c.partner_state || '-'], ['Billed from', branchOf(billOf(c)).label], ['Cavitak GSTIN', branchOf(billOf(c)).gstin]],
@@ -3985,8 +4032,8 @@ async function bsQuotePdf(ctx) {
   await need('jspdf'); const d = pdfNew(), Q = bsQuoteData(ctx);
   let y = pdfHeader(d, 'QUOTATION', Q.no, TAG(ctx));
   y = pdfMeta(d, Q.meta, y) + 2;
-  const cols = [{ h: 'Sr', w: 9, align: 'center' }, { h: 'Item code', w: 30 }, { h: 'Description', w: 69 }, { h: 'Qty', w: 12, align: 'center' }, { h: 'Unit price (INR)', w: 27, align: 'right' }, { h: 'Amount (INR)', w: CW - 147, align: 'right' }];
-  y = pdfTable(d, y, cols, Q.lines.map((l, i) => [String(i + 1), l.sku, l.desc || '', String(l.qty), inr(l.sell_each), inr(l.sell)]), { fs: 8.6, zebra: true, bold: [1], onPage: () => pdfHeader(d, 'QUOTATION', Q.no, TAG(ctx)) });
+  const cols = [{ h: 'Sr', w: 9, align: 'center' }, { h: 'Item code / HSN', w: 30 }, { h: 'Description', w: 69 }, { h: 'Qty', w: 12, align: 'center' }, { h: 'Unit price (INR)', w: 27, align: 'right' }, { h: 'Amount (INR)', w: CW - 147, align: 'right' }];
+  y = pdfTable(d, y, cols, Q.lines.map((l, i) => [String(i + 1), l.sku + (l.hsn ? '\nHSN ' + l.hsn : ''), l.desc || '', String(l.qty), inr(l.sell_each), inr(l.sell)]), { fs: 8.6, zebra: true, bold: [1], onPage: () => pdfHeader(d, 'QUOTATION', Q.no, TAG(ctx)) });
   if (y > PG.h - 80) { d.addPage(); y = pdfHeader(d, 'QUOTATION', Q.no, TAG(ctx)); }
   y = pdfTotals(d, y, gstRows(Q.total, ctx.cq.gst_rate, ctx.c.partner_state, billOf(ctx.c)));
   y += 10;
@@ -4011,15 +4058,15 @@ async function bsQuoteXlsx(ctx) {
     [1, 4].forEach(cc => ws.getCell(r, cc).font = { size: 9, color: { argb: XL.mute } }); [3, 6].forEach(cc => ws.getCell(r, cc).font = { bold: true }); ws.getCell(r, 6).alignment = { horizontal: 'right' };
     r++;
   }
-  r += 1; const hr = ws.getRow(r); hr.values = ['Sr', 'Item code', 'Description', 'Qty', 'Unit price (INR)', 'Amount (INR)'];
+  r += 1; const hr = ws.getRow(r); hr.values = ['Sr', 'Item code / HSN', 'Description', 'Qty', 'Unit price (INR)', 'Amount (INR)'];
   [1, 4].forEach(c => hr.getCell(c).alignment = { horizontal: 'center' }); [5, 6].forEach(c => hr.getCell(c).alignment = { horizontal: 'right' }); xlHead(hr);
   const first = r + 1;
   Q.lines.forEach((l, i) => {
-    const lr = ws.getRow(++r); lr.values = [i + 1, l.sku, l.desc || '', l.qty, l.sell_each, { formula: `D${r}*E${r}`, result: l.sell }];
+    const lr = ws.getRow(++r); lr.values = [i + 1, l.sku + (l.hsn ? '\nHSN ' + l.hsn : ''), l.desc || '', l.qty, l.sell_each, { formula: `D${r}*E${r}`, result: l.sell }];
     lr.eachCell(c => { c.border = box; c.alignment = { vertical: 'top', wrapText: true }; });
     [1, 4].forEach(c => lr.getCell(c).alignment = { horizontal: 'center', vertical: 'top' }); lr.getCell(2).font = { bold: true };
     [5, 6].forEach(c => { lr.getCell(c).numFmt = INRFMT; lr.getCell(c).alignment = { horizontal: 'right', vertical: 'top' }; });
-    lr.height = Math.max(estLines(l.desc, 52), estLines(l.sku, 22)) * 14 + 6;
+    lr.height = Math.max(estLines(l.desc, 52), estLines(l.sku, 22) + (l.hsn ? 1 : 0)) * 14 + 6;
     if (i % 2) lr.eachCell({ includeEmpty: true }, c => c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: XL.soft } });
   });
   r = xlTotals(ws, r, 5, 'F', gstRows(Q.total, ctx.cq.gst_rate, ctx.c.partner_state, billOf(ctx.c)), `SUM(F${first}:F${r})`);
