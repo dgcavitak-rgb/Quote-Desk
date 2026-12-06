@@ -330,6 +330,18 @@ h2>.ic{width:20px;height:20px;color:var(--mute);margin-right:8px}
 h1:focus,h2:focus,[tabindex="-1"]:focus{outline:0}
 @keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 section.enter .card,section.enter .case{animation:rise .24s var(--ease) both}
+/* Screen changes: deeper screens come in from the right, going back from the left; cards follow one after another */
+@keyframes inR{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}
+@keyframes inL{from{opacity:0;transform:translateX(-16px)}to{opacity:1;transform:none}}
+section.enter.fwd>:not(.sticky):not(.card):not(.case){animation:inR .28s var(--ease) both}section.enter.back>:not(.sticky):not(.card):not(.case){animation:inL .28s var(--ease) both}
+section.enter.fwd>:is(.card,.case){animation-name:inR}section.enter.back>:is(.card,.case){animation-name:inL}
+section.enter :is(.card,.case):nth-child(2){animation-delay:.04s}section.enter :is(.card,.case):nth-child(3){animation-delay:.08s}
+section.enter :is(.card,.case):nth-child(4){animation-delay:.12s}section.enter :is(.card,.case):nth-child(5){animation-delay:.16s}
+section.enter :is(.card,.case):nth-child(n+6){animation-delay:.2s}
+.artbg img{animation:float 5s ease-in-out infinite}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+#tabs button[aria-pressed="true"] .ic{animation:tabpop .32s var(--ease)}
+@keyframes tabpop{0%{transform:scale(.8)}60%{transform:scale(1.12)}100%{transform:scale(1)}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;transform:none!important}}
 .yn button{min-height:40px}
 .filters button{min-height:40px;padding:8px 14px}
@@ -841,7 +853,7 @@ a.btn{text-decoration:none}
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v2.17.0';
+const APP_VERSION = 'v2.17.1';
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
 const ICONS = {
@@ -1030,7 +1042,8 @@ function corioShort(i, r) {
 }
 let ME = null, CASES = [], FILTER = 'all', ED = null;
 
-function show(view) { const was = document.body.dataset.view; document.body.dataset.view = view; if (was !== view) { const v = $(view); v.classList.add('enter'); clearTimeout(v._en); v._en = setTimeout(() => v.classList.remove('enter'), 900); } ['vAuth', 'vNoAccess', 'vList', 'vDash', 'vLib', 'vEdit', 'vBrand', 'vBs', 'vGh', 'vRates', 'vAdmin'].forEach(v => $(v).hidden = v !== view); window.scrollTo(0, 0); }
+const DEPTH = { vAuth: 0, vNoAccess: 0, vList: 1, vLib: 2, vDash: 3, vBrand: 4, vRates: 4, vAdmin: 4, vEdit: 5, vBs: 5, vGh: 5 };
+function show(view) { const was = document.body.dataset.view; document.body.dataset.view = view; if (was !== view) { const v = $(view); v.classList.remove('fwd', 'back'); void v.offsetWidth; v.classList.add('enter', was && (DEPTH[view] ?? 0) < (DEPTH[was] ?? 0) ? 'back' : 'fwd'); clearTimeout(v._en); v._en = setTimeout(() => v.classList.remove('enter', 'fwd', 'back'), 900); } ['vAuth', 'vNoAccess', 'vList', 'vDash', 'vLib', 'vEdit', 'vBrand', 'vBs', 'vGh', 'vRates', 'vAdmin'].forEach(v => $(v).hidden = v !== view); window.scrollTo(0, 0); }
 function chip(status) { const s = STATUS[status] || [status, 'mut']; return el('span', 'chip ' + s[1], s[0]); }
 // Server calls. Reads retry once on a dropped connection; an expired sign-in is refreshed and the call repeated.
 // Writes are never repeated blindly: if the line drops mid-save the person sees a clear message and nothing is sent twice.
@@ -1208,7 +1221,7 @@ let LASTHASH = location.hash;
   window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => {
     if (!ME || !ME.ok) return;
     const w = window.innerWidth, nowWide = w >= 900;
-    if (!$('vDash').hidden && LASTDASH && Math.abs(w - lastW) > 40) drawDash(LASTDASH);
+    if (!$('vDash').hidden && LASTDASH && Math.abs(w - lastW) > 40) drawDash(LASTDASH, true);
     lastW = w;
     if (nowWide === wide) return; wide = nowWide;
     if ($('vList').hidden || DIRTY.rev) return;
@@ -2040,6 +2053,15 @@ function ring(pct, cls, label) {
   d.innerHTML = `<svg viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="${R}" fill="none" stroke="color-mix(in srgb,var(--fg) 9%,transparent)" stroke-width="6"/><circle cx="28" cy="28" r="${R}" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-dasharray="${(C * v / 100).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 28 28)"/></svg><b>${label}</b>`;
   return d;
 }
+// Dashboard numbers count up once when the screen opens (skipped for reduced motion)
+function countUp(node) {
+  if (REDUCED || !node) return; const txt = node.textContent, m = txt.match(/\d[\d,]*(\.\d+)?/); if (!m) return;
+  const end = parseFloat(m[0].replace(/,/g, '')), dec = (m[1] || '').length ? m[1].length - 1 : 0, comma = m[0].includes(','); if (!(end > 0)) return;
+  const fmt = v => { let s = v.toFixed(dec); if (comma) { const [a, b] = s.split('.'); s = Number(a).toLocaleString('en-IN') + (b ? '.' + b : ''); } return s; };
+  const t0 = performance.now(), dur = 650;
+  const step = t => { const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3); node.textContent = txt.replace(m[0], fmt(end * e)); if (k < 1) requestAnimationFrame(step); else node.textContent = txt; };
+  node.textContent = txt.replace(m[0], fmt(0)); requestAnimationFrame(step);
+}
 function dtile(ic, title, big, sub, extra) {
   const t = el('div', 'card dtile'), h = el('div', 'dt-h'); h.append(icon(ic), el('span', null, title)); t.append(h);
   const b = el('div', 'dt-b'), l = el('div', 'dt-l'); l.append(el('b', 'dt-big', big)); if (sub) l.append(sub); b.append(l); if (extra) b.append(extra); t.append(b); return t;
@@ -2141,7 +2163,7 @@ async function openDash(days) {
   LASTDASH = D; drawDash(D);
 }
 let LASTDASH = null;
-function drawDash(D) {
+function drawDash(D, still) {
   const box = $('dash'), lead = D.role === 'lead', T = D.tiles, B = D.banner;
   box.replaceChildren();
   /* header: greeting and the period switch */
@@ -2186,6 +2208,7 @@ function drawDash(D) {
   /* needs attention + activity */
   g.append(dashAttention(D), dashFeed(D));
   if (lead && D.team) g.append(dashTeam(D));
+  if (!still) box.querySelectorAll('.dt-big').forEach(countUp);
 }
 function dashChart(D) {
   const c = el('div', 'card dchart'), h = el('div', 'row between'), S = D.series || [];
