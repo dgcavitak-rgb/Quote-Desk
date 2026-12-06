@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src https://yhzecukifwnlgowmgkrc.supabase.co wss://yhzecukifwnlgowmgkrc.supabase.co; img-src 'self' data: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; connect-src 'self' https://yhzecukifwnlgowmgkrc.supabase.co https://fonts.googleapis.com https://fonts.gstatic.com wss://yhzecukifwnlgowmgkrc.supabase.co; img-src 'self' data: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'">
 <title>Quote Desk</title>
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=3">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=3">
@@ -841,7 +841,7 @@ a.btn{text-decoration:none}
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v2.16.0';
+const APP_VERSION = 'v2.16.1';
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
 const ICONS = {
@@ -1504,7 +1504,9 @@ async function pushOff(quiet) {
 }
 // After sign-in: a phone that already allowed alerts is re-linked to whoever is signed in now.
 async function pushSync() {
-  if (!pushOk() || Notification.permission !== 'granted') return;
+  if (!pushOk()) return;
+  await swReg();
+  if (Notification.permission !== 'granted') return;
   try { const s = await pushSub(); if (!s) return; const j = s.toJSON(); await rpc('qd_push_subscribe', { p: { endpoint: j.endpoint, keys: j.keys, agent: navigator.userAgent.slice(0, 200) } }); } catch (e) { }
 }
 function alertsRow(compact) {
