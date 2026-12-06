@@ -579,6 +579,7 @@ body.viewer .dbanner,body.viewer #tabNew,body.viewer #newCase,body.viewer #expor
 .rev .revt{display:flex;align-items:center;justify-content:flex-start;gap:8px;flex-wrap:wrap;background:none;padding:0}.rev .revt b{font:600 14px var(--mono)}.rev .revt .note{font-size:12px}
 .rev .reva{font:600 17px var(--mono);font-variant-numeric:tabular-nums}
 .rev .revf{display:flex;flex-wrap:wrap;gap:6px;background:none;padding:0;justify-content:flex-start}.rev .revf span{font:500 12px var(--body);color:var(--mute);background:var(--panel);border-radius:999px;padding:3px 10px}
+.rev .revf span.net{font-weight:700;color:var(--accent)}.rev .revf span.net.ok{color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--panel))}.rev .revf span.net.warn{color:color-mix(in srgb,var(--warn) 70%,var(--fg));background:color-mix(in srgb,var(--warn) 14%,var(--panel))}.rev .revf span.net.bad{color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--panel))}
 .kpi{position:relative}.kpi .kic{position:absolute;top:12px;right:12px;width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--accent) 10%,transparent);color:var(--accent)}.kpi .kic .ic{width:16px;height:16px}
 .kpi.zero .kic{background:var(--panel2);color:var(--mute)}
 .cstats small .ic{width:12px;height:12px;margin-right:4px;vertical-align:-1px;color:var(--accent)}
@@ -918,7 +919,7 @@ body.viewer .dbanner,body.viewer #tabNew,body.viewer #newCase,body.viewer #expor
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v2.21.0';
+const APP_VERSION = 'v2.21.1';
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
 const ICONS = {
@@ -2417,10 +2418,15 @@ let REVSEQ = 0;
 // BU head: one read-only page per case. Quote values, files and history; no margins, no buttons that change anything.
 // Lead review building blocks: one price line (item left, each and amount right) and one compact quote revision
 function buildLine(left, each, amount) { const d = el('div', 'bline'); d.append(el('span', 'bq', left), el('b', 'ba', amount || each || ''), each && amount ? el('span', 'bu', each + ' each') : el('span')); return d; }
-function revRow(x, i, byPresales) {
+// Net margin: what is left after the discount. Price = landing ÷ (1 − margin) × (1 − discount), so net = 1 − (1 − margin) ÷ (1 − discount).
+const netMargin = (m, dsc) => (m == null || dsc == null || Number(dsc) >= 100) ? null : (1 - (1 - m / 100) / (1 - dsc / 100)) * 100;
+function revRow(x, i, byPresales, brand) {
   const d = el('div', 'rev'), t = el('div', 'revt');
   t.append(el('b', null, 'R' + x.revision)); if (i === 0) t.append(el('span', 'chip ok', 'Current')); t.append(el('span', 'note', fdate(x.created_at) + (byPresales ? ' · by presales' : '')));
-  const facts = el('div', 'revf'); [['Margin', x.margin_pct != null ? x.margin_pct + '%' : '–'], ['Discount', (x.discount_pct ?? 0) + '%'], ['CF', x.cf ?? '–']].forEach(([k, v]) => facts.append(el('span', null, k + ' ' + v)));
+  const facts = el('div', 'revf'), net = netMargin(x.margin_pct != null ? Number(x.margin_pct) : null, Number(x.discount_pct ?? 0));
+  const floor = Number(SET[{ brightsign: 'margin_floor_bs', greenhippo: 'margin_floor_gh' }[brand] || 'margin_floor_tvone'] || 0);
+  if (net != null) { const n = el('span', 'net' + (floor > 0 ? (net < floor ? ' bad' : net < floor + 3 ? ' warn' : ' ok') : ''), 'Net margin ' + net.toFixed(1) + '%'); n.title = floor > 0 ? 'Floor ' + floor + '%' : ''; facts.append(n); }
+  [['Margin', x.margin_pct != null ? x.margin_pct + '%' : '–'], ['Discount', (x.discount_pct ?? 0) + '%'], ['CF', x.cf ?? '–']].forEach(([k, v]) => facts.append(el('span', null, k + ' ' + v)));
   d.append(t, el('b', 'reva', 'INR ' + inr(x.quote_inr != null ? x.quote_inr : x.landing_inr)), facts); return d;
 }
 async function openView(id) {
@@ -2573,7 +2579,7 @@ async function openReview(id) {
   /* revisions and documents */
   if (quotes.length) {
     const rc = el('div', 'card'); rc.append(el('h3', null, 'Quote revisions')); const tl = el('div', 'tl');
-    quotes.forEach((x, i) => tl.append(revRow(x, i, false)));
+    quotes.forEach((x, i) => tl.append(revRow(x, i, false, c.brand)));
     rc.append(tl); B.append(rc);
   }
   const dc = el('div', 'card'); dc.append(el('h3', null, 'Documents')); const dbox = el('div', 'list'); dc.append(dbox);
@@ -3977,7 +3983,7 @@ function reviewGh(r, pane, host) {
   { const tc = el('div', 'card'), tw = caseTools(c, () => refreshAfter(c.id)); tw.className = 'list'; tw.style.gap = '10px'; tc.append(tw); S.append(tc); }
   if (quotes.length) {
     const rc = el('div', 'card'); rc.append(el('h3', null, 'Quote revisions')); const tlx = el('div', 'tl');
-    quotes.forEach((x, i) => tlx.append(revRow(x, i, false)));
+    quotes.forEach((x, i) => tlx.append(revRow(x, i, false, c.brand)));
     rc.append(tlx); B.append(rc);
   }
   if (r.customer_quote) {
@@ -4094,7 +4100,7 @@ function reviewBs(r, pane, host) {
   /* revisions and documents */
   if (quotes.length) {
     const rc = el('div', 'card'); rc.append(el('h3', null, 'Quote revisions')); const tlx = el('div', 'tl');
-    quotes.forEach((x, i) => tlx.append(revRow(x, i, x.created_by === c.created_by)));
+    quotes.forEach((x, i) => tlx.append(revRow(x, i, x.created_by === c.created_by, c.brand)));
     rc.append(tlx); B.append(rc);
   }
   if (r.customer_quote) {
