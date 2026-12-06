@@ -200,6 +200,7 @@ nav.tabs button[aria-pressed="true"]{color:var(--accent);background:color-mix(in
 .ql.h{font:500 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--mute);padding-top:0}
 .ql>span:not(:first-child){text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
 .ql .note{display:block}
+.gst.gtot{font-weight:700;color:var(--fg);border-top:1px solid color-mix(in srgb,var(--line) 80%,transparent);padding-top:6px;margin-top:2px}
 .qdesc{display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer;font-size:13px;line-height:1.4}.qdesc.open{display:block!important;-webkit-line-clamp:unset;cursor:auto}
 .qhead{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;margin:-4px 0 6px;border-radius:16px;background:color-mix(in srgb,var(--accent) 9%,var(--panel2));border:1px solid color-mix(in srgb,var(--accent) 22%,transparent)}
 .qhead img{width:56px;height:56px;flex:none;object-fit:contain}.qht{display:flex;flex-direction:column;gap:4px;min-width:0}
@@ -933,7 +934,7 @@ body.viewer .dbanner,body.viewer #tabNew,body.viewer #newCase,body.viewer #expor
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v2.23.1';
+const APP_VERSION = 'v2.23.2';
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
 const ICONS = {
@@ -1282,7 +1283,14 @@ function gstTerms(c, rate) {
   return t;
 }
 // On screen: subtotal and GST lines small, the grand total large.
-function gstBlock(amt, rate, st, bill) { const w = el('div'), rows = gstRows(amt, rate, st, bill); rows.slice(0, -1).forEach(([k, v]) => { const d = el('div', 'gst'); d.append(el('span', null, k), el('span', null, inr(v))); w.append(d); }); const g = rows[rows.length - 1], t = el('div', 'total qtotal'), tb = el('b', null, inr(g[1])); t.append(el('span', null, 'Grand total, INR (incl. GST)'), tb); w.append(t); requestAnimationFrame(() => { if (tb.isConnected) countUp(tb); }); return w; }
+// On screen the quote is talked about before GST: that figure is large; GST and the total with GST sit below it, smaller.
+function gstBlock(amt, rate, st, bill) {
+  const w = el('div'), rows = gstRows(amt, rate, st, bill), g = rows[rows.length - 1];
+  const t = el('div', 'total qtotal'), tb = el('b', null, inr(rows[0][1])); t.append(el('span', null, 'Quote value, INR (before GST)'), tb); w.append(t);
+  rows.slice(1, -1).forEach(([k, v]) => { const d = el('div', 'gst'); d.append(el('span', null, k), el('span', null, inr(v))); w.append(d); });
+  const gt = el('div', 'gst gtot'); gt.append(el('span', null, 'Total with GST'), el('span', null, inr(g[1]))); w.append(gt);
+  requestAnimationFrame(() => { if (tb.isConnected) countUp(tb); }); return w;
+}
 /* ---------- WhatsApp share: a ready message, sent from the person's own WhatsApp ---------- */
 function waShare(c, cq) {
   const st = (STATUS[c.status] || [c.status])[0];
@@ -3141,7 +3149,7 @@ function bsQuoteTable(lines, total, state, st, bill) {
   const box = el('div');
   box.append(qline(['Item', 'Qty', 'Unit, INR', 'Amount, INR'], 'h'));
   lines.forEach(l => { const it = el('span'), ds = el('span', 'note qdesc', l.desc || ''); if (l.desc && l.desc.length > 70) { ds.title = 'Tap to read all'; ds.onclick = () => ds.classList.toggle('open'); } else ds.classList.add('open'); it.append(el('b', 'mono', l.sku), ds); box.append(qline([it, String(l.qty), inr(l.sell_each), inr(l.sell)])); });
-  const sp = el('div'); sp.style.borderTop = '1.5px solid var(--accent)'; sp.style.marginTop = '6px'; sp.style.paddingTop = '6px'; box.append(sp); sp.append(gstBlock(total, state && state.gst_rate, st, bill));
+  const sp = el('div'); sp.style.marginTop = '6px'; sp.style.paddingTop = '6px'; box.append(sp); sp.append(gstBlock(total, state && state.gst_rate, st, bill));
   return box;
 }
 function drawBsQuote() {
