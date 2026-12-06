@@ -232,12 +232,13 @@ nav.tabs button[aria-pressed="true"]{color:var(--accent);background:color-mix(in
 .qhint{font-size:12px;color:var(--mute)} .qhint.bad{color:var(--bad)}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 body.modal-open{overflow:hidden}
+@media (max-width:640px){.adm.one{grid-template-columns:1fr}}
 .netbar{position:sticky;top:0;z-index:20;background:var(--warn);color:#fff;font:600 13px var(--body);text-align:center;padding:8px 16px}
 .newver{position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:30;display:flex;gap:10px;align-items:center;background:var(--fg);color:var(--bg);border-radius:999px;padding:8px 8px 8px 16px;font:500 13px var(--body);box-shadow:var(--e2);max-width:calc(100vw - 24px)}
 .newver button{background:var(--accent);color:var(--accent-ink);border:0;border-radius:999px;padding:6px 14px;font:600 13px var(--body);cursor:pointer}
 .bchip.gh{color:color-mix(in srgb,var(--gh) 80%,var(--fg))}
 .dtime .chip.info{color:color-mix(in srgb,var(--info) 80%,var(--fg))}
-@media (max-width:640px){.kpi span{white-space:normal;line-height:1.3}}
+@media (max-width:640px){.kpi span{white-space:normal!important;overflow:visible!important;line-height:1.3}}
 /* Phones: inside a case editor the Save / Send bar is the only bottom bar, so the form keeps the screen */
 @media (max-width:899px){body:is([data-view=vEdit],[data-view=vBs],[data-view=vGh]) nav.tabs{display:none}body:is([data-view=vEdit],[data-view=vBs],[data-view=vGh]) .sticky{bottom:0;padding-bottom:max(12px,env(safe-area-inset-bottom))}body:is([data-view=vEdit],[data-view=vBs],[data-view=vGh]) .wrap{padding-bottom:110px}}
 
@@ -758,7 +759,7 @@ a.btn{text-decoration:none}
         <label>Displays, Full HD<input type="number" id="gDf" min="0" max="500" value="0"></label>
         <label>Displays, 4K<input type="number" id="gD4" min="0" max="500" value="0"></label>
       </div>
-      <div class="adm">
+      <div class="adm one">
         <label>Where it is used<select id="gUse"><option value="install">Fixed installation</option><option value="touring">Live events / touring</option></select></label>
         <label>Content<select id="gContent"><option value="standard">Standard playback</option><option value="heavy">Heavy: many 4K layers, Notch / generative</option></select></label>
       </div>
@@ -832,7 +833,7 @@ a.btn{text-decoration:none}
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v2.14.1';
+const APP_VERSION = 'v2.14.2';
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
 const ICONS = {
@@ -1419,9 +1420,14 @@ function drawNotice(lead) {
     else { const ret = todo.filter(c => c.status === 'returned').length; if (ret) txt.append(el('div', 'note', `${ret} returned by the product lead`)); }
     const go = el('button', 'btn sm', lead ? 'Open oldest' : 'Open'); go.onclick = guarded(() => { CUR = todo[0].id; if (lead && window.innerWidth >= 900) drawList(); openCase(todo[0]); });
     n.append(txt, go);
-  } else { txt.append(el('span', null, lead ? 'Nothing waiting for a quote.' : 'Nothing needs your action right now.')); n.append(txt); if (!CASES.length) n.hidden = true; }
-  { const mine = CASES.filter(c => (!lead || c.mine) && ['quoted', 'revised'].includes(c.status) && c.follow_up && c.follow_up <= todayISO());
-    if (mine.length) txt.append(el('div', 'note', `${mine.length} follow-up${mine.length > 1 ? 's' : ''} due today — see Follow up today below`)); }
+  }
+  const due = CASES.filter(c => (!lead || c.mine) && ['quoted', 'revised'].includes(c.status) && c.follow_up && c.follow_up <= todayISO()).length;
+  if (!todo.length) {
+    // Never say "nothing to do" when a follow-up is due today.
+    if (due) { n.classList.remove('calm'); txt.append(el('b', null, String(due)), el('span', null, due === 1 ? 'follow-up is due today' : 'follow-ups are due today'), el('div', 'note', 'Call the partner, then mark the case won or lost, or set the next follow-up.')); }
+    else txt.append(el('span', null, lead ? 'Nothing waiting for a quote.' : 'Nothing needs your action right now.'));
+    n.append(txt); if (!CASES.length) n.hidden = true;
+  } else if (due) txt.append(el('div', 'note', `${due} follow-up${due > 1 ? 's' : ''} due today, listed below`));
 }
 function caseRow(c, lead) {
   const b = el('button', 'case' + (CUR === c.id ? ' sel' : ''));
