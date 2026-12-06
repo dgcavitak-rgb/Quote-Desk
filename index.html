@@ -841,7 +841,7 @@ a.btn{text-decoration:none}
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v2.15.0';
+const APP_VERSION = 'v2.16.0';
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
 const ICONS = {
@@ -1267,7 +1267,7 @@ $('fNewPass').addEventListener('submit', async e => {
   $('authMsg').textContent = 'Password saved.'; toast('Password saved');
   if (!error) { history.replaceState(null, '', location.pathname); $('fNewPass').hidden = true; $('fSignIn').hidden = false; $('authTitle').textContent = 'Sign in'; BOOTED = null; ME = null; boot(); }
 });
-$('signOut').onclick = async () => { if (!(await leaveOk())) return; await sb.auth.signOut(); location.replace(location.pathname); };
+$('signOut').onclick = async () => { if (!(await leaveOk())) return; await pushOff(true); await sb.auth.signOut(); location.replace(location.pathname); };
 $('aOut2').onclick = async () => { await sb.auth.signOut(); location.replace(location.pathname); };
 // Invite and reset links arrive with #...type=invite or type=recovery: ask for a password before anything else.
 const NEEDS_PASSWORD = /type=(invite|recovery)/.test(location.hash);
@@ -1294,6 +1294,7 @@ async function boot() {
   $('listTitle').textContent = ME.role === 'presales' ? 'My cases' : 'All cases';
   $('listSplit').classList.toggle('lead', ME.role !== 'presales');
   BOOTED = session.user.id;
+  pushSync();
   $('adminBtn').hidden = ME.role !== 'lead';
   try { SET = await rpc('qd_settings'); } catch (e) { SET = { gst_rate: 18, billing_state: 'Gujarat', states: [] }; }
   ['eState', 'bState', 'gState', 'sState'].forEach(id => { const sel = $(id); if (sel.options.length > 1) return; (SET.states || []).forEach(st => { const o = el('option', null, st); o.value = st; sel.append(o); }); });
@@ -1474,6 +1475,78 @@ function myDetails() {
     catch (e) { err.hidden = false; err.textContent = e.message; } finally { save.disabled = false; }
   };
 }
+/* ---------- Phone alerts (web push): quote ready, case returned, new case to price, morning follow-ups ---------- */
+const VAPID_PUB = 'BDD0KO4i9B5aSvebswROmo5MNWBE7FstzM2vy68Ys5ukdcaypBUP84e_n3w2T1_JWTEUmYsOf8HDcyJsA0QddA8';
+const pushOk = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const isIos = () => /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const isStandalone = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+let SWREG = null;
+async function swReg() {
+  if (!('serviceWorker' in navigator)) return null;
+  if (!SWREG) { try { SWREG = await navigator.serviceWorker.register('sw.js', { scope: './' }); } catch (e) { SWREG = null; } }
+  return SWREG;
+}
+function b64u(s) { const p = '='.repeat((4 - s.length % 4) % 4), b = atob((s + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(b, ch => ch.charCodeAt(0)); }
+async function pushSub() { const r = await swReg(); return r && r.pushManager ? await r.pushManager.getSubscription() : null; }
+async function pushOn() {
+  const perm = await Notification.requestPermission();
+  if (perm !== 'granted') throw new Error(perm === 'denied' ? 'Alerts are blocked for this site. Allow notifications for Quote Desk in the phone or browser settings, then try again.' : 'Alerts were not allowed. Tap Turn on alerts again and choose Allow.');
+  const r = await swReg(); if (!r) throw new Error('This browser can not run alerts.');
+  await navigator.serviceWorker.ready;
+  let s = await r.pushManager.getSubscription();
+  if (!s) s = await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(VAPID_PUB) });
+  const j = s.toJSON();
+  return await rpc('qd_push_subscribe', { p: { endpoint: j.endpoint, keys: j.keys, agent: navigator.userAgent.slice(0, 200) } });
+}
+async function pushOff(quiet) {
+  try { const s = await pushSub(); if (s) { try { await rpc('qd_push_unsubscribe', { p_endpoint: s.endpoint }); } catch (e) { if (!quiet) throw e; } await s.unsubscribe(); } }
+  catch (e) { if (!quiet) throw e; }
+}
+// After sign-in: a phone that already allowed alerts is re-linked to whoever is signed in now.
+async function pushSync() {
+  if (!pushOk() || Notification.permission !== 'granted') return;
+  try { const s = await pushSub(); if (!s) return; const j = s.toJSON(); await rpc('qd_push_subscribe', { p: { endpoint: j.endpoint, keys: j.keys, agent: navigator.userAgent.slice(0, 200) } }); } catch (e) { }
+}
+function alertsRow(compact) {
+  const box = el('div', 'list'); box.style.gap = '6px';
+  const draw = async () => {
+    box.replaceChildren();
+    if (!pushOk()) {
+      box.append(el('p', 'note', isIos() && !isStandalone()
+        ? 'Alerts on iPhone: in Safari tap Share, then Add to Home Screen. Open Quote Desk from the home screen and turn on alerts there.'
+        : 'This browser can not show alerts. Use Chrome on Android, or Quote Desk added to the home screen on iPhone.'));
+      return;
+    }
+    let s = null; try { s = await pushSub(); } catch (e) { }
+    const on = !!s && Notification.permission === 'granted';
+    if (!on) {
+      const b = el('button', compact ? 'btn sec sm' : 'btn sec', 'Turn on alerts'); b.prepend(icon('bell'));
+      b.onclick = async () => { b.disabled = true; try { await pushOn(); toast('Alerts are on for this device'); try { await rpc('qd_push_test'); } catch (e) { } draw(); } catch (e) { alert(e.message); } finally { b.disabled = false; } };
+      box.append(b);
+      if (!compact) box.append(el('p', 'note', Notification.permission === 'denied'
+        ? 'Alerts are blocked for this site. Allow notifications for Quote Desk in the phone or browser settings.'
+        : (ME.role === 'lead' ? 'Get an alert on this phone when a case is sent to you to price, or a discount is asked.' : 'Get an alert on this phone when your quote is ready, a case comes back to you, and for follow-ups due each morning.')));
+      return;
+    }
+    if (compact) { box.append(el('p', 'note', 'Alerts are on for this device.')); return; }
+    const row = el('div', 'row'); row.style.flexWrap = 'wrap';
+    const t = el('button', 'btn ghost sm', 'Send me a test alert'), off = el('button', 'btn ghost sm', 'Turn off alerts here');
+    t.onclick = async () => { t.disabled = true; try { await rpc('qd_push_test'); toast('Test alert sent. It should arrive in a few seconds.'); } catch (e) { alert(e.message); } finally { t.disabled = false; } };
+    off.onclick = async () => { off.disabled = true; try { await pushOff(false); toast('Alerts are off for this device'); draw(); } catch (e) { alert(e.message); off.disabled = false; } };
+    row.append(t, off);
+    box.append(el('p', 'note', 'Alerts are on for this device.'), row);
+  };
+  draw();
+  return box;
+}
+// A tapped alert opens the case it is about.
+if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', async e => {
+  const u = e.data && e.data.type === 'qd-open' ? String(e.data.url || '') : null;
+  if (u === null || !ME || !ME.ok) return;
+  if (!(await leaveOk())) return;
+  const h = /^#case\/[\w-]+$/.test(u) ? u : '';
+  if (h) { route(h.slice(1)); await go(h); } else await loadCases();
+});
 $('whoPill').onclick = () => { if (ME && ME.ok) myDetails(); };
 function drawNotice(lead) {
   const n = $('notice'); n.replaceChildren();
