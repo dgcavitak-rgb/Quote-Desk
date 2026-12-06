@@ -556,14 +556,29 @@ a.btn{text-decoration:none}
 .lib .lacts{grid-column:2;display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .dsl{font:600 12px var(--body);color:var(--accent);text-decoration:none;white-space:nowrap}.dsl:hover{text-decoration:underline}
 .sticky:not(:has(> :not([hidden]))){display:none}
+.rvh>.btn.ghost{align-self:flex-start}
+/* Phones: one compact top bar; the tab bar already has Library, Dashboard and New case, so the list header does not repeat them */
+@media (max-width:640px){
+  header.top{flex-wrap:nowrap;align-items:center;gap:8px}
+  header.top>div:first-child{min-width:0}
+  .eyb-full{display:none}
+  header.top h1{white-space:nowrap}
+  #who{flex:none}
+  #whoPill{max-width:calc(100vw - 210px)}
+  #signOut{font-size:0;gap:0;padding:8px;min-height:40px;min-width:40px}#signOut .ic{width:20px;height:20px}
+}
+@media (max-width:899px){
+  #libBtn,#dashBtn,#newCase{display:none!important}
+  #listHead{flex-wrap:nowrap;align-items:center}#listHead>.row{flex-wrap:nowrap}
+}
 .dial.ok .dtxt b{color:var(--ok)} .dial.warn .dtxt b{color:var(--warn)} .dial.bad .dtxt b{color:var(--bad)} .dial.neutral .dtxt b{color:var(--accent)}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header class="top">
-    <div><div class="eyebrow">Cavitak · tvONE · BrightSign · Green Hippo</div><h1>Quote <span>Desk</span></h1></div>
-    <div class="row" id="who" hidden><button type="button" class="pill" id="whoPill" title="My details" aria-haspopup="dialog"></button><button class="btn ghost sm" id="signOut">Sign out</button></div>
+    <div><div class="eyebrow">Cavitak<span class="eyb-full"> · tvONE · BrightSign · Green Hippo</span></div><h1>Quote <span>Desk</span></h1></div>
+    <div class="row" id="who" hidden><button type="button" class="pill" id="whoPill" title="My details" aria-haspopup="dialog"></button><button class="btn ghost sm" id="signOut" aria-label="Sign out" title="Sign out">Sign out</button></div>
   </header>
 
   <!-- Sign in -->
@@ -856,7 +871,7 @@ a.btn{text-decoration:none}
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v2.18.0';
+const APP_VERSION = 'v2.18.1';
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
 const ICONS = {
@@ -1298,6 +1313,7 @@ $('fNewPass').addEventListener('submit', async e => {
   $('authMsg').textContent = 'Password saved.'; toast('Password saved');
   if (!error) { history.replaceState(null, '', location.pathname); $('fNewPass').hidden = true; $('fSignIn').hidden = false; $('authTitle').textContent = 'Sign in'; BOOTED = null; ME = null; boot(); }
 });
+if (!$('signOut').querySelector('.ic')) $('signOut').prepend(icon('logout'));
 $('signOut').onclick = async () => { if (!(await leaveOk())) return; await pushOff(true); await sb.auth.signOut(); location.replace(location.pathname); };
 $('aOut2').onclick = async () => { await sb.auth.signOut(); location.replace(location.pathname); };
 // Invite and reset links arrive with #...type=invite or type=recovery: ask for a password before anything else.
@@ -1319,7 +1335,7 @@ async function boot() {
   // someone still on the one-time password from the product lead sets their own first (checked by the server)
   if (ME.must_change) { $('who').hidden = true; $('tabs').hidden = true; askPassword('Welcome. Choose your own password'); return; }
   if (!ME.ok) { $('noAccessMsg').textContent = (ME.error || 'No access.') + ' Signed in as ' + session.user.email + '.'; $('who').hidden = false; $('whoPill').textContent = 'No access'; show('vNoAccess'); return; }
-  $('who').hidden = false; $('whoPill').textContent = ME.full_name.split(' ')[0] + ' · ' + ME.territory;
+  $('who').hidden = false; $('whoPill').textContent = ME.full_name.split(' ')[0] + (window.innerWidth > 640 ? ' · ' + ME.territory : ''); $('whoPill').title = 'My details · ' + ME.full_name + ' · ' + ME.territory;
   if (ME.role === 'presales' && !ME.guide_seen) setTimeout(() => { if (!document.querySelector('.sheet')) openGuide(false); }, 700);
   $('tabs').hidden = false;
   $('listTitle').textContent = ME.role === 'presales' ? 'My cases' : 'All cases';
