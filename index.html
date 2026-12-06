@@ -841,7 +841,7 @@ a.btn{text-decoration:none}
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v2.16.1';
+const APP_VERSION = 'v2.17.0';
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
 const ICONS = {
@@ -1132,20 +1132,32 @@ function partnerPicker(prefix) {
   return mark;
 }
 /* ---------- GST ----------
-   Quotes are priced before GST; one GST line at the set rate (18%) on every quote. */
-function gstRows(amt, rate) {
-  const g = Number(rate ?? SET.gst_rate ?? 18), t = Math.round(amt * g / 100);
-  return [['Subtotal (INR)', amt, 'sub'], [`GST @ ${g}%`, t, g / 100], ['Grand total (INR)', amt + t, 'grand']];
+   Quotes are priced before GST. Supply within the billing state (Gujarat): CGST + SGST, half the rate each.
+   Supply to any other state: IGST at the full rate. The partner's state decides it. */
+const BR_FALLBACK = { code: 'GJ', label: 'Ahmedabad (Gujarat)', state: 'Gujarat', gstin: '24AAECC3416H1Z2', address: 'Ahmedabad, Gujarat, India', zones: [] };
+const branches = () => (SET && Array.isArray(SET.branches) && SET.branches.length) ? SET.branches : [BR_FALLBACK];
+const branchOf = code => branches().find(b => b.code === code) || branches()[0];
+const billOf = c => (c && (c.bill_from || BRAND_BRANCH()[c.brand])) || 'GJ';
+const BRAND_BRANCH = () => Object.assign({ brightsign: 'GJ', tvone: 'KA', greenhippo: 'KA' }, (SET && SET.brand_branch) || {});
+const COMPANY = () => Object.assign({ name: 'CAVITAK MARKETING PVT. LTD.', email: 'info@cavitak.com', phone: '', pan: '', cin: '' }, (SET && SET.company) || {});
+// The supply is within one state when the partner is in the state of the billing branch
+const gstKind = (st, bill) => !st ? '' : String(st).trim().toLowerCase() === String(branchOf(bill).state || '').trim().toLowerCase() ? 'intra' : 'inter';
+function gstRows(amt, rate, st, bill) {
+  const g = Number(rate ?? SET.gst_rate ?? 18), k = gstKind(st, bill);
+  if (k === 'intra') { const h = Math.round(amt * g / 200); return [['Subtotal (INR)', amt, 'sub'], [`CGST @ ${g / 2}%`, h, g / 200], [`SGST @ ${g / 2}%`, h, g / 200], ['Grand total (INR)', amt + 2 * h, 'grand']]; }
+  const t = Math.round(amt * g / 100);
+  return [['Subtotal (INR)', amt, 'sub'], [k === 'inter' ? `IGST @ ${g}%` : `GST @ ${g}%`, t, g / 100], ['Grand total (INR)', amt + t, 'grand']];
 }
 function gstTerms(c, rate) {
-  const g = Number(rate ?? SET.gst_rate ?? 18);
-  const t = [`GST @ ${g}% on all items, shown above.`];
+  const g = Number(rate ?? SET.gst_rate ?? 18), k = gstKind(c && c.partner_state, c && billOf(c)), br = branchOf(c && billOf(c));
+  const t = [k === 'intra' ? `GST: CGST ${g / 2}% + SGST ${g / 2}%, supply within ${c.partner_state}.` : k === 'inter' ? `GST: IGST ${g}%, supply from ${br.state} to ${c.partner_state}.` : `GST @ ${g}% on all items, shown above.`,
+    `Billed by ${COMPANY().name}, ${br.label}, GSTIN ${br.gstin}.`];
   if (SET.payment_terms) t.push('Payment: ' + SET.payment_terms);
   if (SET.delivery_terms) t.push('Delivery: ' + SET.delivery_terms);
   return t;
 }
 // On screen: subtotal and GST lines small, the grand total large.
-function gstBlock(amt, rate) { const w = el('div'), rows = gstRows(amt, rate); rows.slice(0, -1).forEach(([k, v]) => { const d = el('div', 'gst'); d.append(el('span', null, k), el('span', null, inr(v))); w.append(d); }); const g = rows[rows.length - 1], t = el('div', 'total qtotal'); t.append(el('span', null, 'Grand total, INR (incl. GST)'), el('b', null, inr(g[1]))); w.append(t); return w; }
+function gstBlock(amt, rate, st, bill) { const w = el('div'), rows = gstRows(amt, rate, st, bill); rows.slice(0, -1).forEach(([k, v]) => { const d = el('div', 'gst'); d.append(el('span', null, k), el('span', null, inr(v))); w.append(d); }); const g = rows[rows.length - 1], t = el('div', 'total qtotal'); t.append(el('span', null, 'Grand total, INR (incl. GST)'), el('b', null, inr(g[1]))); w.append(t); return w; }
 /* ---------- WhatsApp share: a ready message, sent from the person's own WhatsApp ---------- */
 function waShare(c, cq) {
   const st = (STATUS[c.status] || [c.status])[0];
@@ -1410,7 +1422,7 @@ async function exportList() {
   const cols = [['Case no', 'case_no', 22], ['Brand', c => BRAND[c.brand] || c.brand, 11], ['Project', 'project_name', 30], ['Partner', 'partner_name', 26], ['End customer', 'end_customer', 24], ['State', 'partner_state', 14],
     ['Territory', 'territory', 16], ['Presales', 'presales', 18], ['Status', c => (STATUS[c.status] || [c.status])[0], 12], ['Quote rev', 'quote_revision', 9]]
     .concat(lead ? [['Quote INR (ex GST)', c => c.quote_inr != null ? Number(c.quote_inr) : null, 16]] : [])
-    .concat([['Created', c => c.created_at ? new Date(c.created_at) : null, 12], ['Submitted', c => c.submitted_at ? new Date(c.submitted_at) : null, 12], ['Closed', c => c.closed_at ? new Date(c.closed_at) : null, 12]]);
+    .concat([['Created', c => c.created_at ? new Date(c.created_at) : null, 12], ['Submitted', c => c.submitted_at ? new Date(c.submitted_at) : null, 12], ['Closed', c => c.closed_at ? new Date(c.closed_at) : null, 12], ['PO number', 'po_no', 18], ['PO date', c => c.po_date ? new Date(c.po_date) : null, 12], ['PO value INR (ex GST)', c => c.po_value != null ? Number(c.po_value) : null, 16]]);
   ws.columns = cols.map(([h, , w]) => ({ header: h, width: w }));
   rows.forEach(c => ws.addRow(cols.map(([, f]) => typeof f === 'function' ? f(c) : (c[f] ?? null))));
   xlHead(ws.getRow(1)); ws.autoFilter = { from: 'A1', to: { row: 1, column: cols.length } };
@@ -2513,13 +2525,18 @@ function pdfMeta(d, pairs, y) {
   });
   return y + Math.ceil(pairs.length / 2) * 6 + 3;
 }
-function pdfFooter(d) {
-  const n = d.getNumberOfPages();
+// Every page: the billing branch's legal details, then the page number
+function pdfFooter(d, bill) {
+  const n = d.getNumberOfPages(), co = COMPANY(), br = branchOf(bill);
+  const l1 = `${co.name}  ·  ${br.address}`;
+  const l2 = [`GSTIN ${br.gstin}`, co.pan && `PAN ${co.pan}`, co.cin && `CIN ${co.cin}`, co.email, co.phone].filter(Boolean).join('  ·  ');
+  const fit = (t, size) => { d.setFontSize(size); while (d.getTextWidth(t) > CW && size > 5.6) { size -= 0.2; d.setFontSize(size); } return size; };
   for (let i = 1; i <= n; i++) {
-    d.setPage(i); d.setDrawColor(...PG.line); d.setLineWidth(0.3); d.line(PG.m, PG.h - 14, PG.w - PG.m, PG.h - 14);
-    d.setFont('helvetica', 'normal'); d.setFontSize(7.5); d.setTextColor(...PG.mute);
-    d.text('Cavitak Marketing Pvt. Ltd.  |  Generated by Quote Desk on ' + today(), PG.m, PG.h - 9);
-    d.text(`Page ${i} of ${n}`, PG.w - PG.m, PG.h - 9, { align: 'right' });
+    d.setPage(i); d.setDrawColor(...PG.line); d.setLineWidth(0.3); d.line(PG.m, PG.h - 19, PG.w - PG.m, PG.h - 19);
+    d.setFont('helvetica', 'bold'); d.setTextColor(...PG.ink); fit(l1, 7); d.text(l1, PG.m, PG.h - 15);
+    d.setFont('helvetica', 'normal'); d.setTextColor(...PG.mute); fit(l2, 7); d.text(l2, PG.m, PG.h - 11.2);
+    d.setFontSize(7); d.text('Generated by Quote Desk on ' + today(), PG.m, PG.h - 7.4);
+    d.text(`Page ${i} of ${n}`, PG.w - PG.m, PG.h - 7.4, { align: 'right' });
   }
 }
 function pdfPorts(d, cfg, y) {
@@ -2550,7 +2567,7 @@ function pdfTable(d, y, cols, rows, opt = {}) {
     d.setFontSize(fs);
     const cells = r.map((v, i) => d.splitTextToSize(String(v ?? ''), cols[i].w - 2 * pad));
     const hgt = Math.max(...cells.map(c => c.length)) * lh + 2 * pad + 0.6;
-    if (y + hgt > PG.h - 20) { d.addPage(); y = opt.onPage ? opt.onPage() : 18; head(); d.setFontSize(fs); }
+    if (y + hgt > PG.h - 24) { d.addPage(); y = opt.onPage ? opt.onPage() : 18; head(); d.setFontSize(fs); }
     if (opt.zebra && ri % 2) { d.setFillColor(...PG.soft); d.rect(PG.m, y, CW, hgt, 'F'); }
     let x = PG.m;
     cells.forEach((lines, i) => {
@@ -2569,7 +2586,7 @@ function pdfTable(d, y, cols, rows, opt = {}) {
 function quoteData(ctx) {
   const c = ctx.c, cfg = ctx.cfg, q = ctx.cq, amt = Math.round(Number(q.quote_inr));
   return { no: `${c.case_no}-R${q.revision}`, amt, desc: shortDesc(cfg), code: cfg.product_code,
-    meta: [['Quote no', `${c.case_no}-R${q.revision}`], ['Date', today()], ['Project', c.project_name], ['Valid till', q.valid_till ? fdate(q.valid_till) : 'On request'], ['Partner', c.partner_name], ['Prepared by', (ctx.presales || '-') + (ctx.phone ? ' · ' + ctx.phone : '')], ['End customer', c.end_customer || '-'], ['Place of supply', c.partner_state || '-']],
+    meta: [['Quote no', `${c.case_no}-R${q.revision}`], ['Date', today()], ['Project', c.project_name], ['Valid till', q.valid_till ? fdate(q.valid_till) : 'On request'], ['Partner', c.partner_name], ['Prepared by', (ctx.presales || '-') + (ctx.phone ? ' · ' + ctx.phone : '')], ['End customer', c.end_customer || '-'], ['Place of supply', c.partner_state || '-'], ['Billed from', branchOf(billOf(c)).label], ['Cavitak GSTIN', branchOf(billOf(c)).gstin]],
     terms: ['Prices are in Indian Rupees for the configuration described, quoted as a single line item.'].concat(gstTerms(c, q.gst_rate), q.valid_till ? ['This quote is valid until the date shown above.'] : []) };
 }
 async function quotePdf(ctx) {
@@ -2578,11 +2595,11 @@ async function quotePdf(ctx) {
   y = pdfMeta(d, Q.meta, y) + 2;
   const cols = [{ h: 'Sr', w: 10, align: 'center' }, { h: 'Description', w: 98 }, { h: 'Qty', w: 14, align: 'center' }, { h: 'Unit price (INR)', w: 28, align: 'right' }, { h: 'Amount (INR)', w: CW - 150, align: 'right' }];
   y = pdfTable(d, y, cols, [['1', Q.desc + '\nItem code: ' + Q.code, '1', inr(Q.amt), inr(Q.amt)]], { fs: 9 });
-  y = pdfTotals(d, y, gstRows(Q.amt, ctx.cq.gst_rate));
+  y = pdfTotals(d, y, gstRows(Q.amt, ctx.cq.gst_rate, ctx.c.partner_state, billOf(ctx.c)));
   y = pdfPorts(d, ctx.cfg, y + 10);
   d.setFont('helvetica', 'bold'); d.setFontSize(9); d.setTextColor(...PG.ink); d.text('Terms', PG.m, y + 2);
   y = pdfTerms(d, Q.terms, y + 8, () => pdfHeader(d, 'QUOTATION', Q.no)); if (false) Q.terms.forEach((t, i) => d.text('•  ' + t, PG.m, y + 8 + i * 5));
-  pdfFooter(d); d.save(`Quote_${safe(ctx.c.project_name)}_${Q.no}.pdf`);
+  pdfFooter(d, billOf(ctx.c)); d.save(`Quote_${safe(ctx.c.project_name)}_${Q.no}.pdf`);
 }
 const XL = { ink: 'FF1B1D21', mute: 'FF646A75', soft: 'FFF8F6F2', amber: 'FFF7941D', line: 'FFDEDAD2', white: 'FFFFFFFF' };
 const INRFMT = '[>=10000000]##\\,##\\,##\\,##0;[>=100000]##\\,##\\,##0;##,##0';
@@ -2597,7 +2614,7 @@ function pdfTerms(d, terms, y, newPage) {
   d.setFont('helvetica', 'normal'); d.setFontSize(8.5); d.setTextColor(...PG.mute);
   terms.forEach(t => {
     const lines = d.splitTextToSize('•  ' + t, CW);
-    if (y + lines.length * 4.6 > PG.h - 22) { d.addPage(); y = newPage() + 4; d.setFont('helvetica', 'normal'); d.setFontSize(8.5); d.setTextColor(...PG.mute); }
+    if (y + lines.length * 4.6 > PG.h - 24) { d.addPage(); y = newPage() + 4; d.setFont('helvetica', 'normal'); d.setFontSize(8.5); d.setTextColor(...PG.mute); }
     d.text(lines, PG.m, y); y += lines.length * 4.6 + 0.6;
   });
   return y;
@@ -2625,15 +2642,23 @@ function xlTotals(ws, r, lc, col, rows, sumF) {
   });
   return r;
 }
+// Billing branch on the sheet (row 4) and in the printed footer
+function xlFrom(ws, range, bill) {
+  const br = branchOf(bill), co = COMPANY(); ws.mergeCells(range); const cl = ws.getCell(range.split(':')[0]);
+  cl.value = [br.address, 'GSTIN ' + br.gstin, co.pan && 'PAN ' + co.pan, co.cin && 'CIN ' + co.cin, co.email, co.phone].filter(Boolean).join('  ·  ');
+  cl.font = { size: 8, color: { argb: XL.mute } }; cl.alignment = { wrapText: true, vertical: 'top' }; ws.getRow(4).height = 26;
+}
+function xlLegal(ws, bill) { const br = branchOf(bill), esc = t => String(t).replace(/&/g, '&&'); ws.headerFooter.oddFooter = `&L&7${esc(COMPANY().name)} · GSTIN ${esc(br.gstin)}&R&7Page &P of &N`; }
 async function quoteXlsx(ctx) {
   await need('exceljs'); const Q = quoteData(ctx), wb = new ExcelJS.Workbook(); wb.creator = 'Quote Desk';
   const ws = wb.addWorksheet('Quote', { views: [{ showGridLines: false }], pageSetup: { paperSize: 9, orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 0, margins: { left: 0.5, right: 0.5, top: 0.6, bottom: 0.6, header: 0.3, footer: 0.3 } } });
   ws.columns = [{ width: 12 }, { width: 58 }, { width: 8 }, { width: 18 }, { width: 20 }];
-  ws.mergeCells('A1:C1'); ws.getCell('A1').value = 'Cavitak Marketing Pvt. Ltd.'; ws.getCell('A1').font = { bold: true, size: 15, color: { argb: XL.ink } };
+  ws.mergeCells('A1:C1'); ws.getCell('A1').value = COMPANY().name; ws.getCell('A1').font = { bold: true, size: 15, color: { argb: XL.ink } };
   ws.mergeCells('D1:E1'); ws.getCell('D1').value = 'QUOTATION'; ws.getCell('D1').font = { bold: true, size: 15, color: { argb: XL.ink } }; ws.getCell('D1').alignment = { horizontal: 'right' };
   ws.mergeCells('A2:C2'); ws.getCell('A2').value = 'Authorised distributor for tvONE in India'; ws.getCell('A2').font = { size: 9, color: { argb: XL.mute } };
   ws.mergeCells('D2:E2'); ws.getCell('D2').value = Q.no; ws.getCell('D2').font = { size: 9, color: { argb: XL.mute } }; ws.getCell('D2').alignment = { horizontal: 'right' };
   ws.getRow(1).height = 24; ['A3', 'B3', 'C3', 'D3', 'E3'].forEach(a => ws.getCell(a).border = { bottom: { style: 'medium', color: { argb: XL.amber } } });
+  xlFrom(ws, 'A4:E4', billOf(ctx.c));
   let r = 5;
   for (let i = 0; i < Q.meta.length; i += 2) {
     const [k1, v1] = Q.meta[i], [k2, v2] = Q.meta[i + 1] || ['', ''];
@@ -2646,13 +2671,13 @@ async function quoteXlsx(ctx) {
   const lr = ws.getRow(++r), first = r; lr.values = [1, Q.desc + '\nItem code: ' + Q.code, 1, Q.amt, { formula: `C${r}*D${r}`, result: Q.amt }];
   lr.eachCell(c => { c.border = box; c.alignment = { vertical: 'top', wrapText: true }; }); lr.getCell(1).alignment = { horizontal: 'center', vertical: 'top' }; lr.getCell(3).alignment = { horizontal: 'center', vertical: 'top' };
   [4, 5].forEach(c => { lr.getCell(c).numFmt = INRFMT; lr.getCell(c).alignment = { horizontal: 'right', vertical: 'top' }; }); lr.height = estLines(Q.desc + '\nx', 62) * 15 + 8;
-  r = xlTotals(ws, r, 4, 'E', gstRows(Q.amt, ctx.cq.gst_rate), `SUM(E${first}:E${first})`);
+  r = xlTotals(ws, r, 4, 'E', gstRows(Q.amt, ctx.cq.gst_rate, ctx.c.partner_state, billOf(ctx.c)), `SUM(E${first}:E${first})`);
   r += 2; ws.getCell(r, 1).value = 'Processor configuration'; ws.getCell(r, 1).font = { bold: true };
   const cfg = ctx.cfg; (cfg.corio ? [['Item code', 'C3-503 CORIOmaster micro']].concat(cfg.corio.slots.map(x => ['Slot ' + x.slot, x.item ? x.label + ' (' + x.item + ')' : 'Empty']), [['Slot 4', 'S/PDIF 1-OUT (built in)'], ['Inputs', corioPorts(cfg.corio, 'in')], ['Outputs', corioPorts(cfg.corio, 'out')], ['Secure HTTPS CPU', cfg.corio.https ? 'Yes' : 'No']]) : [['Item code', cfg.product_code], ['Outputs 4K@60 HDMI', cfg.out_4k60], ['Inputs 4K@60 HDMI', cfg.in_4k60], ['Inputs 4K@30 HDMI', cfg.in_4k30], ['RefLock inputs', cfg.reflock], ['Audio I/O card (slot 11)', hasAudio(cfg) ? 'Yes' : 'No'], ['Redundant power supply', cfg.redundant_psu ? 'Yes' : 'No'], ['Fan filter', cfg.fan_filter || is2U(cfg.model) ? 'Yes' : 'No']])
     .forEach(([k, v]) => { r++; ws.getCell(r, 1).value = k; ws.mergeCells(r, 1, r, 2); ws.getCell(r, 1).font = { color: { argb: XL.mute } }; ws.mergeCells(r, 3, r, 5); ws.getCell(r, 3).value = v; ws.getCell(r, 3).alignment = { horizontal: 'left' }; ws.getCell(r, 3).font = { bold: true }; ws.getRow(r).eachCell({ includeEmpty: true }, cl => cl.border = { bottom: thin }); });
   r += 2; ws.getCell(r, 1).value = 'Terms'; ws.getCell(r, 1).font = { bold: true };
   Q.terms.forEach(t => { r++; ws.mergeCells(r, 1, r, 5); ws.getCell(r, 1).value = '•  ' + t; ws.getCell(r, 1).font = { size: 9, color: { argb: XL.mute } }; });
-  ws.headerFooter.oddFooter = '&L&8Cavitak Marketing Pvt. Ltd.&R&8Page &P of &N';
+  xlLegal(ws, billOf(ctx.c));
   xlFont(wb);
   await saveWb(wb, `Quote_${safe(ctx.c.project_name)}_${Q.no}.xlsx`);
 }
@@ -2692,12 +2717,12 @@ async function tenderPdf(ctx) {
   d.setFont('helvetica', 'normal'); d.setFontSize(8.8); d.setTextColor(...PG.ink);
   const lines = d.splitTextToSize(long, CW), lh = 8.8 * 0.3528 * 1.5;
   const top = () => pdfHeader(d, 'TENDER SPECIFICATION', c.case_no);
-  lines.forEach((ln, i) => { if (y > PG.h - 22) { d.addPage(); y = top(); d.setFont('helvetica', 'normal'); d.setFontSize(8.8); d.setTextColor(...PG.ink); } const last = i === lines.length - 1; d.text(ln, PG.m, y, last ? {} : { align: 'justify', maxWidth: CW }); y += lh; });
+  lines.forEach((ln, i) => { if (y > PG.h - 24) { d.addPage(); y = top(); d.setFont('helvetica', 'normal'); d.setFontSize(8.8); d.setTextColor(...PG.ink); } const last = i === lines.length - 1; d.text(ln, PG.m, y, last ? {} : { align: 'justify', maxWidth: CW }); y += lh; });
   d.addPage(); y = top();
   d.setFont('helvetica', 'bold'); d.setFontSize(10); d.setTextColor(...PG.ink); d.text(`Itemised compliance statement: ${name.replace('CALICO PRO', 'Calico Pro')}`, PG.m, y); y += 5;
   const cols = [{ h: 'Sr.', w: 12, align: 'center' }, { h: 'Technical specification / requirement', w: 100 }, { h: 'Compliance (Yes/No)', w: 26, align: 'center' }, { h: 'Remarks', w: CW - 138 }];
   pdfTable(d, y, cols, rows.map((t, i) => [String(i + 1), t, '', '']), { zebra: true, grid: true, fs: 8.6, onPage: top });
-  pdfFooter(d); d.save(`Tender_Spec_${safe(c.project_name)}_${c.case_no}.pdf`);
+  pdfFooter(d, billOf(c)); d.save(`Tender_Spec_${safe(c.project_name)}_${c.case_no}.pdf`);
 }
 async function saveWb(wb, name) {
   const buf = await wb.xlsx.writeBuffer(); const url = URL.createObjectURL(new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
@@ -2904,11 +2929,11 @@ $('bSearch').addEventListener('input', e => { BQ = e.target.value; drawBsProduct
 ['eState', 'bState', 'gState'].forEach(i => $(i).addEventListener('change', () => { $(i).classList.remove('miss'); stepMarks(); }));
 
 function qline(cells, cls) { const d = el('div', 'ql' + (cls ? ' ' + cls : '')); cells.forEach(c => d.append(typeof c === 'string' ? el('span', null, c) : c)); return d; }
-function bsQuoteTable(lines, total, state) {
+function bsQuoteTable(lines, total, state, st, bill) {
   const box = el('div');
   box.append(qline(['Item', 'Qty', 'Unit, INR', 'Amount, INR'], 'h'));
   lines.forEach(l => { const it = el('span'); it.append(el('b', 'mono', l.sku), el('span', 'note', l.desc || '')); box.append(qline([it, String(l.qty), inr(l.sell_each), inr(l.sell)])); });
-  const sp = el('div'); sp.style.borderTop = '1.5px solid var(--accent)'; sp.style.marginTop = '6px'; sp.style.paddingTop = '6px'; box.append(sp); sp.append(gstBlock(total, state && state.gst_rate));
+  const sp = el('div'); sp.style.borderTop = '1.5px solid var(--accent)'; sp.style.marginTop = '6px'; sp.style.paddingTop = '6px'; box.append(sp); sp.append(gstBlock(total, state && state.gst_rate, st, bill));
   return box;
 }
 function drawBsQuote() {
@@ -2930,7 +2955,7 @@ function drawBsQuoteBody() {
     return;
   }
   const h = el('div', 'row between'); h.append(el('h2', null, `Quote ${BS.case_no}-R${cq.revision}`), el('span', 'chip ok', cq.valid_till ? 'Valid till ' + fdate(cq.valid_till) : 'Current'));
-  box.append(h, bsQuoteTable(cq.lines || [], cq.quote_inr, cq));
+  box.append(h, bsQuoteTable(cq.lines || [], cq.quote_inr, cq, BS.partner_state, billOf(BS)));
   if (Number(cq.discount_pct) > 0) box.append(el('p', 'note', `Includes the ${Number(cq.discount_pct)}% discount approved by the product lead.`));
   const g = el('div', 'docs'), ctx = { c: BS, cq, presales: BS.presales_name || ME.full_name, phone: BS.presales_phone || (!BS.presales_name || BS.presales_name === ME.full_name ? ME.phone : null) };
   const mk = (label, fn) => { const b = el('button', 'btn ghost', label); b.onclick = async () => { b.disabled = true; try { await fn(ctx); } catch (e) { alert('Could not create the file: ' + e.message); } finally { b.disabled = false; } }; return b; };
@@ -3248,6 +3273,16 @@ function closeForm(c) {
   (RIVALS[c.brand] || []).forEach(x => { const o = el('option'); o.value = x; dl.append(o); }); comp.setAttribute('list', dl.id); comp.maxLength = 80; comp.placeholder = 'e.g. ' + (RIVALS[c.brand] || ['Other'])[0]; kl.append(comp, dl);
   const pl = el('label', null, 'Competitor price, INR (optional)'), price = el('input'); price.type = 'number'; price.min = '0'; pl.append(price);
   const nl = el('label', null, 'Note (optional)'), note = el('input'); note.maxLength = 300; nl.append(note);
+  // Won: the partner's purchase order, so a win is a real order
+  const po = el('div', 'list'); po.style.gap = '8px'; po.hidden = true;
+  const pnl = el('label', null, 'PO number'), pno = el('input'); pno.maxLength = 60; pno.autocomplete = 'off'; pno.placeholder = 'As printed on the partner\'s PO'; pnl.append(pno);
+  const pdl = el('label', null, 'PO date'), pdt = el('input'); pdt.type = 'date'; pdt.max = todayISO(); pdt.value = todayISO(); pdl.append(pdt);
+  const pvl = el('label', null, 'PO value, INR before GST'), pval = el('input'); pval.type = 'number'; pval.min = '1'; pval.inputMode = 'decimal'; pvl.append(pval);
+  const qv = Number(c.sell_inr ?? c.quote_inr ?? (c.cq && c.cq.quote_inr) ?? 0) || 0;
+  const pvn = el('p', 'note', qv ? `Last quote: INR ${inr(qv)} before GST.` : ''); pvn.hidden = !qv;
+  if (qv) pval.placeholder = String(Math.round(qv));
+  const pr = el('div', 'mgk'); pr.append(pdl, pvl);
+  po.append(el('h3', null, 'Partner\'s purchase order'), pnl, pr, pvn);
   const err = el('div', 'err'); err.hidden = true;
   const go = el('button', 'btn', 'Close case');
   const pick = o => {
@@ -3257,7 +3292,7 @@ function closeForm(c) {
     kl.firstChild.textContent = o === 'won' ? 'Competitor brand (optional)' : 'Competitor brand';
     whyBox.replaceChildren(); why(o).forEach(x => { const b = el('button', 'opt', x); b.type = 'button'; b.setAttribute('aria-pressed', 'false');
       b.onclick = () => { cat.value = x; cat.classList.remove('miss'); whyBox.querySelectorAll('.opt').forEach(y => y.setAttribute('aria-pressed', String(y === b))); err.hidden = true; }; whyBox.append(b); });
-    go.textContent = o === 'won' ? 'Close as won' : unq ? 'Close as dropped' : 'Close as lost'; form.hidden = false; err.hidden = true; if (unq) bl.hidden = true;
+    go.textContent = o === 'won' ? 'Close as won' : unq ? 'Close as dropped' : 'Close as lost'; form.hidden = false; err.hidden = true; if (unq) bl.hidden = true; po.hidden = o !== 'won';
   };
   bw.onclick = () => pick('won'); bl.onclick = () => pick('lost');
   go.onclick = async () => {
@@ -3265,12 +3300,19 @@ function closeForm(c) {
     cat.classList.toggle('miss', !cat.value); comp.classList.toggle('miss', needComp && !comp.value.trim());
     if (!cat.value) { err.hidden = false; err.textContent = 'Tap why the case was ' + outcome + '.'; return; }
     if (needComp && !comp.value.trim()) { err.hidden = false; err.textContent = 'Name the competitor brand.'; comp.focus(); return; }
+    if (outcome === 'won') {
+      const bad = [[pno, !pno.value.trim(), 'Enter the partner\'s PO number.'], [pdt, !pdt.value || pdt.value > todayISO(), 'Enter the PO date (today or earlier).'], [pval, !(+pval.value > 0), 'Enter the PO value before GST.']];
+      bad.forEach(([f, b]) => f.classList.toggle('miss', b)); const first = bad.find(x => x[1]);
+      if (first) { err.hidden = false; err.textContent = first[2]; first[0].focus(); return; }
+      if (qv && (+pval.value > qv * 1.5 || +pval.value < qv * 0.5) && !confirm(`The PO value INR ${inr(+pval.value)} is far from the last quote INR ${inr(qv)} (both before GST). Close as won anyway?`)) return;
+    }
     go.disabled = true;
-    try { await rpc('qd_case_close_v2', { p_case: c.id, p_outcome: outcome, p_category: cat.value, p_competitor: comp.value.trim() || null, p_competitor_price: +price.value > 0 ? +price.value : null, p_reason: note.value.trim() || null });
+    try { await rpc('qd_case_close_v3', { p_case: c.id, p_outcome: outcome, p_category: cat.value, p_competitor: comp.value.trim() || null, p_competitor_price: +price.value > 0 ? +price.value : null, p_reason: note.value.trim() || null,
+        p_po_no: outcome === 'won' ? pno.value.trim() : null, p_po_date: outcome === 'won' ? pdt.value : null, p_po_value: outcome === 'won' ? +pval.value : null });
       DIRTY.rev = false; toast('Case closed as ' + outcome); await afterClose(c); if (outcome === 'won') celebrate(c); }
     catch (e) { err.hidden = false; err.textContent = e.message; go.disabled = false; }
   };
-  form.append(cl, kl, pl, nl, err, go); w.append(seg, form); w._pick = pick;
+  form.append(cl, po, kl, pl, nl, err, go); w.append(seg, form); w._pick = pick;
   return w;
 }
 // Modal sheets: Tab stays inside, the page behind does not scroll, Escape or Back closes, focus returns to the button that opened it.
@@ -3320,6 +3362,7 @@ function reopenForm(c) {
 }
 function closedNote(c) {
   if (!['won', 'lost'].includes(c.status)) return null;
+  if (c.status === 'won' && c.po_no) { const w = el('div', 'list'); w.style.gap = '2px'; w.append(el('div', 'note', `Order: PO ${c.po_no}` + (c.po_date ? ' · ' + fdate(c.po_date) : '') + (c.po_value != null ? ' · INR ' + inr(c.po_value) + ' before GST' : '')), el('div', 'note', `Closed as won` + (c.close_category ? ' · ' + c.close_category : '') + (c.competitor ? ' · vs ' + c.competitor : '') + (c.close_reason ? ' · ' + c.close_reason : ''))); return w; }
   return el('div', 'note', `Closed as ${c.status}` + (c.close_category ? ' · ' + c.close_category : '') + (c.competitor ? ' · vs ' + c.competitor : '') + (c.competitor_price ? ' at INR ' + inr(c.competitor_price) : '') + (c.close_reason ? ' · ' + c.close_reason : ''));
 }
 
@@ -3570,7 +3613,7 @@ function drawGhState() {
   // quote and case tools
   const qc = $('gQuoteCard'), qb = $('gQuote'); qb.replaceChildren();
   if (GH.id && GH.cq) {
-    qb.append(el('h2', null, `Quote R${GH.cq.revision}`), bsQuoteTable(GH.cq.lines || [], GH.cq.quote_inr, GH.cq));
+    qb.append(el('h2', null, `Quote R${GH.cq.revision}`), bsQuoteTable(GH.cq.lines || [], GH.cq.quote_inr, GH.cq, GH.partner_state, billOf(GH)));
     const g = el('div', 'docs'), ctx = { c: GH, cq: GH.cq, presales: GH.presales_name || ME.full_name, phone: GH.presales_phone || (!GH.presales_name || GH.presales_name === ME.full_name ? ME.phone : null) };
     const mk = (label, fn) => { const bt = el('button', 'btn ghost', label); bt.onclick = async () => { bt.disabled = true; try { await fn(ctx); } catch (e) { alert('Could not create the file: ' + e.message); } finally { bt.disabled = false; } }; return bt; };
     g.append(waButton(GH, GH.cq), mk('Quote PDF', bsQuotePdf), mk('Quote Excel', bsQuoteXlsx)); qb.append(g);
@@ -3680,7 +3723,7 @@ function reviewGh(r, pane, host) {
     rc.append(tlx); B.append(rc);
   }
   if (r.customer_quote) {
-    const dc = el('div', 'card'); dc.append(el('h3', null, 'Customer quote'), bsQuoteTable(r.customer_quote.lines || [], r.customer_quote.quote_inr, r.customer_quote));
+    const dc = el('div', 'card'); dc.append(el('h3', null, 'Customer quote'), bsQuoteTable(r.customer_quote.lines || [], r.customer_quote.quote_inr, r.customer_quote, c.partner_state, billOf(c)));
     const g = el('div', 'docs'), ctx = { c, cq: r.customer_quote, presales: r.presales_name, phone: r.presales_phone };
     const mk = (label, fn) => { const bt = el('button', 'btn ghost', label); bt.onclick = async () => { bt.disabled = true; try { await fn(ctx); } catch (e) { alert('Could not create the file: ' + e.message); } finally { bt.disabled = false; } }; return bt; };
     g.append(waButton(c, r.customer_quote), mk('Quote PDF', bsQuotePdf), mk('Quote Excel', bsQuoteXlsx)); dc.append(g); B.append(dc);
@@ -3797,7 +3840,7 @@ function reviewBs(r, pane, host) {
     rc.append(tlx); B.append(rc);
   }
   if (r.customer_quote) {
-    const dc = el('div', 'card'); dc.append(el('h3', null, 'Customer quote'), bsQuoteTable(r.customer_quote.lines || [], r.customer_quote.quote_inr, r.customer_quote));
+    const dc = el('div', 'card'); dc.append(el('h3', null, 'Customer quote'), bsQuoteTable(r.customer_quote.lines || [], r.customer_quote.quote_inr, r.customer_quote, c.partner_state, billOf(c)));
     const g = el('div', 'docs'), ctx = { c, cq: r.customer_quote, presales: r.presales_name, phone: r.presales_phone };
     const mk = (label, fn) => { const bt = el('button', 'btn ghost', label); bt.onclick = async () => { bt.disabled = true; try { await fn(ctx); } catch (e) { alert('Could not create the file: ' + e.message); } finally { bt.disabled = false; } }; return bt; };
     g.append(waButton(c, r.customer_quote), mk('Quote PDF', bsQuotePdf), mk('Quote Excel', bsQuoteXlsx)); dc.append(g); B.append(dc);
@@ -3811,7 +3854,7 @@ function bsQuoteData(ctx) {
   const c = ctx.c, q = ctx.cq, lines = (q.lines || []).map(l => ({ ...l, sell_each: Math.round(Number(l.sell_each)), sell: Math.round(Number(l.sell)) }));
   const cloud = lines.some(l => l.group === 'CMS' || l.group === 'CLOUD');
   return { no: `${c.case_no}-R${q.revision}`, lines, total: lines.reduce((s, l) => s + l.sell, 0),
-    meta: [['Quote no', `${c.case_no}-R${q.revision}`], ['Date', today()], ['Project', c.project_name], ['Valid till', q.valid_till ? fdate(q.valid_till) : 'On request'], ['Partner', c.partner_name], ['Prepared by', (ctx.presales || '-') + (ctx.phone ? ' · ' + ctx.phone : '')], ['End customer', c.end_customer || '-'], ['Place of supply', c.partner_state || '-']],
+    meta: [['Quote no', `${c.case_no}-R${q.revision}`], ['Date', today()], ['Project', c.project_name], ['Valid till', q.valid_till ? fdate(q.valid_till) : 'On request'], ['Partner', c.partner_name], ['Prepared by', (ctx.presales || '-') + (ctx.phone ? ' · ' + ctx.phone : '')], ['End customer', c.end_customer || '-'], ['Place of supply', c.partner_state || '-'], ['Billed from', branchOf(billOf(c)).label], ['Cavitak GSTIN', branchOf(billOf(c)).gstin]],
     terms: ['Prices are in Indian Rupees for the items and quantities listed.'].concat(gstTerms(c, q.gst_rate), cloud ? ['CMS licences are per player for the tenure shown.'] : [], q.valid_till ? ['This quote is valid until the date shown above.'] : []) };
 }
 async function bsQuotePdf(ctx) {
@@ -3821,21 +3864,22 @@ async function bsQuotePdf(ctx) {
   const cols = [{ h: 'Sr', w: 9, align: 'center' }, { h: 'Item code', w: 30 }, { h: 'Description', w: 69 }, { h: 'Qty', w: 12, align: 'center' }, { h: 'Unit price (INR)', w: 27, align: 'right' }, { h: 'Amount (INR)', w: CW - 147, align: 'right' }];
   y = pdfTable(d, y, cols, Q.lines.map((l, i) => [String(i + 1), l.sku, l.desc || '', String(l.qty), inr(l.sell_each), inr(l.sell)]), { fs: 8.6, zebra: true, bold: [1], onPage: () => pdfHeader(d, 'QUOTATION', Q.no, TAG(ctx)) });
   if (y > PG.h - 80) { d.addPage(); y = pdfHeader(d, 'QUOTATION', Q.no, TAG(ctx)); }
-  y = pdfTotals(d, y, gstRows(Q.total, ctx.cq.gst_rate));
+  y = pdfTotals(d, y, gstRows(Q.total, ctx.cq.gst_rate, ctx.c.partner_state, billOf(ctx.c)));
   y += 10;
   d.setFont('helvetica', 'bold'); d.setFontSize(9); d.setTextColor(...PG.ink); d.text('Terms', PG.m, y);
   y = pdfTerms(d, Q.terms, y + 6, () => pdfHeader(d, 'QUOTATION', Q.no, TAG(ctx))); if (false) Q.terms.forEach((t, i) => d.text('•  ' + t, PG.m, y + 6 + i * 5));
-  pdfFooter(d); d.save(`Quote_${safe(ctx.c.project_name)}_${Q.no}.pdf`);
+  pdfFooter(d, billOf(ctx.c)); d.save(`Quote_${safe(ctx.c.project_name)}_${Q.no}.pdf`);
 }
 async function bsQuoteXlsx(ctx) {
   await need('exceljs'); const Q = bsQuoteData(ctx), wb = new ExcelJS.Workbook(); wb.creator = 'Quote Desk';
   const ws = wb.addWorksheet('Quote', { views: [{ showGridLines: false }], pageSetup: { paperSize: 9, orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 0, margins: { left: 0.5, right: 0.5, top: 0.6, bottom: 0.6, header: 0.3, footer: 0.3 } } });
   ws.columns = [{ width: 6 }, { width: 22 }, { width: 52 }, { width: 8 }, { width: 17 }, { width: 18 }];
-  ws.mergeCells('A1:C1'); ws.getCell('A1').value = 'Cavitak Marketing Pvt. Ltd.'; ws.getCell('A1').font = { bold: true, size: 15, color: { argb: XL.ink } };
+  ws.mergeCells('A1:C1'); ws.getCell('A1').value = COMPANY().name; ws.getCell('A1').font = { bold: true, size: 15, color: { argb: XL.ink } };
   ws.mergeCells('D1:F1'); ws.getCell('D1').value = 'QUOTATION'; ws.getCell('D1').font = { bold: true, size: 15, color: { argb: XL.ink } }; ws.getCell('D1').alignment = { horizontal: 'right' };
   ws.mergeCells('A2:C2'); ws.getCell('A2').value = TAG(ctx); ws.getCell('A2').font = { size: 9, color: { argb: XL.mute } };
   ws.mergeCells('D2:F2'); ws.getCell('D2').value = Q.no; ws.getCell('D2').font = { size: 9, color: { argb: XL.mute } }; ws.getCell('D2').alignment = { horizontal: 'right' };
   ws.getRow(1).height = 24; ['A3', 'B3', 'C3', 'D3', 'E3', 'F3'].forEach(a => ws.getCell(a).border = { bottom: { style: 'medium', color: { argb: XL.amber } } });
+  xlFrom(ws, 'A4:F4', billOf(ctx.c));
   let r = 5;
   for (let i = 0; i < Q.meta.length; i += 2) {
     const [k1, v1] = Q.meta[i], [k2, v2] = Q.meta[i + 1] || ['', ''];
@@ -3854,10 +3898,10 @@ async function bsQuoteXlsx(ctx) {
     lr.height = Math.max(estLines(l.desc, 52), estLines(l.sku, 22)) * 14 + 6;
     if (i % 2) lr.eachCell({ includeEmpty: true }, c => c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: XL.soft } });
   });
-  r = xlTotals(ws, r, 5, 'F', gstRows(Q.total, ctx.cq.gst_rate), `SUM(F${first}:F${r})`);
+  r = xlTotals(ws, r, 5, 'F', gstRows(Q.total, ctx.cq.gst_rate, ctx.c.partner_state, billOf(ctx.c)), `SUM(F${first}:F${r})`);
   r += 2; ws.getCell(r, 1).value = 'Terms'; ws.getCell(r, 1).font = { bold: true };
   Q.terms.forEach(t => { r++; ws.mergeCells(r, 1, r, 6); ws.getCell(r, 1).value = '•  ' + t; ws.getCell(r, 1).font = { size: 9, color: { argb: XL.mute } }; });
-  ws.headerFooter.oddFooter = '&L&8Cavitak Marketing Pvt. Ltd.&R&8Page &P of &N';
+  xlLegal(ws, billOf(ctx.c));
   xlFont(wb);
   await saveWb(wb, `Quote_${safe(ctx.c.project_name)}_${Q.no}.xlsx`);
 }
