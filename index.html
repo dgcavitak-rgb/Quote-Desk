@@ -574,6 +574,13 @@ body.viewer .dbanner,body.viewer #tabNew,body.viewer #newCase,body.viewer #expor
 .rvh>.btn.ghost{align-self:flex-start}
 .bchip.logo{background:#fff;padding:3px 8px;border:1px solid color-mix(in srgb,var(--line) 80%,transparent);line-height:0}.bchip.logo img{height:14px;width:auto;display:block}
 #hdrLogo{height:16px;width:auto;vertical-align:-3px}
+.notice .nart{width:56px;height:56px;flex:none;object-fit:contain}.notice>div{flex:1 1 170px;min-width:0}
+.dbanner .dbart{width:96px;height:96px;flex:none;object-fit:contain;filter:drop-shadow(0 4px 10px rgb(0 0 0/.25))}
+@media (max-width:640px){.dbanner .dbart{width:72px;height:72px}}
+#whoPill .wini{display:none}@media (max-width:420px){#whoPill .wfull{display:none}#whoPill .wini{display:inline}}
+.brandmark{display:flex;align-items:center;gap:10px;min-width:0}.brandmark>div{min-width:0}
+.appicon{width:44px;height:44px;border-radius:12px;flex:none;background:#fff;box-shadow:0 1px 2px rgb(0 0 0/.06),0 4px 12px rgb(30 60 120/.10)}
+@media (max-width:640px){.appicon{width:40px;height:40px;border-radius:11px}}
 .eyebrow{display:flex;align-items:center;gap:0}
 .bline{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;align-items:baseline;padding:10px 0;border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
 .bline .bq{font:500 14px/1.35 var(--body);color:var(--mute);overflow-wrap:anywhere}.bline .ba{font:600 14px var(--mono);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -607,7 +614,7 @@ body.viewer .dbanner,body.viewer #tabNew,body.viewer #newCase,body.viewer #expor
 <body>
 <div class="wrap">
   <header class="top">
-    <div><div class="eyebrow"><img id="hdrLogo" alt="Cavitak" height="16" width="67"><span class="eyb-full"> · tvONE · BrightSign · Green Hippo</span></div><h1>Quote <span>Desk</span></h1></div>
+    <div class="brandmark"><img class="appicon" src="icon-192.png?v=3" alt="" width="44" height="44"><div><div class="eyebrow"><img id="hdrLogo" alt="Cavitak" height="16" width="67"><span class="eyb-full"> · tvONE · BrightSign · Green Hippo</span></div><h1>Quote <span>Desk</span></h1></div></div>
     <div class="row" id="who" hidden><button type="button" class="pill" id="whoPill" title="My details" aria-haspopup="dialog"></button><button class="btn ghost sm" id="signOut" aria-label="Sign out" title="Sign out">Sign out</button></div>
   </header>
 
@@ -922,7 +929,7 @@ body.viewer .dbanner,body.viewer #tabNew,body.viewer #newCase,body.viewer #expor
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v2.22.0';
+const APP_VERSION = 'v2.23.0';
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
 const ICONS = {
@@ -1406,7 +1413,7 @@ async function boot() {
   if (ME.must_change) { $('who').hidden = true; $('tabs').hidden = true; askPassword('Welcome. Choose your own password'); return; }
   if (!ME.ok) { $('noAccessMsg').textContent = (ME.error || 'No access.') + ' Signed in as ' + session.user.email + '.'; $('who').hidden = false; $('whoPill').textContent = 'No access'; show('vNoAccess'); return; }
   if (VIEWER()) ME.territory = scopeText(ME.scope) || 'BU head';
-  $('who').hidden = false; $('whoPill').textContent = ME.full_name.split(' ')[0] + (window.innerWidth > 640 ? ' · ' + ME.territory : ''); $('whoPill').title = 'My details · ' + ME.full_name + ' · ' + ME.territory;
+  $('who').hidden = false; { const first = ME.full_name.split(' ')[0], ini = ME.full_name.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase(); $('whoPill').replaceChildren(el('span', 'wfull', first + (window.innerWidth > 640 ? ' · ' + ME.territory : '')), el('span', 'wini', ini)); } $('whoPill').title = 'My details · ' + ME.full_name + ' · ' + ME.territory;
   if (ME.role === 'presales' && !ME.guide_seen) setTimeout(() => { if (!document.querySelector('.sheet')) openGuide(false); }, 700);
   $('tabs').hidden = false;
   $('listTitle').textContent = VIEWER() ? 'Cases in your region' : ME.role === 'presales' ? 'My cases' : 'All cases';
@@ -1682,6 +1689,7 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('mess
   if (h) { route(h.slice(1)); await go(h); } else await loadCases();
 });
 $('whoPill').onclick = () => { if (ME && ME.ok) myDetails(); };
+function noticeArt(n, pic) { const im = document.createElement('img'); im.src = ART[pic]; im.alt = ''; im.className = 'nart'; im.width = 56; im.height = 56; n.prepend(im); }
 function drawNotice(lead) {
   const n = $('notice'); n.replaceChildren();
   const todo = lead ? CASES.filter(c => c.status === 'submitted').sort((a, b) => new Date(waitT(a)) - new Date(waitT(b)))
@@ -1694,14 +1702,14 @@ function drawNotice(lead) {
     if (lead) txt.append(el('div', 'note', `Oldest: ${todo[0].project_name} · ${ageDays(waitT(todo[0]))}d` + (todo.some(c => c.disc_request_pct != null) ? (n => ` · ${n} BrightSign discount request${n > 1 ? 's' : ''}`)(todo.filter(c => c.disc_request_pct != null).length) : '')));
     else { const ret = todo.filter(c => c.status === 'returned').length; if (ret) txt.append(el('div', 'note', `${ret} returned by the product lead`)); }
     const go = el('button', 'btn sm', lead ? 'Open oldest' : 'Open'); go.onclick = guarded(() => { CUR = todo[0].id; if (lead && window.innerWidth >= 900) drawList(); openCase(todo[0]); });
-    n.append(txt, go);
+    n.append(txt, go); noticeArt(n, lead ? 'quoteready' : (todo.some(c => c.status === 'returned') ? 'returned' : 'cases'));
   }
   const due = CASES.filter(c => (!lead || c.mine) && ['quoted', 'revised'].includes(c.status) && c.follow_up && c.follow_up <= todayISO()).length;
   if (!todo.length) {
     // Never say "nothing to do" when a follow-up is due today.
     if (due) { n.classList.remove('calm'); txt.append(el('b', null, String(due)), el('span', null, due === 1 ? 'follow-up is due today' : 'follow-ups are due today'), el('div', 'note', 'Call the partner, then mark the case won or lost, or set the next follow-up.')); }
     else txt.append(el('span', null, lead ? 'Nothing waiting for a quote.' : 'Nothing needs your action right now.'));
-    n.append(txt); if (!CASES.length) n.hidden = true;
+    n.append(txt); noticeArt(n, due ? 'alerts' : 'caughtup'); if (!CASES.length) n.hidden = true;
   } else if (due) txt.append(el('div', 'note', `${due} follow-up${due > 1 ? 's' : ''} due today, listed below`));
   if (!ME.phone) { n.hidden = false; const b = el('button', 'btn sec sm', 'Add your mobile number'); b.onclick = () => myDetails(); const w = el('div', 'note'); w.append('Your quotes show your name without a phone number. ', b); txt.append(w); if (!txt.isConnected) n.append(txt); }
 }
@@ -2299,6 +2307,7 @@ function drawDash(D, still) {
       el('span', 'db-s', [B.returned ? B.returned + ' returned by the lead' : '', B.follow_today ? B.follow_today + ' follow-up' + (B.follow_today > 1 ? 's' : '') + ' due' : '', B.drafts ? B.drafts + ' draft' + (B.drafts > 1 ? 's' : '') : '', B.waiting ? B.waiting + ' with the lead' : ''].filter(Boolean).join(' · ') || 'Nothing pending. Start a new case when an enquiry comes in.'));
     go.append(icon('plus')); go.append(document.createTextNode(' New case')); go.onclick = guarded(() => pickBrand());
   }
+  { const pic = lead ? (B.waiting ? 'quoteready' : 'caughtup') : (B.returned ? 'returned' : B.follow_today ? 'alerts' : 'caughtup'), im = document.createElement('img'); im.src = ART[pic]; im.alt = ''; im.className = 'dbart'; im.width = 96; im.height = 96; bn.append(im); }
   bn.append(bl, go); g.append(bn);
   /* figure tiles */
   const wr = T.won_n + T.lost_n ? Math.round(T.won_n / (T.won_n + T.lost_n) * 100) : null, wrp = T.won_prev + T.lost_prev ? Math.round(T.won_prev / (T.won_prev + T.lost_prev) * 100) : null;
@@ -3993,7 +4002,7 @@ function reviewGh(r, pane, host) {
     rc.append(tlx); B.append(rc);
   }
   if (r.customer_quote) {
-    const dc = el('div', 'card'); dc.append(el('h3', null, 'Customer quote'), bsQuoteTable(r.customer_quote.lines || [], r.customer_quote.quote_inr, r.customer_quote, c.partner_state, billOf(c)));
+    const dc = el('div', 'card'); dc.append(artRow('quoteready', [el('h3', null, 'Customer quote'), r.customer_quote.valid_till ? 'Valid till ' + fdate(r.customer_quote.valid_till) : null], 'sm'), bsQuoteTable(r.customer_quote.lines || [], r.customer_quote.quote_inr, r.customer_quote, c.partner_state, billOf(c)));
     const g = el('div', 'docs'), ctx = { c, cq: r.customer_quote, presales: r.presales_name, phone: r.presales_phone };
     const mk = (label, fn) => { const bt = el('button', 'btn ghost', label); bt.onclick = async () => { bt.disabled = true; try { await fn(ctx); } catch (e) { alert('Could not create the file: ' + e.message); } finally { bt.disabled = false; } }; return bt; };
     g.append(waButton(c, r.customer_quote), mk('Quote PDF', bsQuotePdf), mk('Quote Excel', bsQuoteXlsx)); dc.append(g); B.append(dc);
@@ -4110,7 +4119,7 @@ function reviewBs(r, pane, host) {
     rc.append(tlx); B.append(rc);
   }
   if (r.customer_quote) {
-    const dc = el('div', 'card'); dc.append(el('h3', null, 'Customer quote'), bsQuoteTable(r.customer_quote.lines || [], r.customer_quote.quote_inr, r.customer_quote, c.partner_state, billOf(c)));
+    const dc = el('div', 'card'); dc.append(artRow('quoteready', [el('h3', null, 'Customer quote'), r.customer_quote.valid_till ? 'Valid till ' + fdate(r.customer_quote.valid_till) : null], 'sm'), bsQuoteTable(r.customer_quote.lines || [], r.customer_quote.quote_inr, r.customer_quote, c.partner_state, billOf(c)));
     const g = el('div', 'docs'), ctx = { c, cq: r.customer_quote, presales: r.presales_name, phone: r.presales_phone };
     const mk = (label, fn) => { const bt = el('button', 'btn ghost', label); bt.onclick = async () => { bt.disabled = true; try { await fn(ctx); } catch (e) { alert('Could not create the file: ' + e.message); } finally { bt.disabled = false; } }; return bt; };
     g.append(waButton(c, r.customer_quote), mk('Quote PDF', bsQuotePdf), mk('Quote Excel', bsQuoteXlsx)); dc.append(g); B.append(dc);
