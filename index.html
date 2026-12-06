@@ -570,7 +570,15 @@ a.btn{text-decoration:none}
 .lib .lacts{grid-column:2;display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
 .dsl{font:600 12px var(--body);color:var(--accent);text-decoration:none;white-space:nowrap}.dsl:hover{text-decoration:underline}
 .sticky:not(:has(> :not([hidden]))){display:none}
+body.viewer .dbanner,body.viewer #tabNew,body.viewer #newCase,body.viewer #exportBtn{display:none!important}
 .rvh>.btn.ghost{align-self:flex-start}
+.bline{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;align-items:baseline;padding:10px 0;border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.bline .bq{font:500 14px/1.35 var(--body);color:var(--mute);overflow-wrap:anywhere}.bline .ba{font:600 14px var(--mono);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.bline .bu{grid-column:2;text-align:right;font:400 12px var(--mono);color:var(--mute);white-space:nowrap}
+.tl>.rev{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:4px}
+.rev .revt{display:flex;align-items:center;justify-content:flex-start;gap:8px;flex-wrap:wrap;background:none;padding:0}.rev .revt b{font:600 14px var(--mono)}.rev .revt .note{font-size:12px}
+.rev .reva{font:600 17px var(--mono);font-variant-numeric:tabular-nums}
+.rev .revf{display:flex;flex-wrap:wrap;gap:6px;background:none;padding:0;justify-content:flex-start}.rev .revf span{font:500 12px var(--body);color:var(--mute);background:var(--panel);border-radius:999px;padding:3px 10px}
 .kpi{position:relative}.kpi .kic{position:absolute;top:12px;right:12px;width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--accent) 10%,transparent);color:var(--accent)}.kpi .kic .ic{width:16px;height:16px}
 .kpi.zero .kic{background:var(--panel2);color:var(--mute)}
 .cstats small .ic{width:12px;height:12px;margin-right:4px;vertical-align:-1px;color:var(--accent)}
@@ -910,7 +918,7 @@ a.btn{text-decoration:none}
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v2.20.0';
+const APP_VERSION = 'v2.21.0';
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
 const ICONS = {
@@ -1101,6 +1109,9 @@ function corioShort(i, r) {
   return p;
 }
 let ME = null, CASES = [], FILTER = 'all', ED = null;
+// Who sees what: the lead prices; presales work their own cases; a BU head (viewer) reads their region, no margins
+const scopeText = sc => [...((sc && sc.zones) || []).map(z => z + ' zone'), ...((sc && sc.states) || [])].join(', ');
+const LEADISH = () => !!ME && ['lead', 'finance'].includes(ME.role), VIEWER = () => !!ME && ME.role === 'viewer';
 
 const DEPTH = { vAuth: 0, vNoAccess: 0, vList: 1, vLib: 2, vDash: 3, vBrand: 4, vRates: 4, vAdmin: 4, vEdit: 5, vBs: 5, vGh: 5 };
 function show(view) { const was = document.body.dataset.view; document.body.dataset.view = view; if (was !== view) { const v = $(view); v.classList.remove('fwd', 'back'); void v.offsetWidth; v.classList.add('enter', was && (DEPTH[view] ?? 0) < (DEPTH[was] ?? 0) ? 'back' : 'fwd'); clearTimeout(v._en); v._en = setTimeout(() => v.classList.remove('enter', 'fwd', 'back'), 900); } ['vAuth', 'vNoAccess', 'vList', 'vDash', 'vLib', 'vEdit', 'vBrand', 'vBs', 'vGh', 'vRates', 'vAdmin'].forEach(v => $(v).hidden = v !== view); window.scrollTo(0, 0); }
@@ -1329,7 +1340,7 @@ async function go(h) {
       if (!CASES.length) { try { CASES = await rpc('qd_case_list'); } catch (e) { CASES = []; } }
       const c = CASES.find(x => x.id === id);
       if (!c) await loadCases();
-      else { if (ME.role !== 'presales' && window.innerWidth >= 900 && $('vList').hidden) await loadCases(); CUR = id; if (!$('vList').hidden) drawList(); await openCase(c); }
+      else { if (LEADISH() && window.innerWidth >= 900 && $('vList').hidden) await loadCases(); CUR = id; if (!$('vList').hidden) drawList(); await openCase(c); }
     } else await loadCases();
   } finally { ROUTING = false; LASTHASH = location.hash; }
 }
@@ -1390,17 +1401,19 @@ async function boot() {
   // someone still on the one-time password from the product lead sets their own first (checked by the server)
   if (ME.must_change) { $('who').hidden = true; $('tabs').hidden = true; askPassword('Welcome. Choose your own password'); return; }
   if (!ME.ok) { $('noAccessMsg').textContent = (ME.error || 'No access.') + ' Signed in as ' + session.user.email + '.'; $('who').hidden = false; $('whoPill').textContent = 'No access'; show('vNoAccess'); return; }
+  if (VIEWER()) ME.territory = scopeText(ME.scope) || 'BU head';
   $('who').hidden = false; $('whoPill').textContent = ME.full_name.split(' ')[0] + (window.innerWidth > 640 ? ' · ' + ME.territory : ''); $('whoPill').title = 'My details · ' + ME.full_name + ' · ' + ME.territory;
   if (ME.role === 'presales' && !ME.guide_seen) setTimeout(() => { if (!document.querySelector('.sheet')) openGuide(false); }, 700);
   $('tabs').hidden = false;
-  $('listTitle').textContent = ME.role === 'presales' ? 'My cases' : 'All cases';
-  $('listSplit').classList.toggle('lead', ME.role !== 'presales');
+  $('listTitle').textContent = VIEWER() ? 'Cases in your region' : ME.role === 'presales' ? 'My cases' : 'All cases';
+  document.body.classList.toggle('viewer', VIEWER());
+  $('listSplit').classList.toggle('lead', LEADISH());
   BOOTED = session.user.id;
   pushSync();
   $('adminBtn').hidden = ME.role !== 'lead';
   try { SET = await rpc('qd_settings'); } catch (e) { SET = { gst_rate: 18, billing_state: 'Gujarat', states: [] }; }
   ['eState', 'bState', 'gState', 'sState'].forEach(id => { const sel = $(id); if (sel.options.length > 1) return; (SET.states || []).forEach(st => { const o = el('option', null, st); o.value = st; sel.append(o); }); });
-  document.querySelector('.wrap').classList.toggle('wide', ME.role !== 'presales');
+  document.querySelector('.wrap').classList.toggle('wide', LEADISH());
   const h = location.hash;
   if (/^#(case\/|new|rates|admin|dash|library)/.test(h)) await go(h); else await loadCases();
 }
@@ -1417,7 +1430,7 @@ async function loadCases() {
   }
   drawList(); loadInbox();
   // keep the lead's side pane in step with the list
-  if (ME.role !== 'presales' && window.innerWidth >= 900 && CUR && CASES.some(c => c.id === CUR)) { const R = ROUTING; ROUTING = true; try { await openReview(CUR); } finally { ROUTING = R; } }
+  if (LEADISH() && window.innerWidth >= 900 && CUR && CASES.some(c => c.id === CUR)) { const R = ROUTING; ROUTING = true; try { await openReview(CUR); } finally { ROUTING = R; } }
 }
 const DAY = 864e5;
 const waitT = c => (c.brand === 'brightsign' && c.disc_requested_at) ? c.disc_requested_at : (c.submitted_at || c.updated_at);
@@ -1427,7 +1440,7 @@ const lakh = n => n >= 1e7 ? (n / 1e7).toFixed(2) + ' Cr' : (n / 1e5).toFixed(1)
 let SEARCH = '', OPEN = {}, CUR = null;
 $('search').addEventListener('input', e => { SEARCH = e.target.value; drawList(); });
 function drawList() {
-  const lead = ME.role !== 'presales', q = SEARCH.trim().toLowerCase();
+  const lead = LEADISH(), q = SEARCH.trim().toLowerCase();
   const rows = CASES.filter(c => !q || [c.project_name, c.partner_name, c.case_no, c.presales, c.territory, c.end_customer, c.tender_no].join(' ').toLowerCase().includes(q));
   const k = $('kpis'); k.hidden = false; k.className = lead ? 'k4' : 'k3';
   if (lead) {
@@ -1436,14 +1449,24 @@ function drawList() {
     const cut = Date.now() - 90 * DAY, cl = CASES.filter(c => ['won', 'lost'].includes(c.status) && c.closed_at && new Date(c.closed_at) > cut), won = cl.filter(c => c.status === 'won').length;
     k.replaceChildren(kpi(need.length, need.length ? `Waiting · oldest ${oldest}d` : 'Waiting'), kpi(CASES.filter(c => c.status === 'returned').length, 'Returned'),
       kpi(pipe ? lakh(pipe) : '0', 'Open pipeline, INR'), kpi(cl.length ? Math.round(won / cl.length * 100) + '%' : '—', 'Win rate, 90 days'));
+  } else if (VIEWER()) {
+    const open = CASES.filter(c => ['quoted', 'revised'].includes(c.status)), pipe = open.reduce((s, c) => s + Number(c.sell_inr || 0), 0);
+    const cut = Date.now() - 90 * DAY, cl = CASES.filter(c => ['won', 'lost'].includes(c.status) && c.closed_at && new Date(c.closed_at) > cut), won = cl.filter(c => c.status === 'won').length;
+    k.className = 'k4'; k.replaceChildren(kpi(CASES.filter(c => !['won', 'lost'].includes(c.status)).length, 'Open cases'), kpi(open.length, 'Quoted'), kpi(pipe ? lakh(pipe) : '0', 'Open pipeline, INR'), kpi(cl.length ? Math.round(won / cl.length * 100) + '%' : '—', 'Win rate, 90 days'));
   } else {
     k.replaceChildren(kpi(CASES.filter(c => ['draft', 'returned'].includes(c.status)).length, 'To do'), kpi(CASES.filter(c => c.status === 'submitted').length, 'With lead'), kpi(CASES.filter(c => ['quoted', 'revised'].includes(c.status)).length, 'Quoted'));
   }
-  drawNotice(lead);
+  if (VIEWER()) $('notice').hidden = true; else drawNotice(lead);
   const by = st => rows.filter(c => st.includes(c.status));
   const due = c => ['quoted', 'revised'].includes(c.status) && c.follow_up && c.follow_up <= todayISO();
   const fol = rows.filter(due).sort((a, b) => a.follow_up.localeCompare(b.follow_up)), notDue = arr => arr.filter(c => !due(c));
-  const groups = lead ? [
+  const groups = VIEWER() ? [
+    ['fol', 'Follow-up due', fol, true],
+    ['quoted', 'Quoted · awaiting outcome', notDue(by(['quoted', 'revised'])).sort((a, b) => (b.sell_inr || 0) - (a.sell_inr || 0)), true],
+    ['rev', 'With the product lead', by(['submitted']), true],
+    ['drafts', 'Being prepared', by(['draft', 'returned']), false],
+    ['closed', 'Closed', by(['won', 'lost']), false]
+  ] : lead ? [
     ['need', 'Waiting for you', by(['submitted']).sort((a, b) => new Date(waitT(a)) - new Date(waitT(b))), true],
     ['fol', 'Follow up today', fol, true],
     ['quoted', 'Quoted · awaiting outcome', notDue(by(['quoted', 'revised'])).sort((a, b) => (b.quote_inr || 0) - (a.quote_inr || 0)), true],
@@ -1499,7 +1522,7 @@ async function loadInbox() {
     const b = el('button', 'ev'), l = el('span');
     l.append(el('b', null, x.project_name), el('span', 'note', ' · ' + x.case_no), el('div', 'note', (EV[x.action] || (() => x.action))(x)));
     b.append(l, el('span', 'note', ageDays(x.at) ? ageDays(x.at) + 'd ago' : 'today'));
-    b.onclick = guarded(() => { const c = CASES.find(k => k.id === x.case_id); if (!c) return; CUR = c.id; if (ME.role !== 'presales' && window.innerWidth >= 900) drawList(); openCase(c); });
+    b.onclick = guarded(() => { const c = CASES.find(k => k.id === x.case_id); if (!c) return; CUR = c.id; if (LEADISH() && window.innerWidth >= 900) drawList(); openCase(c); });
     list.append(b);
   });
   if (items.length > 8) list.append(el('div', 'note', `and ${items.length - 8} more`));
@@ -1507,7 +1530,7 @@ async function loadInbox() {
 }
 /* ---------- Export the case list as it is filtered on screen ---------- */
 async function exportList() {
-  await need('exceljs'); const q = SEARCH.trim().toLowerCase(), lead = ME.role !== 'presales';
+  await need('exceljs'); const q = SEARCH.trim().toLowerCase(), lead = LEADISH();
   const rows = CASES.filter(c => !q || [c.project_name, c.partner_name, c.case_no, c.presales, c.territory, c.end_customer, c.tender_no].join(' ').toLowerCase().includes(q));
   const wb = new ExcelJS.Workbook(), ws = wb.addWorksheet('Cases', { views: [{ state: 'frozen', ySplit: 1 }] });
   const cols = [['Case no', 'case_no', 22], ['Brand', c => BRAND[c.brand] || c.brand, 11], ['Project', 'project_name', 30], ['Partner', 'partner_name', 26], ['End customer', 'end_customer', 24], ['State', 'partner_state', 14],
@@ -1570,12 +1593,12 @@ function myDetails() {
   const guide = el('button', 'btn ghost', 'Show the getting-started guide'); guide.onclick = () => { shut(); openGuide(true); };
   extra.append(guide);
   if (typeof alertsRow === 'function') extra.append(alertsRow());
-  card.append(top, el('p', 'note', `${ME.full_name} · ${ME.role === 'lead' ? 'Product lead' : 'Presales'} · ${ME.territory}`), lab,
+  card.append(top, el('p', 'note', `${ME.full_name} · ${ME.role === 'lead' ? 'Product lead' : VIEWER() ? 'BU head, view only' : 'Presales'} · ${ME.territory}`), lab,
     el('p', 'note', 'Printed on your quotes next to your name, and added when you share a case on WhatsApp.'), err, save, extra);
   sh.append(card); document.body.append(sh); const shut = modal(sh); x.onclick = shut; sh.onclick = e => { if (e.target === sh) shut(); }; ph.focus();
   save.onclick = async () => {
     err.hidden = true; save.disabled = true;
-    try { const r = await rpc('qd_my_details_save', { p_phone: ph.value }); ME.phone = r.phone; ph.value = r.phone; toast('Mobile number saved'); shut(); if (!$('vList').hidden) drawNotice(ME.role !== 'presales'); }
+    try { const r = await rpc('qd_my_details_save', { p_phone: ph.value }); ME.phone = r.phone; ph.value = r.phone; toast('Mobile number saved'); shut(); if (!$('vList').hidden) drawNotice(LEADISH()); }
     catch (e) { err.hidden = false; err.textContent = e.message; } finally { save.disabled = false; }
   };
 }
@@ -1735,11 +1758,12 @@ function caseStats(c, lead) {
   return box;
 }
 // A small icon that says what each figure is about, picked from its label
-const LBL_IC = [[/^waiting|^with lead/i, 'clock'], [/^returned/i, 'undo'], [/pipeline/i, 'rupee'], [/win rate/i, 'trophy'], [/^to do/i, 'pencil'], [/^quoted/i, 'filecheck'], [/^won/i, 'trophy'], [/^lost/i, 'xcircle'],
+const LBL_IC = [[/^waiting|^with lead/i, 'clock'], [/^open cases/i, 'folder'], [/^returned/i, 'undo'], [/pipeline/i, 'rupee'], [/win rate/i, 'trophy'], [/^to do/i, 'pencil'], [/^quoted/i, 'filecheck'], [/^won/i, 'trophy'], [/^lost/i, 'xcircle'],
   [/^quote$/i, 'rupee'], [/^margin/i, 'percent'], [/^valid/i, 'calendar'], [/^follow/i, 'bell'], [/output|screen|display/i, 'monitor'], [/input/i, 'video'], [/led/i, 'led']];
 const lblIcon = l => (LBL_IC.find(([re]) => re.test(l)) || [])[1];
 function kpi(v, l) { const d = el('div', 'kpi' + (v === 0 || v === '0' || v === '-' ? ' zero' : '')), ic = lblIcon(l); d.append(el('b', null, String(v)), el('span', null, l)); if (ic) { const k = el('i', 'kic'); k.setAttribute('aria-hidden', 'true'); k.append(icon(ic)); d.append(k); } return d; }
 function openCase(c) {
+  if (VIEWER()) return openView(c.id);
   if (c.brand === 'greenhippo') return ME.role === 'presales' || (c.mine && ['draft', 'returned'].includes(c.status)) ? openGhEditor(c.id) : openReview(c.id);
   if (c.brand === 'brightsign') return ME.role === 'presales' || (c.mine && c.status === 'draft' && c.quote_revision == null) ? openBsEditor(c.id) : openReview(c.id);
   if (ME.role === 'presales') return openEditor(c.id);
@@ -1763,7 +1787,7 @@ function procDocs() { const b = $('eProcDocs'); if (!b) return; b.replaceChildre
 // Prices that changed since the latest quote (from the server). The lead sees old and new buy prices; presales see which items.
 function pcNote(pc, opts) {
   if (!pc || !pc.length) return null;
-  const lead = ME.role !== 'presales', box = el('div', 'banner warn pcwarn');
+  const lead = LEADISH(), box = el('div', 'banner warn pcwarn');
   const fmt = (v, cur) => v == null ? 'no price now' : (cur === 'INR' ? '₹' + inr(v) : '$' + Number(v).toLocaleString('en-US', { maximumFractionDigits: 2 }));
   const items = pc.map(x => lead && x.was != null ? `${x.item} ${fmt(x.was, x.cur)} → ${fmt(x.now, x.cur)}` : x.item + (x.now === null && !lead ? '' : ''));
   box.append(el('b', null, 'Prices changed since this quote. '), el('span', null, items.join('; ') + '. '),
@@ -1946,7 +1970,7 @@ async function afterSubmit(id) {
   toast('Ready to quote'); CUR = id; await loadCases();
   if (window.innerWidth < 900) await openReview(id);
 }
-const sendLabel = () => ME && ME.role !== 'presales' ? 'Submit and quote' : 'Send to lead';
+const sendLabel = () => ME && LEADISH() ? 'Submit and quote' : 'Send to lead';
 $('eSubmit').onclick = async () => {
   if (!namesOk()) return;
   if (!$('eState').value) { setPane('details'); $('eState').classList.add('miss'); errBox('eErr', new Error('Choose the partner\'s state on the Details step before sending.')); return; }
@@ -2390,6 +2414,47 @@ function noteAction(btns, ta, fn) {
   ta.addEventListener('input', () => ta.classList.remove('miss'));
 }
 let REVSEQ = 0;
+// BU head: one read-only page per case. Quote values, files and history; no margins, no buttons that change anything.
+// Lead review building blocks: one price line (item left, each and amount right) and one compact quote revision
+function buildLine(left, each, amount) { const d = el('div', 'bline'); d.append(el('span', 'bq', left), el('b', 'ba', amount || each || ''), each && amount ? el('span', 'bu', each + ' each') : el('span')); return d; }
+function revRow(x, i, byPresales) {
+  const d = el('div', 'rev'), t = el('div', 'revt');
+  t.append(el('b', null, 'R' + x.revision)); if (i === 0) t.append(el('span', 'chip ok', 'Current')); t.append(el('span', 'note', fdate(x.created_at) + (byPresales ? ' · by presales' : '')));
+  const facts = el('div', 'revf'); [['Margin', x.margin_pct != null ? x.margin_pct + '%' : '–'], ['Discount', (x.discount_pct ?? 0) + '%'], ['CF', x.cf ?? '–']].forEach(([k, v]) => facts.append(el('span', null, k + ' ' + v)));
+  d.append(t, el('b', 'reva', 'INR ' + inr(x.quote_inr != null ? x.quote_inr : x.landing_inr)), facts); return d;
+}
+async function openView(id) {
+  const seq = ++REVSEQ; CUR = id;
+  let r; try { r = await rpc('qd_case_get', { p_case: id }); } catch (e) { if (seq === REVSEQ) alert(e.message); return; }
+  if (seq !== REVSEQ) return;
+  route('case/' + id); LASTHASH = location.hash;
+  show('vList'); ['kpis', 'search', 'notice', 'listHead', 'inbox'].forEach(i => $(i).hidden = true); $('filters').hidden = true;
+  const host = $('cases'), c = r.case, cq = r.customer_quote, root = el('div', 'list');
+  const back = el('button', 'btn ghost sm', 'Back to cases'); back.style.alignSelf = 'flex-start'; back.onclick = guarded(loadCases);
+  const head = el('div', 'card'), t = el('div', 'row between'), h = el('h2'); h.append(el('span', 'bchip' + (c.brand === 'brightsign' ? ' bs' : c.brand === 'greenhippo' ? ' gh' : ''), BRAND[c.brand] || c.brand), document.createTextNode(' ' + c.project_name));
+  t.append(h, chip(c.status)); head.append(t, el('div', 'note', `${c.partner_name}${c.partner_state ? ' (' + c.partner_state + ')' : ''} · ${c.case_no} · ${r.presales_name || ''}`));
+  if (c.end_customer) head.append(el('div', 'note', 'End customer: ' + c.end_customer));
+  if (c.tender_no || c.gem) head.append(el('div', 'note', [c.gem ? 'GeM bid' : 'Tender', c.tender_no, c.bid_due ? 'due ' + fdate(c.bid_due) : null].filter(Boolean).join(' · ')));
+  if (c.follow_up && ['quoted', 'revised'].includes(c.status)) head.append(el('div', 'note', 'Next follow-up: ' + fdate(c.follow_up)));
+  head.append(el('span', 'chip', 'View only'));
+  root.append(back, head);
+  const q = el('div', 'card');
+  if (cq) {
+    q.append(artRow('quoteready', [el('h2', null, `Quote ${c.case_no}-R${cq.revision}`), cq.valid_till ? 'Valid till ' + fdate(cq.valid_till) : null], 'sm'));
+    if (cq.lines && cq.lines.length) q.append(bsQuoteTable(cq.lines, cq.quote_inr, cq, c.partner_state, billOf(c)));
+    else q.append(gstBlock(Math.round(Number(cq.quote_inr)), cq.gst_rate, c.partner_state, billOf(c)));
+    const g = el('div', 'docs'), ctx = { c, cq, cfg: r.corio ? corioCfg(r.corio, c) : r.config, presales: r.presales_name, phone: r.presales_phone };
+    const mk = (label, fn) => { const b = el('button', 'btn ghost', label); b.onclick = async () => { b.disabled = true; try { await fn(ctx); } catch (e) { alert('Could not create the file: ' + e.message); } finally { b.disabled = false; } }; return b; };
+    if (c.brand === 'tvone') { if (ctx.cfg) g.append(mk('Quote PDF', quotePdf), mk('Quote Excel', quoteXlsx)); } else g.append(mk('Quote PDF', bsQuotePdf), mk('Quote Excel', bsQuoteXlsx));
+    if (g.childElementCount) q.append(g);
+  } else q.append(el('h2', null, 'Quote'), el('p', 'note', c.status === 'submitted' ? 'With the product lead for pricing.' : 'Presales is still preparing this case.'));
+  const cn = closedNote(c); if (cn) q.append(cn);
+  root.append(q);
+  const hc = el('div', 'card'), hb = el('button', 'btn ghost sm', 'Show history'); hc.append(el('h3', null, 'History'), hb);
+  hb.onclick = async () => { hb.disabled = true; try { const rows = await rpc('qd_case_history', { p_case: c.id }); const tl = el('div', 'tl'); rows.forEach(x => { const d = el('div'); d.append(el('span', 'mono', fdate(x.at) + ' · ' + (x.by || '')), el('span', null, (HIST[x.action] ? HIST[x.action](x) : x.action))); tl.append(d); }); hb.replaceWith(tl); } catch (e) { alert(e.message); hb.disabled = false; } };
+  root.append(hc);
+  host.replaceChildren(root); window.scrollTo(0, 0);
+}
 async function openReview(id) {
   const seq = ++REVSEQ; CUR = id;
   let r; try { r = await rpc('qd_case_get', { p_case: id }); } catch (e) { if (seq === REVSEQ) alert(e.message); return; }
@@ -2452,7 +2517,7 @@ async function openReview(id) {
   /* build-up */
   if (b) {
     const q = el('div', 'card'); q.append(el('h3', null, 'Price build-up (internal)'));
-    (b.lines || []).forEach(l => { const d = el('div', 'kv'); d.append(el('span', null, `${l.qty} × ${l.label}`), el('span', null, l.usd == null ? 'no price' : 'USD ' + usd(l.usd))); q.append(d); });
+    (b.lines || []).forEach(l => q.append(buildLine(`${l.qty} × ${l.label}`, null, l.usd == null ? 'no price' : 'USD ' + usd(l.usd))));
     const tl = el('div', 'kv'); tl.append(el('span', null, 'Total USD'), el('b', 'mono', usd(b.list_usd))); q.append(tl);
     (b.problems || []).forEach(p => q.append(el('div', 'err', p)));
     if ((b.missing_prices || []).length) q.append(el('div', 'err', 'No USD price in the price list for: ' + b.missing_prices.join(', ')));
@@ -2508,7 +2573,7 @@ async function openReview(id) {
   /* revisions and documents */
   if (quotes.length) {
     const rc = el('div', 'card'); rc.append(el('h3', null, 'Quote revisions')); const tl = el('div', 'tl');
-    quotes.forEach((x, i) => { const d = el('div'); d.append(el('span', 'mono', `R${x.revision}${i === 0 ? ' · current' : ''} · ${fdate(x.created_at)}`), el('span', 'mono', `INR ${inr(x.quote_inr != null ? x.quote_inr : x.landing_inr)} · margin ${x.margin_pct != null ? x.margin_pct : '-'}% · discount ${x.discount_pct}% · CF ${x.cf}`)); tl.append(d); });
+    quotes.forEach((x, i) => tl.append(revRow(x, i, false)));
     rc.append(tl); B.append(rc);
   }
   const dc = el('div', 'card'); dc.append(el('h3', null, 'Documents')); const dbox = el('div', 'list'); dc.append(dbox);
@@ -2601,7 +2666,7 @@ function drawDocs(box, ctx) {
   g.append(mk('Quote Excel', quoteXlsx, !!ctx.cq), mk('Quote PDF', quotePdf, !!ctx.cq), mk('Tender spec Excel', tenderXlsx, true), mk('Tender spec PDF', tenderPdf, true));
   if (ctx.c && ctx.c.id) g.append(waButton(ctx.c, ctx.cq));
   if (ctx.cq && ctx.c && ['quoted', 'revised'].includes(ctx.c.status) && ME && ME.role === 'presales') box.append(artRow('quoteready', [el('b', null, 'Quote ready'), `${ctx.c.case_no}-R${ctx.cq.revision} · INR ${inr(ctx.cq.quote_inr)} + GST`], 'sm'));
-  box.append(g, el('p', 'note', ctx.cq ? `Quote ${ctx.c.case_no}-R${ctx.cq.revision} · INR ${inr(ctx.cq.quote_inr)} + GST` + (ctx.cq.valid_till ? ' · valid till ' + fdate(ctx.cq.valid_till) : '') : (ME && ME.role !== 'presales' ? 'Quote files unlock once you issue a quote.' : 'Quote files unlock once the product lead quotes this case.')));
+  box.append(g, el('p', 'note', ctx.cq ? `Quote ${ctx.c.case_no}-R${ctx.cq.revision} · INR ${inr(ctx.cq.quote_inr)} + GST` + (ctx.cq.valid_till ? ' · valid till ' + fdate(ctx.cq.valid_till) : '') : (ME && LEADISH() ? 'Quote files unlock once you issue a quote.' : 'Quote files unlock once the product lead quotes this case.')));
 }
 
 /* ---------- PDF building blocks (A4, mm) ---------- */
@@ -3518,7 +3583,7 @@ function celebrate(c) {
 }
 async function afterClose(c) {
   document.querySelectorAll('.sheet').forEach(x => x.remove());
-  if (ME.role !== 'presales') return refreshAfter(c.id);
+  if (LEADISH()) return refreshAfter(c.id);
   UNSAVED = false; CASES = await rpc('qd_case_list'); drawList();
   if (c.brand === 'greenhippo') await openGhEditor(c.id); else if (c.brand === 'brightsign') await openBsEditor(c.id, 'quote'); else await openEditor(c.id);
 }
@@ -3587,6 +3652,21 @@ async function drawMargins() {
 
 /* ---------- People (lead) ---------- */
 const ZONES = ['North', 'South', 'East', 'West', 'National'];
+// Pick the zones and/or states a BU head sees (a case shows when its presales zone or its partner's state matches)
+function pickScope(cur) {
+  return new Promise(res => {
+    const sh = el('div', 'sheet'), card = el('div', 'card list'); sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-modal', 'true'); sh.setAttribute('aria-label', 'Region');
+    const top = el('div', 'row between'), x = el('button', 'btn ghost sm', 'Cancel'); top.append(el('h2', null, 'Region they see'), x);
+    const chips = (list, on) => { const o = el('div', 'opts'); list.forEach(v => { const b = el('button', 'opt', v); b.type = 'button'; b.dataset.v = v; b.setAttribute('aria-pressed', String(on.includes(v))); b.onclick = () => b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')); o.append(b); }); return o; };
+    const zo = chips(ZONES.filter(z => z !== 'National'), cur.zones || []), so = chips(SET.states || [], cur.states || []);
+    const err = el('div', 'err'); err.hidden = true; const ok = el('button', 'btn', 'Use this region');
+    card.append(top, el('p', 'note', 'They see a case when the presales zone matches, or the partner is in one of the states. Pick a zone, states, or both (e.g. Maharashtra only: no zone, just the state).'), el('h3', null, 'Presales zones'), zo, el('h3', null, 'Partner states'), so, err, ok);
+    sh.append(card); document.body.append(sh); const shut = modal(sh);
+    const val = o => [...o.querySelectorAll('[aria-pressed=true]')].map(b => b.dataset.v);
+    x.onclick = () => { shut(); res(null); };
+    ok.onclick = () => { const sc = { zones: val(zo), states: val(so) }; if (!sc.zones.length && !sc.states.length) { err.hidden = false; err.textContent = 'Pick at least one zone or state.'; return; } shut(); res(sc); };
+  });
+}
 async function drawPeople() {
   const box = $('pplBox'); box.replaceChildren(el('p', 'note', 'Loading…'));
   let r; try { r = await rpc('qd_members'); } catch (e) { box.replaceChildren(el('div', 'err', e.message)); return; }
@@ -3602,8 +3682,8 @@ async function drawPeople() {
   r.members = [...byUser.values()];
   r.members.forEach(m => {
     const row = el('div', 'ppl' + (m.active ? '' : ' off')), a = el('div'), b = el('div'), acts = el('div', 'acts');
-    a.append(el('b', null, m.full_name || m.email), el('div', 'note', m.email + ' · ' + m.role));
-    b.append(el('div', 'note', m.role === 'presales' ? ((m.territory || '-') === (m.zone || '-') ? (m.zone || '-') + ' zone' : (m.territory || '-') + ' · ' + (m.zone || '-') + ' zone') : 'All territories'),
+    a.append(el('b', null, m.full_name || m.email), el('div', 'note', m.email + ' · ' + (m.role === 'viewer' ? 'BU head (view only)' : m.role)));
+    b.append(el('div', 'note', m.role === 'presales' ? ((m.territory || '-') === (m.zone || '-') ? (m.zone || '-') + ' zone' : (m.territory || '-') + ' · ' + (m.zone || '-') + ' zone') : m.role === 'viewer' ? 'Sees: ' + (scopeText(m.scope) || 'nothing yet') + ' · no margins' : 'All territories'),
       el('div', 'note', !m.active ? 'Switched off' : m.must_change ? 'Has not signed in yet' : m.last_sign_in ? 'Last sign-in ' + fdate(m.last_sign_in) : 'Never signed in'),
       el('div', 'note', m.open_cases + ' open case' + (m.open_cases === 1 ? '' : 's')));
     const btn = (t, fn) => { const x = el('button', 'btn ghost sm', t); x.onclick = async () => { x.disabled = true; try { await fn(); } catch (e) { alert(e.message); } finally { x.disabled = false; } }; acts.append(x); };
@@ -3612,6 +3692,7 @@ async function drawPeople() {
       const z = prompt('Zone (' + ZONES.join(', ') + ')', m.zone || 'West'); if (z == null || !ZONES.includes(z.trim())) { if (z != null) alert('Zone must be one of: ' + ZONES.join(', ')); return; }
       await rpc('qd_member_update', { p: { user_id: m.user_id, active: true, territory: t.trim(), zone: z.trim() } }); toast('Territory updated'); drawPeople();
     });
+    if (m.role === 'viewer' && m.active) btn('Region', async () => { const sc = await pickScope(m.scope || {}); if (!sc) return; await rpc('qd_member_update', { p: { user_id: m.user_id, active: true, scope: sc } }); toast('Region updated'); drawPeople(); });
     if (m.active && m.role !== 'lead') btn('Reset password', async () => { if (!confirm('Give ' + m.full_name + ' a new one-time password? Their current password stops working.')) return; const x = await rpc('qd_member_reset', { p_user: m.user_id }); await drawPeople(); showPw(m.full_name, x.password); });
     if (m.role === 'presales' && m.open_cases && presales.length > 1) btn('Move cases', async () => {
       const others = presales.filter(x => x.user_id !== m.user_id), list = others.map((x, i) => `${i + 1}. ${x.full_name} (${x.territory})`).join('\n');
@@ -3619,7 +3700,7 @@ async function drawPeople() {
       const to = others[+k - 1]; if (!to) { alert('No such number'); return; }
       const x = await rpc('qd_cases_reassign', { p_from: m.user_id, p_to: to.user_id }); toast(`${x.moved} case(s) moved to ${to.full_name}`); drawPeople();
     });
-    if (m.role === 'presales' || !m.active) btn(m.active ? 'Switch off' : 'Switch on', async () => {
+    if (m.role === 'presales' || m.role === 'viewer' || !m.active) btn(m.active ? 'Switch off' : 'Switch on', async () => {
       if (m.active && !confirm('Switch off ' + m.full_name + '? They can no longer sign in. Their cases stay; move them first if someone else takes over.')) return;
       await rpc('qd_member_update', { p: { user_id: m.user_id, active: !m.active, territory: m.territory || 'National', zone: m.zone || 'National' } }); toast(m.active ? 'Access switched off' : 'Access switched on'); drawPeople();
     });
@@ -3632,15 +3713,21 @@ async function drawPeople() {
   const who = mk('Person', el('select'));
   [['', 'New person (not in the directory)']].concat(r.directory.map(d => [d.user_id, d.full_name + (d.email ? ' · ' + d.email : '')])).forEach(([v, t]) => { const o = el('option', null, t); o.value = v; who.append(o); });
   const nm = mk('Full name', el('input')), em = mk('Work email', el('input')); em.type = 'email'; nm.placeholder = 'e.g. Priya Sharma'; em.placeholder = 'name@cavitak.com';
-  const rl = mk('Role', el('select')); [['presales', 'Presales'], ['lead', 'Product lead']].forEach(([v, t]) => { const o = el('option', null, t); o.value = v; rl.append(o); });
+  const rl = mk('Role', el('select')); [['presales', 'Presales'], ['viewer', 'BU head (view only, no margins)'], ['lead', 'Product lead']].forEach(([v, t]) => { const o = el('option', null, t); o.value = v; rl.append(o); });
   const tr = mk('Territory', el('input')); tr.placeholder = 'e.g. Pune';
   const zn = mk('Zone', el('select')); ZONES.forEach(z => { const o = el('option', null, z); o.value = z; zn.append(o); }); zn.value = 'West';
+  let scope = { zones: [], states: [] };
+  const scl = el('label', null, 'Region they see'), scb = el('button', 'btn ghost sm', 'Choose zones and states'); scb.type = 'button'; scl.append(scb); g.append(scl);
+  const scShow = () => { scb.textContent = scopeText(scope) || 'Choose zones and states'; };
+  scb.onclick = async () => { const sc = await pickScope(scope); if (sc) { scope = sc; scShow(); } };
+  const roleUi = () => { const v = rl.value === 'viewer', ps = rl.value === 'presales'; scl.hidden = !v; tr.parentNode.hidden = !ps; zn.parentNode.hidden = !ps; };
+  rl.onchange = roleUi; roleUi();
   who.onchange = () => { const d = r.directory.find(x => x.user_id === who.value); nm.value = d ? d.full_name : ''; em.value = d && d.email ? d.email : ''; nm.disabled = !!d; };
   const err = el('div', 'err'); err.hidden = true;
   const add = el('button', 'btn', 'Give access');
   add.onclick = async () => {
     add.disabled = true; err.hidden = true;
-    try { const x = await rpc('qd_member_add', { p: { user_id: who.value || null, full_name: nm.value.trim(), email: em.value.trim(), role: rl.value, territory: tr.value.trim(), zone: zn.value } });
+    try { const x = await rpc('qd_member_add', { p: { user_id: who.value || null, full_name: nm.value.trim(), email: em.value.trim(), role: rl.value, territory: tr.value.trim(), zone: zn.value, scope } });
       await drawPeople(); showPw(nm.value.trim() || x.email, x.password); }
     catch (e) { err.hidden = false; err.textContent = e.message; } finally { add.disabled = false; }
   };
@@ -3818,7 +3905,7 @@ $('gGo').onclick = async () => {
   go.disabled = true;
   try {
     if (!(await saveGh())) return;
-    if (['draft', 'returned'].includes(GH.status)) { await rpc('qd_case_submit', { p_case: GH.id }); if (ME.role !== 'presales') { UNSAVED = false; return await afterSubmit(GH.id); } toast('Sent to the product lead'); }
+    if (['draft', 'returned'].includes(GH.status)) { await rpc('qd_case_submit', { p_case: GH.id }); if (LEADISH()) { UNSAVED = false; return await afterSubmit(GH.id); } toast('Sent to the product lead'); }
     CASES = await rpc('qd_case_list'); await openGhEditor(GH.id);
   } catch (e) { $('gErr').hidden = false; $('gErr').textContent = e.message; }
   finally { go.disabled = false; }
@@ -3890,7 +3977,7 @@ function reviewGh(r, pane, host) {
   { const tc = el('div', 'card'), tw = caseTools(c, () => refreshAfter(c.id)); tw.className = 'list'; tw.style.gap = '10px'; tc.append(tw); S.append(tc); }
   if (quotes.length) {
     const rc = el('div', 'card'); rc.append(el('h3', null, 'Quote revisions')); const tlx = el('div', 'tl');
-    quotes.forEach((x, i) => { const d = el('div'); d.append(el('span', 'mono', `R${x.revision}${i === 0 ? ' · current' : ''} · ${fdate(x.created_at)}`), el('span', 'mono', `INR ${inr(x.quote_inr)} · m ${x.margin_pct}% · d ${x.discount_pct}% · CF ${x.cf}`)); tlx.append(d); });
+    quotes.forEach((x, i) => tlx.append(revRow(x, i, false)));
     rc.append(tlx); B.append(rc);
   }
   if (r.customer_quote) {
@@ -3954,7 +4041,7 @@ function reviewBs(r, pane, host) {
   /* build-up (internal, buy price) */
   const q = el('div', 'card'); q.append(el('h3', null, 'Price build-up (internal)'));
   if (!(b.lines || []).length) q.append(el('p', 'note', 'No products on this case yet.'));
-  (b.lines || []).forEach(l => { const d = el('div', 'kv'); d.append(el('span', null, `${l.qty} × ${l.sku}`), el('span', null, l.inr_each != null ? `INR ${inr(l.inr_each)} · ${inr(l.inr)}` : l.usd_each == null ? 'no price' : `USD ${usd(l.usd_each)} · ${usd(l.usd)}`)); q.append(d); });
+  (b.lines || []).forEach(l => q.append(l.inr_each != null ? buildLine(`${l.qty} × ${l.sku}`, 'INR ' + inr(l.inr_each), 'INR ' + inr(l.inr)) : l.usd_each == null ? buildLine(`${l.qty} × ${l.sku}`, null, 'no price') : buildLine(`${l.qty} × ${l.sku}`, 'USD ' + usd(l.usd_each), 'USD ' + usd(l.usd))));
   const tl = el('div', 'kv'); tl.append(el('span', null, 'Total USD'), el('b', 'mono', usd(b.list_usd))); q.append(tl);
   if (Number(b.list_inr) > 0) { const ti = el('div', 'kv'); ti.append(el('span', null, 'Total INR (CMS, no CF)'), el('b', 'mono', inr(b.list_inr))); q.append(ti); }
   (b.problems || []).forEach(p => q.append(el('div', 'err', p)));
@@ -4007,7 +4094,7 @@ function reviewBs(r, pane, host) {
   /* revisions and documents */
   if (quotes.length) {
     const rc = el('div', 'card'); rc.append(el('h3', null, 'Quote revisions')); const tlx = el('div', 'tl');
-    quotes.forEach((x, i) => { const d = el('div'); d.append(el('span', 'mono', `R${x.revision}${i === 0 ? ' · current' : ''} · ${fdate(x.created_at)}${x.created_by === c.created_by ? ' · by presales' : ''}`), el('span', 'mono', `INR ${inr(x.quote_inr)} · margin ${x.margin_pct}% · discount ${x.discount_pct}% · CF ${x.cf}`)); tlx.append(d); });
+    quotes.forEach((x, i) => tlx.append(revRow(x, i, x.created_by === c.created_by)));
     rc.append(tlx); B.append(rc);
   }
   if (r.customer_quote) {
