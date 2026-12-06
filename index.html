@@ -520,7 +520,18 @@ nav.tabs #tabNew[aria-pressed="true"]{background:var(--accent);color:var(--accen
   .ddonut .dd-b{flex-direction:column;align-items:stretch} .ddonut .dd-fig{align-self:center}
 }
 @media (min-width:1200px){ .dtiles.four{grid-template-columns:repeat(4,minmax(0,1fr))} }
-nav.tabs{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}
+nav.tabs{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) auto}
+@media (max-width:460px){nav.tabs>button:not(#tabNew){flex-direction:column;gap:2px;font-size:12px;padding-inline:4px}}
+a.btn{text-decoration:none}
+#vLib{max-width:960px;width:100%;margin-inline:auto}
+.libhead{align-items:flex-start;gap:12px;margin-bottom:12px}.libhead h2{margin:0 0 4px}
+#vLib>input[type=search]{width:100%;margin-bottom:12px}#libBrands{margin-bottom:16px}
+.libcat{margin:8px 0 4px;font:600 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.lib{display:grid;grid-template-columns:36px minmax(0,1fr);gap:4px 12px;align-items:start;padding:14px 16px}
+.lib .lic{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--accent) 10%,transparent);color:var(--accent)}
+.lib a.lt{font-weight:600;color:var(--fg);text-decoration:none}.lib a.lt:hover{text-decoration:underline}
+.lib .lacts{grid-column:2;display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.dsl{font:600 12px var(--body);color:var(--accent);text-decoration:none;white-space:nowrap}.dsl:hover{text-decoration:underline}
 .sticky:not(:has(> :not([hidden]))){display:none}
 .dial.ok .dtxt b{color:var(--ok)} .dial.warn .dtxt b{color:var(--warn)} .dial.bad .dtxt b{color:var(--bad)} .dial.neutral .dtxt b{color:var(--accent)}
 </style>
@@ -562,7 +573,7 @@ nav.tabs{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}
   <section id="vList" hidden>
     <div class="split" id="listSplit">
       <div class="list">
-        <div class="row between" id="listHead"><h2 id="listTitle">My cases</h2><div class="row"><button class="btn ghost sm" id="dashBtn">Dashboard</button><button class="btn ghost sm" id="adminBtn" hidden>Admin</button><button class="btn ghost sm" id="exportBtn">Export</button><button class="btn sm" id="newCase">New case</button></div></div>
+        <div class="row between" id="listHead"><h2 id="listTitle">My cases</h2><div class="row"><button class="btn ghost sm" id="libBtn">Library</button><button class="btn ghost sm" id="dashBtn">Dashboard</button><button class="btn ghost sm" id="adminBtn" hidden>Admin</button><button class="btn ghost sm" id="exportBtn">Export</button><button class="btn sm" id="newCase">New case</button></div></div>
         <div class="notice" id="notice" hidden></div>
         <div class="card" id="inbox" hidden></div>
         <div class="k3" id="kpis" hidden></div>
@@ -575,6 +586,13 @@ nav.tabs{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}
 
   <!-- Dashboard: lead sees everything, presales see their own cases -->
   <section id="vDash" hidden><div id="dash" class="dash"></div></section>
+  <section id="vLib" hidden>
+    <div class="row"><button class="btn ghost sm" id="backFromLib">Back to cases</button></div>
+    <div class="row between libhead"><div><h2>Library</h2><p class="note">Official datasheets, comparisons and brochures from the OEM websites. Open, copy or share them with partners and customers.</p></div><button class="btn sec sm" id="libAdd" hidden>Add link</button></div>
+    <input type="search" id="libQ" placeholder="Search, e.g. XT1145, datasheet, tender" aria-label="Search the library">
+    <div class="filters" id="libBrands" role="group" aria-label="Brand"></div>
+    <div id="libBox" class="list"></div>
+  </section>
 
   <!-- Case editor (presales, or lead creating a case) -->
   <section id="vEdit" class="list" hidden>
@@ -607,7 +625,7 @@ nav.tabs{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}
 
     <div class="card" data-pane="ports" hidden>
       <h2>Port calculation</h2>
-      <div class="row between"><h3>Processor</h3>
+      <div class="row between"><div><h3>Processor</h3><div class="note" id="eProcDocs"></div></div>
         <div class="yn" id="eProc" role="group" aria-label="Processor"><button type="button" data-proc="calico" aria-pressed="true">Calico PRO 2U</button><button type="button" data-proc="corio" aria-pressed="false">CORIOmaster micro</button></div></div>
       <div class="counts">
         <div class="stp"><span>LED screens</span><div><button type="button" data-step="-1" data-for="eLed" aria-label="Fewer LED screens">&minus;</button><input type="number" id="eLed" min="0" max="20" value="0" aria-label="LED screens"><button type="button" data-step="1" data-for="eLed" aria-label="More LED screens">+</button></div></div>
@@ -802,6 +820,7 @@ nav.tabs{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}
 </div>
 <nav class="tabs" id="tabs" hidden>
   <button id="tabCases" aria-pressed="true">Cases</button>
+  <button id="tabLib" aria-pressed="false">Library</button>
   <button id="tabDash" aria-pressed="false">Dashboard</button>
   <button id="tabNew" aria-pressed="false" aria-label="New case"><span class="vh">New case</span></button>
 </nav>
@@ -813,10 +832,12 @@ nav.tabs{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v2.13.1';
+const APP_VERSION = 'v2.14.0';
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
 const ICONS = {
+  book: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>',
+  external: '<path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
   folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   cog: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
@@ -1000,7 +1021,7 @@ function corioShort(i, r) {
 }
 let ME = null, CASES = [], FILTER = 'all', ED = null;
 
-function show(view) { const was = document.body.dataset.view; document.body.dataset.view = view; if (was !== view) { const v = $(view); v.classList.add('enter'); clearTimeout(v._en); v._en = setTimeout(() => v.classList.remove('enter'), 900); } ['vAuth', 'vNoAccess', 'vList', 'vDash', 'vEdit', 'vBrand', 'vBs', 'vGh', 'vRates', 'vAdmin'].forEach(v => $(v).hidden = v !== view); window.scrollTo(0, 0); }
+function show(view) { const was = document.body.dataset.view; document.body.dataset.view = view; if (was !== view) { const v = $(view); v.classList.add('enter'); clearTimeout(v._en); v._en = setTimeout(() => v.classList.remove('enter'), 900); } ['vAuth', 'vNoAccess', 'vList', 'vDash', 'vLib', 'vEdit', 'vBrand', 'vBs', 'vGh', 'vRates', 'vAdmin'].forEach(v => $(v).hidden = v !== view); window.scrollTo(0, 0); }
 function chip(status) { const s = STATUS[status] || [status, 'mut']; return el('span', 'chip ' + s[1], s[0]); }
 // Server calls. Reads retry once on a dropped connection; an expired sign-in is refreshed and the call repeated.
 // Writes are never repeated blindly: if the line drops mid-save the person sees a clear message and nothing is sent twice.
@@ -1187,6 +1208,7 @@ async function go(h) {
     if (m === 'rates' && ME.role === 'lead') await openRates();
     else if (m === 'admin' && ME.role === 'lead') await openAdmin();
     else if (m === 'dash') await openDash();
+    else if (m === 'library') await openLib();
     else if (m === 'new') await pickBrand();
     else if (m === 'new/bs') await openBsEditor(null);
     else if (m === 'new/tvone') await openEditor(null);
@@ -1266,7 +1288,7 @@ async function boot() {
   ['eState', 'bState', 'gState', 'sState'].forEach(id => { const sel = $(id); if (sel.options.length > 1) return; (SET.states || []).forEach(st => { const o = el('option', null, st); o.value = st; sel.append(o); }); });
   document.querySelector('.wrap').classList.toggle('wide', ME.role !== 'presales');
   const h = location.hash;
-  if (/^#(case\/|new|rates|admin|dash)/.test(h)) await go(h); else await loadCases();
+  if (/^#(case\/|new|rates|admin|dash|library)/.test(h)) await go(h); else await loadCases();
 }
 
 /* ---------- Case list ---------- */
@@ -1478,7 +1500,9 @@ function drawEditorState() {
   $('eReturned').hidden = !bn; $('eReturned').textContent = bn;
 }
 function blankCase() { return { id: null, case_no: null, status: 'draft', project_name: '', partner_name: '', partner_id: null, partner_state: '', end_customer: '', consultant: '', n_display: 0, n_projector: 0, req_in_4k60: 0, req_in_4k30: 0, audio_required: false, led: [], territory: ME.territory }; }
+function procDocs() { const b = $('eProcDocs'); if (!b) return; b.replaceChildren(); [['C7-PRO-2200', 'Calico PRO'], ['C3-503', 'CORIOmaster micro']].forEach(([k, l], i) => { const a = dsLink(k); if (!a) return; a.textContent = l + ' spec sheet'; if (b.childElementCount) b.append(' · '); b.append(a); }); }
 async function openEditor(id) {
+  loadLib().then(procDocs, () => { });
   errBox('eErr', null); errBox('ePdfErr', null); UNSAVED = false;
   let cfg = null;
   if (id) {
@@ -1664,10 +1688,11 @@ $('eSubmit').onclick = async () => {
 $('backFromEdit').onclick = guarded(loadCases);
 $('newCase').onclick = guarded(() => pickBrand());
 $('tabNew').onclick = guarded(() => pickBrand());
-$('tabCases').prepend(icon('folder')); $('tabDash').prepend(icon('trend')); $('tabNew').prepend(icon('plus'));
+$('tabCases').prepend(icon('folder')); $('tabLib').prepend(icon('book')); $('tabDash').prepend(icon('trend')); $('tabNew').prepend(icon('plus'));
 $('tabDash').onclick = guarded(() => openDash()); $('dashBtn').onclick = guarded(() => openDash());
+$('tabLib').onclick = guarded(() => openLib()); $('libBtn').onclick = guarded(() => openLib());
 $('tabCases').onclick = guarded(loadCases);
-function setTab(t) { $('tabCases').setAttribute('aria-pressed', t === 'cases'); $('tabDash').setAttribute('aria-pressed', t === 'dash'); $('tabNew').setAttribute('aria-pressed', t === 'new'); }
+function setTab(t) { $('tabCases').setAttribute('aria-pressed', t === 'cases'); $('tabLib').setAttribute('aria-pressed', t === 'lib'); $('tabDash').setAttribute('aria-pressed', t === 'dash'); $('tabNew').setAttribute('aria-pressed', t === 'new'); }
 
 /* ---------- Calico PDF ---------- */
 function parsePdf(t) {
@@ -1842,6 +1867,92 @@ function dtile(ic, title, big, sub, extra) {
   const t = el('div', 'card dtile'), h = el('div', 'dt-h'); h.append(icon(ic), el('span', null, title)); t.append(h);
   const b = el('div', 'dt-b'), l = el('div', 'dt-l'); l.append(el('b', 'dt-big', big)); if (sub) l.append(sub); b.append(l); if (extra) b.append(extra); t.append(b); return t;
 }
+/* ---------- Library: official OEM documents presales can open and share ----------
+   Links only (the files stay on the OEM sites, so they are always the current version). The lead adds, edits and removes links. */
+let LIB = null, LIBB = 'all', LIBQ = '';
+const LIBCATS = ['Comparison', 'Datasheet', 'Brochure', 'Tender text', 'Manual', 'Software', 'Other'];
+const LIBICON = { Comparison: 'split', Datasheet: 'file', Brochure: 'book', 'Tender text': 'landmark', Manual: 'info', Software: 'download', Other: 'external' };
+const BRANDL = { brightsign: 'BrightSign', tvone: 'tvONE', greenhippo: 'Green Hippo', general: 'General' };
+async function loadLib(force) { if (LIB && !force) return LIB; LIB = await rpc('qd_resources'); return LIB; }
+const hostOf = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return ''; } };
+// The datasheet links for a product code, used on product rows and quote screens.
+const docsFor = sku => (LIB || []).filter(r => (r.skus || []).some(k => k.toUpperCase() === String(sku || '').toUpperCase()));
+function dsLink(sku) {
+  const d = docsFor(sku).sort((a, b) => (a.category === 'Datasheet' ? 0 : 1) - (b.category === 'Datasheet' ? 0 : 1))[0]; if (!d) return null;
+  const a = el('a', 'dsl', d.category === 'Datasheet' ? 'Datasheet' : d.category); a.href = d.url; a.target = '_blank'; a.rel = 'noopener'; a.title = d.title; a.onclick = e => e.stopPropagation(); return a;
+}
+async function openLib() {
+  await flushAuto(); show('vLib'); setTab('lib'); route('library'); LASTHASH = location.hash;
+  $('libAdd').hidden = ME.role !== 'lead';
+  const box = $('libBox'); if (!LIB) box.replaceChildren(...[0, 1, 2].map(() => { const d = el('div', 'skel'); d.setAttribute('aria-hidden', 'true'); return d; }));
+  try { await loadLib(true); } catch (e) {
+    const off = el('div', 'card empty'), again = el('button', 'btn sec', 'Try again'); again.onclick = () => openLib();
+    off.append(el('b', null, 'Could not load the library'), el('span', 'note', e.message || ''), again); box.replaceChildren(off); return;
+  }
+  drawLib();
+}
+function drawLib() {
+  const fb = $('libBrands'); fb.replaceChildren();
+  [['all', 'All'], ['brightsign', 'BrightSign'], ['tvone', 'tvONE'], ['greenhippo', 'Green Hippo']].forEach(([k, l]) => {
+    const n = k === 'all' ? LIB.length : LIB.filter(r => r.brand === k).length; if (k !== 'all' && !n) return;
+    const b = el('button', null, `${l} (${n})`); b.type = 'button'; b.setAttribute('aria-pressed', LIBB === k); b.onclick = () => { LIBB = k; drawLib(); }; fb.append(b);
+  });
+  const q = LIBQ.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const rows = LIB.filter(r => (LIBB === 'all' || r.brand === LIBB) && q.every(w => [r.title, r.note, r.category, BRANDL[r.brand], ...(r.skus || [])].join(' ').toLowerCase().includes(w)));
+  const box = $('libBox'); box.replaceChildren();
+  if (!rows.length) { const e = el('div', 'card empty'); e.append(el('b', null, LIB.length ? 'Nothing matches' : 'No links yet'), el('span', 'note', LIB.length ? 'Try another word or brand.' : (ME.role === 'lead' ? 'Tap Add link to put the first document here.' : 'The product lead adds documents here.'))); box.append(e); return; }
+  LIBCATS.forEach(cat => {
+    const xs = rows.filter(r => r.category === cat); if (!xs.length) return;
+    box.append(el('div', 'libcat', cat === 'Comparison' ? 'Comparisons' : cat === 'Tender text' ? 'Tender texts' : cat + (cat === 'Software' ? '' : 's')));
+    xs.forEach(r => box.append(libCard(r)));
+  });
+}
+function libCard(r) {
+  const c = el('div', 'card lib'), ic = el('span', 'lic'); ic.append(icon(LIBICON[r.category] || 'file'));
+  const body = el('div'), a = el('a', 'lt', r.title); a.href = r.url; a.target = '_blank'; a.rel = 'noopener';
+  body.append(a, el('div', 'note', [LIBB === 'all' ? BRANDL[r.brand] : '', r.note, hostOf(r.url)].filter(Boolean).join(' · ')));
+  const acts = el('div', 'lacts');
+  const open = el('a', 'btn ghost sm', 'Open'); open.href = r.url; open.target = '_blank'; open.rel = 'noopener'; open.prepend(icon('external'));
+  const share = el('button', 'btn ghost sm', 'WhatsApp'); share.type = 'button'; share.prepend(icon('chat'));
+  share.onclick = () => window.open('https://wa.me/?text=' + encodeURIComponent(`${r.title}\n${r.url}`), '_blank', 'noopener');
+  const copy = el('button', 'btn ghost sm', 'Copy link'); copy.type = 'button';
+  copy.onclick = async () => { try { await navigator.clipboard.writeText(r.url); toast('Link copied'); } catch (e) { prompt('Copy this link', r.url); } };
+  acts.append(open, share, copy);
+  if (ME.role === 'lead') {
+    const ed = el('button', 'btn ghost sm', 'Edit'); ed.type = 'button'; ed.onclick = () => libForm(r);
+    const rm = el('button', 'btn ghost sm', 'Remove'); rm.type = 'button';
+    rm.onclick = async () => { if (!confirm(`Remove "${r.title}" from the library?`)) return; try { await rpc('qd_resource_remove', { p_id: r.id }); LIB = LIB.filter(x => x.id !== r.id); drawLib(); toast('Removed'); } catch (e) { alert(e.message); } };
+    acts.append(ed, rm);
+  }
+  c.append(ic, body, acts); return c;
+}
+function libForm(r) {
+  r = r || { brand: LIBB === 'all' ? 'brightsign' : LIBB, category: 'Datasheet', title: '', url: '', note: '', skus: [] };
+  const sh = el('div', 'sheet'), card = el('div', 'card'); sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-modal', 'true'); sh.setAttribute('aria-label', r.id ? 'Edit link' : 'Add link');
+  const f = (lab, inp) => { const l = el('label', null, lab); l.append(inp); return l; };
+  const sel = (opts, v) => { const x = el('select'); opts.forEach(([k, l]) => { const o = el('option', null, l); o.value = k; o.selected = k === v; x.append(o); }); return x; };
+  const brand = sel(Object.entries(BRANDL), r.brand), cat = sel(LIBCATS.map(k => [k, k]), r.category);
+  const title = el('input'); title.value = r.title; title.maxLength = 120; title.placeholder = 'e.g. XT5 datasheet (XT245, XT1145, XT2145)';
+  const url = el('input'); url.type = 'url'; url.value = r.url; url.placeholder = 'https://…';
+  const note = el('textarea'); note.value = r.note || ''; note.maxLength = 300; note.rows = 2; note.placeholder = 'Optional: when to send it';
+  const skus = el('input'); skus.value = (r.skus || []).join(', '); skus.placeholder = 'Optional: product codes, e.g. XT1145, XT2145';
+  const err = el('div', 'err'); err.hidden = true;
+  const save = el('button', 'btn', r.id ? 'Save changes' : 'Add link'), cancel = el('button', 'btn ghost', 'Cancel');
+  const top = el('div', 'row between'); top.append(el('h2', null, r.id ? 'Edit link' : 'Add link'));
+  const row = el('div', 'row'); row.append(cancel, save);
+  card.append(top, f('Brand', brand), f('Type', cat), f('Title', title), f('Link', url), f('Note', note), f('Product codes (shows the link next to these products)', skus), el('p', 'note', 'Use the OEM\'s own link so partners always get the current version.'), err, row);
+  sh.append(card); document.body.append(sh); const shut = modal(sh); cancel.onclick = shut; sh.onclick = e => { if (e.target === sh) shut(); }; title.focus();
+  save.onclick = async () => {
+    err.hidden = true; save.disabled = true;
+    try {
+      const out = await rpc('qd_resource_save', { p: { id: r.id || null, brand: brand.value, category: cat.value, title: title.value.trim(), url: url.value.trim(), note: note.value.trim(), skus: skus.value.split(/[,;\n]/).map(x => x.trim()).filter(Boolean) } });
+      await loadLib(true); shut(); drawLib(); toast(r.id ? 'Link updated' : 'Link added: ' + out.title);
+    } catch (e) { err.hidden = false; err.textContent = e.message; } finally { save.disabled = false; }
+  };
+}
+$('libQ').addEventListener('input', e => { LIBQ = e.target.value; drawLib(); });
+$('libAdd').onclick = () => libForm(null);
+$('backFromLib').onclick = guarded(loadCases);
 async function openDash(days) {
   if (days) DASH_DAYS = days;
   await flushAuto(); show('vDash'); setTab('dash'); route('dash'); LASTHASH = location.hash;
@@ -2471,6 +2582,7 @@ document.querySelectorAll('[data-btab]').forEach(b => b.onclick = () => setBPane
 
 async function openBsEditor(id, pane) {
   errBox('bErr', null); UNSAVED = false;
+  if (!LIB) loadLib().then(() => { if (!$('vBs').hidden) drawBsProducts(); }, () => { });
   try {
     await loadCat();
     if (id) {
@@ -2541,6 +2653,7 @@ function drawBsProducts() {
     const info = el('div'); const t = el('div', 'row'); t.style.gap = '8px'; t.append(el('b', null, p.sku));
     if (p.series) t.append(el('span', 'chip ' + (p.series === '6' ? 'info' : 'ok'), 'Series ' + p.series));
     if (p.group === 'XC') t.append(el('span', 'chip warn', p.variant === 'win' ? 'Windows OS' : 'BrightSign OS'));
+    { const ds = dsLink(String(p.sku).replace(/\s*-\s*Win.*$/i, '')); if (ds) t.append(ds); }
     info.append(t, el('span', 'note', p.tag && p.tag !== p.desc ? p.tag : p.desc));
     const q = el('div', 'qty'), minus = el('button', null, '−'), inp = el('input'), plus = el('button', null, '+');
     minus.type = plus.type = 'button'; minus.setAttribute('aria-label', 'Fewer ' + p.sku); plus.setAttribute('aria-label', 'More ' + p.sku);
