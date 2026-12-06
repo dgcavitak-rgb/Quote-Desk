@@ -207,6 +207,9 @@ nav.tabs button[aria-pressed="true"]{color:var(--accent);background:color-mix(in
 .pp button{display:block;width:100%;text-align:left;border:0;background:none;color:var(--fg);font:500 14px var(--body);padding:10px 12px;border-radius:10px;cursor:pointer}
 .pp button:hover,.pp button:focus-visible{background:var(--panel2);outline:0}
 .pp button.add{color:var(--accent);font-weight:600}
+.pp .ppn{display:block}.pp .pps{display:block;font:400 12px var(--body);color:var(--mute);margin-top:1px}
+.prow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center}.prow .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+@media (max-width:640px){.prow{grid-template-columns:1fr}.prow .acts{justify-content:flex-start}}
 .pp .note{padding:8px 12px}
 .picked{font:500 11px var(--body);color:var(--ok)} .picked.no{color:var(--mute)}
 .inbox{display:flex;flex-direction:column;gap:4px}
@@ -743,6 +746,12 @@ a.btn{text-decoration:none}
     <div class="card"><div class="row between"><h2>Margin tracking</h2><span class="chip" id="mgCount"></span></div><div class="row"><p class="note" style="flex:1">Margin after discount on every quote, against the floors above. Only you can issue a quote below the floor.</p><label style="flex:0 0 140px">Period<select id="mgDays"><option value="30">30 days</option><option value="90" selected>90 days</option><option value="365">1 year</option></select></label></div><div class="list" id="mgBox"></div></div>
     <div class="card"><div class="row between"><h2>Missing prices</h2><span class="chip warn" id="mpCount"></span></div><div class="list" id="mpBox"></div></div>
     <div class="card"><div class="row between"><h2>People</h2><span class="note">Each new login or reset gets its own one-time password, changed at first sign-in</span></div><div class="list" id="pplBox"></div></div>
+    <div class="card" id="partnersCard"><div class="row between"><h2>Partners</h2><span class="chip" id="pCount"></span></div>
+      <p class="note">One clean list, shared with Cavitak One. New partners added by presales wait here under "To check": keep them, or merge them into the right partner. Merging moves every case and project across; the old name stays searchable.</p>
+      <div class="list" id="pPending"></div>
+      <input type="search" id="pQ" placeholder="Search partners" aria-label="Search partners">
+      <div class="list" id="pList"></div>
+    </div>
     <div class="card"><div class="row between"><h2>End-of-sale players</h2><span class="chip" id="eosCount"></span></div><p class="note">Tick a BrightSign player when it reaches end of sale. It stays quotable with an "End of sale" tag. Enter the units left: presales can not quote more than that, and the model leaves the list at 0. Leave the box empty to not track stock.</p><div class="list" id="eosBox"></div><div class="row"><button class="btn" id="eosSave">Save end-of-sale list</button></div><div class="err" id="eosErr" hidden></div></div>
     <div class="card"><h2>Backup</h2><p class="note">Every case, quote revision, quote line and history entry in one Excel file. Download it weekly and keep it on the company drive.</p><div class="row"><button class="btn ghost" id="backupBtn">Download backup (Excel)</button></div></div>
     <div class="card"><div class="row between"><h2>App errors</h2><span class="chip" id="errCount"></span></div><p class="note">Problems the app hit on anyone's phone or laptop in the last 30 days: dropped connections, server errors, crashes. Empty is good.</p><div class="list" id="errBox"></div></div>
@@ -875,7 +884,7 @@ a.btn{text-decoration:none}
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v2.18.2';
+const APP_VERSION = 'v2.19.0';
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
 const ICONS = {
@@ -1136,27 +1145,32 @@ let SET = {};
 /* ---------- Partner picker: Cavitak One's partner list ----------
    Typing searches the list; picking sets the case's partner. A partner not in the list is added with one tap. */
 // A partner can buy from several states (e.g. Actis: Bangalore, Mumbai, Chennai), so the state stays a per-case choice; we only pre-fill the last one used.
-async function suggestState(prefix, id) {
+async function suggestState(prefix, id, states) {
   const sel = $(prefix + 'State'); if (!sel || sel.value) return;
   if (!CASES.length) { try { CASES = await rpc('qd_case_list'); } catch (e) { return; } if (sel.value) return; }
   const last = CASES.filter(c => c.partner_id === id && c.partner_state).sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''))[0];
-  if (last && [...sel.options].some(o => o.value === last.partner_state)) { sel.value = last.partner_state; toast(`State set to ${last.partner_state} from the last case with this partner. Change it if they buy from another state.`); }
+  const has = v => [...sel.options].some(o => o.value === v);
+  if (last && has(last.partner_state)) { sel.value = last.partner_state; toast(`State set to ${last.partner_state} from the last case with this partner. Change it if they buy from another state.`); }
+  else if (states && states.length === 1 && has(states[0])) { sel.value = states[0]; toast(`State set to ${states[0]}, where Cavitak bills this partner. Change it if this order is from another state.`); }
+  else return;
+  sel.dispatchEvent(new Event('change', { bubbles: true }));
 }
 function partnerPicker(prefix) {
   const inp = $(prefix + 'Partner'), tag = $(prefix + 'Picked'), lab = inp.parentNode, obj = () => prefix === 'b' ? BS : prefix === 'g' ? GH : ED;
   let box = null, t = null, seq = 0;
   const close = () => { if (box) { box.remove(); box = null; } };
   const mark = () => { const o = obj(), ok = !!(o && o.partner_id); tag.className = 'picked' + (ok ? '' : ' no'); tag.textContent = ok ? 'From the partner list' : 'Pick from the partner list'; };
-  const pick = (id, name) => { const o = obj(); o.partner_id = id; inp.value = name; inp.classList.remove('miss'); close(); mark(); suggestState(prefix, id); touched(prefix === 'b' ? 'bs' : prefix === 'g' ? 'gh' : 'tv'); if (prefix === 'b') drawBsState(); };
+  const pick = (id, name, states) => { const o = obj(); o.partner_id = id; inp.value = name; inp.classList.remove('miss'); close(); mark(); suggestState(prefix, id, states); touched(prefix === 'b' ? 'bs' : prefix === 'g' ? 'gh' : 'tv'); if (prefix === 'b') drawBsState(); };
   const search = async () => {
     const q = inp.value.trim(), my = ++seq; let rows = [];
     try { rows = await rpc('qd_partners', { p_q: q }); } catch (e) { rows = []; }
     if (my !== seq || document.activeElement !== inp) return;
     close(); box = el('div', 'pp'); box.setAttribute('role', 'listbox');
-    rows.forEach(r => { const b = el('button', null, r.name); b.type = 'button'; b.onmousedown = e => e.preventDefault(); b.onclick = () => pick(r.id, r.name); box.append(b); });
+    rows.forEach(r => { const b = el('button'); b.type = 'button'; b.append(el('span', 'ppn', r.name)); const sub = [r.short && r.short !== r.name ? r.short : null, (r.states || []).join(', ') || null, r.pending ? 'new, being checked' : null].filter(Boolean).join(' · '); if (sub) b.append(el('span', 'pps', sub)); b.onmousedown = e => e.preventDefault(); b.onclick = () => pick(r.id, r.name, r.states); box.append(b); });
     const exact = rows.some(r => r.name.toLowerCase() === q.toLowerCase());
-    if (q.length >= 3 && !exact) {
-      const a = el('button', 'add', `+ Add "${q}" as a new partner`); a.type = 'button'; a.onmousedown = e => e.preventDefault();
+    if (q && !rows.length) box.append(el('div', 'note', 'No partner matches. Check the spelling, or try the short name.'));
+    if (q.length >= 3 && !exact && (!rows.length || q.length >= 6)) {
+      const a = el('button', 'add', ME && ME.role === 'presales' ? `+ Add "${q}" as a new partner (the product lead checks it)` : `+ Add "${q}" as a new partner`); a.type = 'button'; a.onmousedown = e => e.preventDefault();
       a.onclick = async () => { a.disabled = true; try { const r = await rpc('qd_partner_add', { p_name: q }); pick(r.id, r.name); if (r.existing) toast('That partner was already in the list as ' + r.name); else toast('Partner added to the list'); } catch (e) { alert(e.message); a.disabled = false; } };
       box.append(a);
     }
@@ -3166,7 +3180,59 @@ async function openAdmin() {
   $('sGst').value = SET.gst_rate; $('sState').value = SET.billing_state; $('sValid').value = SET.valid_days; $('sCf').value = SET.bs_cf; $('sMargin').value = SET.bs_margin;
   $('sPay').value = SET.payment_terms || ''; $('sDel').value = SET.delivery_terms || ''; $('sFloorTv').value = SET.margin_floor_tvone ?? 0; $('sFloorBs').value = SET.margin_floor_bs ?? 0; $('sFloorGh').value = SET.margin_floor_gh ?? 0;
   show('vAdmin'); route('admin'); LASTHASH = location.hash;
-  drawMissing(); drawPeople(); drawMargins(); drawGhPrices(); drawErrors(); drawEos(); adminIndex();
+  drawMissing(); drawPeople(); drawMargins(); drawGhPrices(); drawErrors(); drawEos(); drawPartners(); adminIndex();
+}
+/* ---------- Admin: partners ---------- */
+let PARTNERS = [], PQ = '';
+async function drawPartners() {
+  const pend = $('pPending'), list = $('pList'); list.replaceChildren(el('p', 'note', 'Loading…'));
+  try { PARTNERS = await rpc('qd_partner_admin'); } catch (e) { list.replaceChildren(el('p', 'note', 'Could not load partners: ' + e.message)); return; }
+  const todo = PARTNERS.filter(p => p.pending);
+  $('pCount').textContent = PARTNERS.length + ' partners' + (todo.length ? ' · ' + todo.length + ' to check' : '');
+  pend.replaceChildren(); if (todo.length) { pend.append(el('h3', null, 'To check')); todo.forEach(p => pend.append(partnerRow(p, true))); }
+  drawPartnerList();
+}
+function drawPartnerList() {
+  const k = PQ.trim().toLowerCase().replace(/[^a-z0-9]/g, ''), list = $('pList');
+  const rows = PARTNERS.filter(p => !p.pending && (!k || [p.name, p.short, ...(p.aliases || [])].some(x => (x || '').toLowerCase().replace(/[^a-z0-9]/g, '').includes(k))));
+  list.replaceChildren(...rows.slice(0, k ? 50 : 12).map(p => partnerRow(p, false)));
+  if (!k && rows.length > 12) list.append(el('p', 'note', `Showing the 12 biggest of ${rows.length}. Search to find any partner.`));
+  if (k && !rows.length) list.append(el('p', 'note', 'No partner matches.'));
+}
+$('pQ').addEventListener('input', e => { PQ = e.target.value; drawPartnerList(); });
+function partnerRow(p, pending) {
+  const r = el('div', 'sub prow'), info = el('div');
+  info.append(el('b', null, p.name), el('div', 'note', [p.short && p.short !== p.name ? p.short : null, (p.states || []).join(', ') || 'state not known', p.cases ? p.cases + ' case' + (p.cases > 1 ? 's' : '') : null, p.projects ? p.projects + ' in Cavitak One' : null, pending && p.added_by ? 'added by ' + p.added_by : null].filter(Boolean).join(' · ')));
+  const acts = el('div', 'acts');
+  if (pending) { const keep = el('button', 'btn sm', 'Keep'); keep.onclick = () => partnerEdit(p, true); acts.append(keep); }
+  const ed = el('button', 'btn ghost sm', 'Edit'), mg = el('button', 'btn ghost sm', 'Merge into…'); ed.onclick = () => partnerEdit(p, false); mg.onclick = () => partnerMerge(p); acts.append(ed, mg);
+  r.append(info, acts); return r;
+}
+function partnerEdit(p, keep) {
+  const sh = el('div', 'sheet'), card = el('div', 'card list'); sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-modal', 'true'); sh.setAttribute('aria-label', 'Edit partner');
+  const top = el('div', 'row between'), x = el('button', 'btn ghost sm', 'Cancel'); top.append(el('h2', null, keep ? 'Check new partner' : 'Edit partner'), x);
+  const nl = el('label', null, 'Full legal name'), ni = el('input'); ni.maxLength = 160; ni.value = p.name; nl.append(ni);
+  const sl = el('label', null, 'Short name (optional)'), si = el('input'); si.maxLength = 60; si.value = p.short || ''; si.placeholder = 'e.g. AVFX'; sl.append(si);
+  const stl = el('div', 'list'); stl.append(el('span', 'note', 'States Cavitak bills them in (pre-fills the state on new cases when there is only one)'));
+  const opts = el('div', 'opts'); (SET.states || []).forEach(st => { const b = el('button', 'opt', st); b.type = 'button'; b.setAttribute('aria-pressed', String((p.states || []).includes(st))); b.onclick = () => b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')); opts.append(b); }); stl.append(opts);
+  const err = el('div', 'err'); err.hidden = true; const go = el('button', 'btn', keep ? 'Keep this partner' : 'Save');
+  card.append(top, nl, sl, stl, err, go); sh.append(card); document.body.append(sh); const shut = modal(sh); x.onclick = shut; ni.focus();
+  go.onclick = async () => { go.disabled = true; err.hidden = true;
+    try { await rpc('qd_partner_edit', { p: { id: p.id, name: ni.value, short: si.value, states: [...opts.querySelectorAll('[aria-pressed=true]')].map(b => b.textContent) } }); shut(); toast(keep ? 'Partner kept' : 'Partner saved'); drawPartners(); }
+    catch (e) { err.hidden = false; err.textContent = e.message; go.disabled = false; } };
+}
+function partnerMerge(p) {
+  const sh = el('div', 'sheet'), card = el('div', 'card list'); sh.setAttribute('role', 'dialog'); sh.setAttribute('aria-modal', 'true'); sh.setAttribute('aria-label', 'Merge partner');
+  const top = el('div', 'row between'), x = el('button', 'btn ghost sm', 'Cancel'); top.append(el('h2', null, 'Merge partner'), x);
+  const q = el('input'); q.type = 'search'; q.placeholder = 'Search the partner to keep'; const res = el('div', 'list'), err = el('div', 'err'); err.hidden = true;
+  card.append(top, el('p', 'note', `"${p.name}" will be merged into the partner you pick. Its ${p.cases || 0} case(s) and ${p.projects || 0} Cavitak One project(s) move across, and its name stays searchable.`), q, res, err);
+  sh.append(card); document.body.append(sh); const shut = modal(sh); x.onclick = shut; q.focus();
+  const draw = () => { const k = q.value.toLowerCase().replace(/[^a-z0-9]/g, ''); res.replaceChildren(...PARTNERS.filter(o => o.id !== p.id && !o.pending && (!k || [o.name, o.short, ...(o.aliases || [])].some(v => (v || '').toLowerCase().replace(/[^a-z0-9]/g, '').includes(k)))).slice(0, 8).map(o => {
+    const b = el('button', 'btn ghost', o.name); b.style.justifyContent = 'flex-start';
+    b.onclick = async () => { if (!confirm(`Merge "${p.name}" into "${o.name}"?\n\nCases and Cavitak One projects move to "${o.name}". This can not be undone from the app.`)) return; b.disabled = true;
+      try { await rpc('qd_partner_merge', { p_from: p.id, p_into: o.id }); shut(); toast('Merged into ' + o.name); drawPartners(); } catch (e) { err.hidden = false; err.textContent = e.message; b.disabled = false; } };
+    return b; })); };
+  q.addEventListener('input', draw); draw();
 }
 async function drawEos() {
   const box = $('eosBox'); box.replaceChildren(el('p', 'note', 'Loading…'));
