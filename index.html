@@ -50,7 +50,7 @@ input,select,textarea{font:15px var(--body);color:var(--fg);background:var(--pan
 textarea{min-height:80px;resize:vertical}
 input[type=number]{font-family:var(--mono)}
 input:focus,select:focus,textarea:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
-input.miss{border-color:var(--bad)}
+input.miss,select.miss{border-color:var(--bad);box-shadow:0 0 0 1px var(--bad)}
 button,input,select,textarea{font-family:inherit}
 input:disabled,button:disabled,textarea:disabled{opacity:.55;cursor:not-allowed}
 .btn{background:var(--accent);color:var(--accent-ink);border:0;font:600 14px var(--body);padding:12px 20px;cursor:pointer}
@@ -591,7 +591,7 @@ nav.tabs{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}
       <div class="row between"><h2 id="eCaseNo">New tvONE case</h2><span class="pill" id="eTerritory"></span></div>
       <label>Project name <em>required</em><input id="eProject" placeholder="Enter project name" maxlength="120"></label>
       <label class="pplab">Partner <em>required</em><input id="ePartner" placeholder="Search partner, or add a new one" maxlength="120" autocomplete="off"><span class="picked no" id="ePicked">Pick from the partner list</span></label>
-      <label>Partner's state <em>optional</em><select id="eState"><option value="">Choose state</option></select></label>
+      <label>Partner's state <em>required</em><select id="eState"><option value="">Choose state</option></select></label>
       <label>End customer / site<input id="eEnd" maxlength="160" placeholder="e.g. Reliance Mall, Andheri"></label>
       <label>Consultant <em>optional</em><input id="eCons" maxlength="160" placeholder="Consultant or PMC, if any"></label>
       <details class="tdet" id="eTdet"><summary>Tender / GeM details</summary>
@@ -717,7 +717,7 @@ nav.tabs{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}
       <div class="row between"><h2 id="gCaseNo">New Green Hippo case</h2><span class="pill" id="gTerritory"></span></div>
       <label>Project name <em>required</em><input id="gProject" placeholder="Enter project name" maxlength="120"></label>
       <label class="pplab">Partner <em>required</em><input id="gPartner" placeholder="Search partner, or add a new one" maxlength="120" autocomplete="off"><span class="picked no" id="gPicked">Pick from the partner list</span></label>
-      <label>Partner's state <em>optional</em><select id="gState"><option value="">Choose state</option></select></label>
+      <label>Partner's state <em>required</em><select id="gState"><option value="">Choose state</option></select></label>
       <label>End customer / site<input id="gEnd" maxlength="160" placeholder="e.g. Science City dome"></label>
       <label>Consultant <em>optional</em><input id="gCons" maxlength="160" placeholder="Consultant or PMC, if any"></label>
       <details class="tdet" id="gTdet"><summary>Tender / GeM details</summary>
@@ -772,7 +772,7 @@ nav.tabs{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}
       <div class="row between"><h2 id="bCaseNo">New BrightSign case</h2><span class="pill" id="bTerritory"></span></div>
       <label>Project name <em>required</em><input id="bProject" placeholder="Enter project name" maxlength="120"></label>
       <label class="pplab">Partner <em>required</em><input id="bPartner" placeholder="Search partner, or add a new one" maxlength="120" autocomplete="off"><span class="picked no" id="bPicked">Pick from the partner list</span></label>
-      <label>Partner's state <em>optional</em><select id="bState"><option value="">Choose state</option></select></label>
+      <label>Partner's state <em>required</em><select id="bState"><option value="">Choose state</option></select></label>
       <label>End customer / site<input id="bEnd" maxlength="160" placeholder="e.g. Reliance Mall, Andheri"></label>
       <label>Consultant <em>optional</em><input id="bCons" maxlength="160" placeholder="Consultant or PMC, if any"></label>
       <details class="tdet" id="bTdet"><summary>Tender / GeM details</summary>
@@ -813,7 +813,7 @@ nav.tabs{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v2.13.0';
+const APP_VERSION = 'v2.13.1';
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
 const ICONS = {
@@ -1651,6 +1651,7 @@ async function afterSubmit(id) {
 const sendLabel = () => ME && ME.role !== 'presales' ? 'Submit and quote' : 'Send to lead';
 $('eSubmit').onclick = async () => {
   if (!namesOk()) return;
+  if (!$('eState').value) { setPane('details'); $('eState').classList.add('miss'); errBox('eErr', new Error('Choose the partner\'s state on the Details step before sending.')); return; }
   if (!(await saveCase())) return;
   if (PROC === 'corio') { const ci = corioInfo(CSEL); if (!ci.cards || !ci.out_total) { setPane('calico'); errBox('eErr', new Error(!ci.cards ? 'Pick the cards for the CORIOmaster micro before sending.' : 'Add at least one output card to the CORIOmaster micro.')); return; } }
   else if (!ED.cfg) { setPane('calico'); errBox('eErr', new Error('Upload the Calico PDF before submitting.')); return; }
@@ -2463,7 +2464,7 @@ function bsLines() {
   Object.entries(BS.qty).forEach(([k, v]) => { const p = catById(k); if (p && pickable(p) && !isPlayer(p)) add(k, v); });
   return [...m].map(([price_id, qty]) => ({ price_id, qty }));
 }
-const bsSig = () => JSON.stringify([bsLines(), BS.cms || null, !!BS.cmsNone]);
+const bsSig = () => JSON.stringify([bsLines(), BS.cms || null, !!BS.cmsNone, BS.builds.map(b => b.storage === 'none')]);
 const bsDirty = () => BS.saved !== bsSig();
 function setBPane(t) { document.querySelectorAll('[data-btab]').forEach(b => b.setAttribute('aria-pressed', b.dataset.btab === t)); document.querySelectorAll('[data-bpane]').forEach(p => p.hidden = p.dataset.bpane !== t); }
 document.querySelectorAll('[data-btab]').forEach(b => b.onclick = () => setBPane(b.dataset.btab));
@@ -2476,7 +2477,7 @@ async function openBsEditor(id, pane) {
       const r = await rpc('qd_case_get', { p_case: id });
       BS = r.case; BS.cq = r.customer_quote; BS.presales_name = r.presales_name; BS.qty = {}; BS.builds = [];
       const saved = (BS.bs_req || {}).builds;
-      if (Array.isArray(saved)) BS.builds = saved.filter(b => catById(b.player)).map(b => ({ player: b.player, qty: Number(b.qty), storage: b.storage || '', wifi: !!b.wifi }));
+      if (Array.isArray(saved)) BS.builds = saved.filter(b => catById(b.player)).map(b => ({ player: b.player, qty: Number(b.qty), storage: b.storage || (b.no_storage ? 'none' : ''), wifi: !!b.wifi }));
       (r.bs_lines || []).forEach(l => { const p = catById(l.price_id); if (!p) return;
         if (isPlayer(p)) { if (!Array.isArray(saved)) BS.builds.push({ player: p.price_id, qty: Number(l.qty), storage: '', wifi: false }); }
         else if (pickable(p)) BS.qty[l.price_id] = (BS.qty[l.price_id] || 0) + Number(l.qty); });
@@ -2581,7 +2582,8 @@ function buildList(p, editable) {
     q.append(minus, inp, plus); r.append(q);
     if (opts.length) {
       const sel = el('select'); sel.setAttribute('aria-label', 'Storage for this build');
-      [['', 'No storage']].concat(opts.map(o => [o.price_id, storageLabel(o)])).forEach(([v, l]) => { const o = el('option', null, l); o.value = v; o.selected = (b.storage || '') === v; sel.append(o); });
+      [['', 'Choose storage…'], ['none', 'No storage (customer has own)']].concat(opts.map(o => [o.price_id, storageLabel(o)])).forEach(([v, l]) => { const o = el('option', null, l); o.value = v; o.selected = (b.storage || '') === v; if (!v) o.disabled = true; sel.append(o); });
+      sel.classList.toggle('miss', !b.storage);
       sel.onchange = () => { b.storage = sel.value; bsChanged(); }; r.append(sel);
     }
     if (wifi) {
@@ -2594,20 +2596,23 @@ function buildList(p, editable) {
   if (editable) { const add = el('button', 'addb', '+ Another build with different storage or Wi-Fi'); add.type = 'button'; add.onclick = () => { BS.builds.push({ player: p.price_id, qty: 1, storage: '', wifi: false }); bsChanged(); }; box.append(add); }
   return box;
 }
+// Players whose storage is still undecided (a size, or No storage, must be picked).
+const storageOpen = () => BS.builds.filter(b => b.qty > 0 && !b.storage && storageFor(catById(b.player)).length).reduce((t, b) => t + b.qty, 0);
 function bsCount() {
   const sel = bsLines(), units = sel.reduce((s, l) => s + l.qty, 0);
   const players = sel.filter(l => PLAYER_GROUPS.includes((catById(l.price_id) || {}).group)).reduce((s, l) => s + l.qty, 0);
   $('bCount').textContent = sel.length ? `${players} player${players === 1 ? '' : 's'} · ${sel.length} line${sel.length > 1 ? 's' : ''}` : 'Nothing selected';
-  const nostore = BS.builds.filter(b => b.qty > 0 && !b.storage && storageFor(catById(b.player)).length).reduce((t, b) => t + b.qty, 0);
+  const nostore = storageOpen();
   if (!players && BS.cms) { BS.cmsLast = BS.cms; BS.cms = null; drawBsCms(); }    // no players, no licences
   else if (players && !BS.cms && BS.cmsLast) { BS.cms = BS.cmsLast; BS.cmsLast = null; drawBsCms(); }    // players back: restore the CMS choice
   const h = $('bHint'); let t = '';
   if (players && !BS.cms && !BS.cmsNone) t = `CMS not chosen yet. Pick one on the CMS tab, or pick No CMS.`;
-  if (nostore) t = (t ? t + ' ' : '') + `${nostore} player${nostore > 1 ? 's have' : ' has'} no storage selected.`;
+  if (nostore) t = (t ? t + ' ' : '') + `Storage not chosen for ${nostore} player${nostore > 1 ? 's' : ''}: pick a size, or No storage.`;
   h.hidden = !t; h.textContent = t;
 }
 $('bSearch').addEventListener('input', e => { BQ = e.target.value; drawBsProducts(); });
 ['bProject', 'bPartner'].forEach(i => $(i).addEventListener('input', () => $(i).classList.remove('miss')));
+['eState', 'bState', 'gState'].forEach(i => $(i).addEventListener('change', () => { $(i).classList.remove('miss'); stepMarks(); }));
 
 function qline(cells, cls) { const d = el('div', 'ql' + (cls ? ' ' + cls : '')); cells.forEach(c => d.append(typeof c === 'string' ? el('span', null, c) : c)); return d; }
 function bsQuoteTable(lines, total, state) {
@@ -2678,7 +2683,7 @@ async function saveBsNow() {
   try {
     const c = await rpc('qd_case_save', { p: { id: BS.id, new_id: newKey(BS), brand: 'brightsign', project_name: $('bProject').value.trim(), partner_name: $('bPartner').value.trim(), partner_id: BS.partner_id || null,
       partner_state: $('bState').value, end_customer: $('bEnd').value.trim(), consultant: $('bCons').value.trim(), ...tenderPayload('b'),
-      bs_lines: bsLines(), bs_req: { builds: BS.builds.filter(b => b.qty > 0).map(b => ({ player: b.player, qty: b.qty, storage: b.storage || null, wifi: !!b.wifi })), cms: BS.cms || null, cms_none: !BS.cms && !!BS.cmsNone } } });
+      bs_lines: bsLines(), bs_req: { builds: BS.builds.filter(b => b.qty > 0).map(b => ({ player: b.player, qty: b.qty, storage: b.storage && b.storage !== 'none' ? b.storage : null, no_storage: b.storage === 'none', wifi: !!b.wifi })), cms: BS.cms || null, cms_none: !BS.cms && !!BS.cmsNone } } });
     const keep = { qty: BS.qty, builds: BS.builds, cms: BS.cms, partner_id: BS.partner_id, cq: c.status === 'draft' ? null : BS.cq, presales_name: BS.presales_name };
     BS = Object.assign(c, keep); BS.saved = bsSig(); BS.saved_pid = BS.partner_id || null; UNSAVED = false; $('bCaseNo').textContent = c.case_no; if (/^#new/.test(location.hash)) { history.replaceState(null, '', '#case/' + c.id); LASTHASH = location.hash; } drawBsState(); return true;
   } catch (e) { errBox('bErr', e); return false; }
@@ -2688,6 +2693,8 @@ $('bSave').onclick = async () => { const lbl = $('bSave').textContent; if (await
 $('bGo').onclick = async () => {
   if (!bsNamesOk()) return;
   if (!bsLines().length) { setBPane('products'); errBox('bErr', new Error('Add at least one product.')); return; }
+  if (!$('bState').value) { setBPane('details'); $('bState').classList.add('miss'); errBox('bErr', new Error('Choose the partner\'s state on the Details step before generating the quote.')); return; }
+  if (storageOpen()) { setBPane('products'); errBox('bErr', new Error('Choose the storage for every player (a size, or No storage) before generating the quote.')); return; }
   if (nPlayers() && !BS.cms && !BS.cmsNone) { setBPane('cms'); errBox('bErr', new Error('Choose the CMS before generating the quote: a CMS, or No CMS.')); return; }
   $('bGo').disabled = true;
   try {
@@ -3011,14 +3018,14 @@ function closedNote(c) {
 function stepMarks() {
   const mark = (sel, st) => document.querySelectorAll(sel).forEach((b, i) => { b.classList.toggle('done', st[i] === 1); b.classList.toggle('need', st[i] === -1); });
   if (!$('vEdit').hidden && ED) {
-    const named = !!$('eProject').value.trim() && !!ED.partner_id;
+    const named = !!$('eProject').value.trim() && !!ED.partner_id && !!$('eState').value;
     const ports = [...document.querySelectorAll('[data-pane="ports"] input')].some(i => +i.value > 0);
     const sent = !['draft', 'returned'].includes(ED.status);
     mark('#vEdit .seg button', [named ? 1 : -1, ports ? 1 : 0, (PROC === 'corio' ? corioInfo(CSEL).cards > 0 : !!ED.cfg) ? (cfgProblems().length ? -1 : 1) : (ports ? -1 : 0), sent ? 1 : 0]);
   }
   if (!$('vBs').hidden && BS) {
-    const named = !!$('bProject').value.trim() && !!BS.partner_id, n = parseInt(($('bCount').textContent || '0'), 10) || 0;
-    mark('#vBs .seg button', [named ? 1 : -1, n > 0 ? 1 : -1, n > 0 ? (BS.cms || BS.cmsNone ? 1 : -1) : 0, BS.cq ? 1 : 0]);
+    const named = !!$('bProject').value.trim() && !!BS.partner_id && !!$('bState').value, n = parseInt(($('bCount').textContent || '0'), 10) || 0;
+    mark('#vBs .seg button', [named ? 1 : -1, n > 0 && !storageOpen() ? 1 : -1, n > 0 ? (BS.cms || BS.cmsNone ? 1 : -1) : 0, BS.cq ? 1 : 0]);
   }
 }
 let SMT = null; const stepSoon = () => { cancelAnimationFrame(SMT); SMT = requestAnimationFrame(stepMarks); };
@@ -3281,7 +3288,9 @@ async function saveGh() {
 }
 $('gSave').onclick = () => saveGh();
 $('gGo').onclick = async () => {
-  const go = $('gGo'); if (go.disabled) return; go.disabled = true;
+  const go = $('gGo'); if (go.disabled) return;
+  if (['draft', 'returned'].includes(GH.status) && !$('gState').value) { $('gState').classList.add('miss'); $('gState').scrollIntoView({ block: 'center' }); $('gErr').hidden = false; $('gErr').textContent = 'Choose the partner\'s state before sending.'; return; }
+  go.disabled = true;
   try {
     if (!(await saveGh())) return;
     if (['draft', 'returned'].includes(GH.status)) { await rpc('qd_case_submit', { p_case: GH.id }); if (ME.role !== 'presales') { UNSAVED = false; return await afterSubmit(GH.id); } toast('Sent to the product lead'); }
