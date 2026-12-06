@@ -557,6 +557,10 @@ a.btn{text-decoration:none}
 .dsl{font:600 12px var(--body);color:var(--accent);text-decoration:none;white-space:nowrap}.dsl:hover{text-decoration:underline}
 .sticky:not(:has(> :not([hidden]))){display:none}
 .rvh>.btn.ghost{align-self:flex-start}
+.kpi{position:relative}.kpi .kic{position:absolute;top:12px;right:12px;width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--accent) 10%,transparent);color:var(--accent)}.kpi .kic .ic{width:16px;height:16px}
+.kpi.zero .kic{background:var(--panel2);color:var(--mute)}
+.cstats small .ic{width:12px;height:12px;margin-right:4px;vertical-align:-1px;color:var(--accent)}
+.ghead>span:first-child{display:inline-flex;align-items:center}.ghead>span:first-child .ic{width:13px;height:13px;margin-right:6px;color:var(--accent)}
 /* Phones: one compact top bar; the tab bar already has Library, Dashboard and New case, so the list header does not repeat them */
 @media (max-width:640px){
   header.top{flex-wrap:nowrap;align-items:center;gap:8px}
@@ -871,7 +875,7 @@ a.btn{text-decoration:none}
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v2.18.1';
+const APP_VERSION = 'v2.18.2';
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
 const ICONS = {
@@ -1404,10 +1408,11 @@ function drawList() {
   ];
   const list = $('cases'); list.replaceChildren();
   if (!CASES.length) { const e = el('div', 'card empty'); e.append(art('cases', ''), el('b', null, 'No cases yet'), el('span', 'note', lead ? 'Presales cases appear here when they start them.' : 'Tap New case to start your first quote.')); list.append(e); }
+  const GH_IC = { need: 'inbox', fol: 'bell', quoted: 'filecheck', returned: 'undo', drafts: 'pencil', closed: 'folder', act: 'alert', rev: 'send', q: 'filecheck' };
   groups.forEach(([key, title, items, def]) => {
     if (!items.length) return;
     const open = key in OPEN ? OPEN[key] : (def || !!q);
-    const h = el('button', 'ghead'); h.setAttribute('aria-expanded', open); h.append(el('span', null, title), el('span', 'mono', String(items.length)));
+    const h = el('button', 'ghead'), gt = el('span', null, title), gi = GH_IC[key]; if (gi) gt.prepend(icon(gi)); h.setAttribute('aria-expanded', open); h.append(gt, el('span', 'mono', String(items.length)));
     h.onclick = () => { OPEN[key] = !open; drawList(); }; list.append(h);
     if (open) items.forEach(c => list.append(caseRow(c, lead)));
   });
@@ -1656,7 +1661,7 @@ function caseRow(c, lead) {
 }
 // Three figures per case: the quote value, the margin (lead) or validity (presales), and what happens next.
 function caseStats(c, lead) {
-  const box = el('div', 'cstats'), cell = (lab, val, cls) => { const d = el('div'); d.append(el('small', null, lab), el('b', cls || null, val)); box.append(d); };
+  const box = el('div', 'cstats'), cell = (lab, val, cls) => { const d = el('div'), sm = el('small', null, lab), ic = lblIcon(lab); if (ic) sm.prepend(icon(ic)); d.append(sm, el('b', cls || null, val)); box.append(d); };
   const val = c.quote_inr != null ? c.quote_inr : c.sell_inr;
   cell('Quote', val != null ? '₹ ' + inr(val) : c.quote_revision != null ? 'R' + c.quote_revision : 'Not yet');
   if (lead) {
@@ -1678,7 +1683,11 @@ function caseStats(c, lead) {
   cell(nl, nv, nc);
   return box;
 }
-function kpi(v, l) { const d = el('div', 'kpi' + (v === 0 || v === '0' || v === '-' ? ' zero' : '')); d.append(el('b', null, String(v)), el('span', null, l)); return d; }
+// A small icon that says what each figure is about, picked from its label
+const LBL_IC = [[/^waiting|^with lead/i, 'clock'], [/^returned/i, 'undo'], [/pipeline/i, 'rupee'], [/win rate/i, 'trophy'], [/^to do/i, 'pencil'], [/^quoted/i, 'filecheck'], [/^won/i, 'trophy'], [/^lost/i, 'xcircle'],
+  [/^quote$/i, 'rupee'], [/^margin/i, 'percent'], [/^valid/i, 'calendar'], [/^follow/i, 'bell'], [/output|screen|display/i, 'monitor'], [/input/i, 'video'], [/led/i, 'led']];
+const lblIcon = l => (LBL_IC.find(([re]) => re.test(l)) || [])[1];
+function kpi(v, l) { const d = el('div', 'kpi' + (v === 0 || v === '0' || v === '-' ? ' zero' : '')), ic = lblIcon(l); d.append(el('b', null, String(v)), el('span', null, l)); if (ic) { const k = el('i', 'kic'); k.setAttribute('aria-hidden', 'true'); k.append(icon(ic)); d.append(k); } return d; }
 function openCase(c) {
   if (c.brand === 'greenhippo') return ME.role === 'presales' || (c.mine && ['draft', 'returned'].includes(c.status)) ? openGhEditor(c.id) : openReview(c.id);
   if (c.brand === 'brightsign') return ME.role === 'presales' || (c.mine && c.status === 'draft' && c.quote_revision == null) ? openBsEditor(c.id) : openReview(c.id);
