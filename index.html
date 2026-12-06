@@ -934,7 +934,7 @@ body.viewer .dbanner,body.viewer #tabNew,body.viewer #newCase,body.viewer #expor
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v2.23.2';
+const APP_VERSION = 'v2.24.0';
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
 const ICONS = {
@@ -2814,7 +2814,7 @@ async function quotePdf(ctx) {
   y = pdfTotals(d, y, gstRows(Q.amt, ctx.cq.gst_rate, ctx.c.partner_state, billOf(ctx.c)));
   y = pdfPorts(d, ctx.cfg, y + 10);
   d.setFont('helvetica', 'bold'); d.setFontSize(9); d.setTextColor(...PG.ink); d.text('Terms', PG.m, y + 2);
-  y = pdfTerms(d, Q.terms, y + 8, () => pdfHeader(d, 'QUOTATION', Q.no)); if (false) Q.terms.forEach((t, i) => d.text('•  ' + t, PG.m, y + 8 + i * 5));
+  y = pdfTerms(d, Q.terms, y + 8, () => pdfHeader(d, 'QUOTATION', Q.no)); y = pdfSign(d, y, () => pdfHeader(d, 'QUOTATION', Q.no)); if (false) Q.terms.forEach((t, i) => d.text('•  ' + t, PG.m, y + 8 + i * 5));
   pdfFooter(d, billOf(ctx.c)); d.save(`Quote_${safe(ctx.c.project_name)}_${Q.no}.pdf`);
 }
 const XL = { ink: 'FF1B1D21', mute: 'FF646A75', soft: 'FFF8F6F2', amber: 'FFF7941D', line: 'FFDEDAD2', white: 'FFFFFFFF' };
@@ -2858,6 +2858,20 @@ function xlTotals(ws, r, lc, col, rows, sumF) {
   });
   return r;
 }
+// Signature block at the end of every quote, for a manual signature and company seal
+function pdfSign(d, y, newPage) {
+  if (y + 36 > PG.h - 24) { d.addPage(); y = newPage() + 4; }
+  const x = PG.w - PG.m, w = 70; y += 12;
+  d.setFont('helvetica', 'bold'); d.setFontSize(9); d.setTextColor(...PG.ink); d.text('For ' + COMPANY().name, x, y, { align: 'right' });
+  d.setDrawColor(...PG.line); d.setLineWidth(0.3); d.line(x - w, y + 18, x, y + 18);
+  d.setFont('helvetica', 'normal'); d.setFontSize(8.5); d.setTextColor(...PG.mute); d.text('Authorised Signatory', x, y + 23, { align: 'right' });
+  return y + 26;
+}
+function xlSign(ws, r, c1, c2) {
+  r += 2; ws.mergeCells(r, c1, r, c2); const a = ws.getCell(r, c1); a.value = 'For ' + COMPANY().name; a.font = { bold: true, size: 10 }; a.alignment = { horizontal: 'right' };
+  r += 4; ws.mergeCells(r, c1, r, c2); const b = ws.getCell(r, c1); b.value = 'Authorised Signatory'; b.font = { size: 9, color: { argb: XL.mute } }; b.alignment = { horizontal: 'right' }; b.border = { top: { style: 'thin', color: { argb: 'FFBFBFBF' } } };
+  return r;
+}
 // Billing branch on the sheet (row 4) and in the printed footer
 function xlFrom(ws, range, bill) {
   const br = branchOf(bill), co = COMPANY(); ws.mergeCells(range); const cl = ws.getCell(range.split(':')[0]);
@@ -2893,6 +2907,7 @@ async function quoteXlsx(ctx) {
     .forEach(([k, v]) => { r++; ws.getCell(r, 1).value = k; ws.mergeCells(r, 1, r, 2); ws.getCell(r, 1).font = { color: { argb: XL.mute } }; ws.mergeCells(r, 3, r, 5); ws.getCell(r, 3).value = v; ws.getCell(r, 3).alignment = { horizontal: 'left' }; ws.getCell(r, 3).font = { bold: true }; ws.getRow(r).eachCell({ includeEmpty: true }, cl => cl.border = { bottom: thin }); });
   r += 2; ws.getCell(r, 1).value = 'Terms'; ws.getCell(r, 1).font = { bold: true };
   Q.terms.forEach(t => { r++; ws.mergeCells(r, 1, r, 5); ws.getCell(r, 1).value = '•  ' + t; ws.getCell(r, 1).font = { size: 9, color: { argb: XL.mute } }; });
+  r = xlSign(ws, r, 4, 5);
   xlLegal(ws, billOf(ctx.c));
   xlFont(wb);
   await saveWb(wb, `Quote_${safe(ctx.c.project_name)}_${Q.no}.xlsx`);
@@ -4168,7 +4183,7 @@ async function bsQuotePdf(ctx) {
   y = pdfTotals(d, y, gstRows(Q.total, ctx.cq.gst_rate, ctx.c.partner_state, billOf(ctx.c)));
   y += 10;
   d.setFont('helvetica', 'bold'); d.setFontSize(9); d.setTextColor(...PG.ink); d.text('Terms', PG.m, y);
-  y = pdfTerms(d, Q.terms, y + 6, () => pdfHeader(d, 'QUOTATION', Q.no, TAG(ctx))); if (false) Q.terms.forEach((t, i) => d.text('•  ' + t, PG.m, y + 6 + i * 5));
+  y = pdfTerms(d, Q.terms, y + 6, () => pdfHeader(d, 'QUOTATION', Q.no, TAG(ctx))); y = pdfSign(d, y, () => pdfHeader(d, 'QUOTATION', Q.no, TAG(ctx))); if (false) Q.terms.forEach((t, i) => d.text('•  ' + t, PG.m, y + 6 + i * 5));
   pdfFooter(d, billOf(ctx.c)); d.save(`Quote_${safe(ctx.c.project_name)}_${Q.no}.pdf`);
 }
 async function bsQuoteXlsx(ctx) {
@@ -4202,6 +4217,7 @@ async function bsQuoteXlsx(ctx) {
   r = xlTotals(ws, r, 5, 'F', gstRows(Q.total, ctx.cq.gst_rate, ctx.c.partner_state, billOf(ctx.c)), `SUM(F${first}:F${r})`);
   r += 2; ws.getCell(r, 1).value = 'Terms'; ws.getCell(r, 1).font = { bold: true };
   Q.terms.forEach(t => { r++; ws.mergeCells(r, 1, r, 6); ws.getCell(r, 1).value = '•  ' + t; ws.getCell(r, 1).font = { size: 9, color: { argb: XL.mute } }; });
+  r = xlSign(ws, r, 5, 6);
   xlLegal(ws, billOf(ctx.c));
   xlFont(wb);
   await saveWb(wb, `Quote_${safe(ctx.c.project_name)}_${Q.no}.xlsx`);
