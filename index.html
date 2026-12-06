@@ -832,7 +832,7 @@ a.btn{text-decoration:none}
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v2.14.0';
+const APP_VERSION = 'v2.14.1';
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
 const ICONS = {
@@ -2635,6 +2635,8 @@ function bsMatches(p) {
   if (BGRP === 'sel') return isPlayer(p) ? playerQty(p.price_id) > 0 : (BS.qty[p.price_id] || 0) > 0;
   return grpOf(p.group) === BGRP;
 }
+// End-of-sale players stay quotable for remaining stock, marked and listed after current models. The list is a setting (bs_eos).
+const isEos = p => !!p && ((SET && SET.bs_eos) || []).includes(String(p.sku).replace(/\s*-\s*Win.*$/i, '').toUpperCase());
 function drawBsProducts() {
   const editable = bsEditable(), sel = bsLines();
   const g = $('bGroups'); g.replaceChildren();
@@ -2646,13 +2648,14 @@ function drawBsProducts() {
     b.onclick = () => { BGRP = k; BQ = ''; $('bSearch').value = ''; drawBsProducts(); }; g.append(b);
   });
   const list = $('bProducts'); list.replaceChildren();
-  const items = (CAT || []).filter(p => pickable(p) && bsMatches(p));
+  const items = (CAT || []).filter(p => pickable(p) && bsMatches(p)).map((p, i) => [p, i]).sort((a, b) => isEos(a[0]) - isEos(b[0]) || a[1] - b[1]).map(x => x[0]);
   if (!items.length) list.append(el('p', 'note', BGRP === 'sel' ? 'Nothing selected yet.' : 'No product matches.'));
   items.forEach(p => {
     const pl = isPlayer(p), n = pl ? playerQty(p.price_id) : BS.qty[p.price_id] || 0, row = el('div', 'prod' + (n ? ' on' : ''));
     const info = el('div'); const t = el('div', 'row'); t.style.gap = '8px'; t.append(el('b', null, p.sku));
     if (p.series) t.append(el('span', 'chip ' + (p.series === '6' ? 'info' : 'ok'), 'Series ' + p.series));
     if (p.group === 'XC') t.append(el('span', 'chip warn', p.variant === 'win' ? 'Windows OS' : 'BrightSign OS'));
+    if (isEos(p)) t.append(el('span', 'chip bad', 'End of sale'));
     { const ds = dsLink(String(p.sku).replace(/\s*-\s*Win.*$/i, '')); if (ds) t.append(ds); }
     info.append(t, el('span', 'note', p.tag && p.tag !== p.desc ? p.tag : p.desc));
     const q = el('div', 'qty'), minus = el('button', null, '−'), inp = el('input'), plus = el('button', null, '+');
