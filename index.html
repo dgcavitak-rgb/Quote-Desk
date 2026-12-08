@@ -602,6 +602,20 @@ body.viewer .dbanner,body.viewer #tabNew,body.viewer #newCase,body.viewer #expor
 .kpi.zero .kic{background:var(--panel2);color:var(--mute)}
 .cstats small .ic{width:12px;height:12px;margin-right:4px;vertical-align:-1px;color:var(--accent)}
 .ghead>span:first-child{display:inline-flex;align-items:center}.ghead>span:first-child .ic{width:13px;height:13px;margin-right:6px;color:var(--accent)}
+/* List header: title + New case on one line, sections as one pill bar under it */
+#listHead{display:flex;flex-direction:column;gap:12px;margin-bottom:4px}
+#listHead .lh1{flex-wrap:nowrap;align-items:center;gap:12px}#listHead .lh1 h2{margin:0;white-space:nowrap}
+.navpills{display:flex;gap:4px;padding:4px;border-radius:22px;background:var(--panel2);overflow-x:auto;scrollbar-width:none}
+.navpills::-webkit-scrollbar{display:none}
+.navpills button{flex:1 1 0;min-width:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:52px;padding:6px 4px;border:0;border-radius:18px;background:none;color:var(--fg);font-size:12px;font-weight:600;white-space:nowrap;cursor:pointer;transition:background .15s,color .15s,box-shadow .15s}
+.navpills button .ic{width:18px;height:18px;margin:0!important;color:var(--accent)}
+.navpills button .ic+.ic{display:none}
+.navpills button:hover{background:var(--panel);color:var(--accent);box-shadow:0 1px 3px rgb(0 0 0/.08)}
+.navpills button:disabled{opacity:.55;cursor:progress}
+.navpills button[hidden]{display:none}
+/* Header brand line: brands as small chips after the Cavitak logo */
+.eyb-full{display:inline-flex;gap:6px;margin-left:10px}
+.eyb-full .bchip{font:600 10px var(--mono);letter-spacing:.1em;padding:3px 8px;border-radius:999px;background:var(--panel2);color:var(--mute)}
 /* Phones: one compact top bar; the tab bar already has Library, Dashboard and New case, so the list header does not repeat them */
 @media (max-width:640px){
   header.top{flex-wrap:nowrap;align-items:center;gap:8px}
@@ -614,7 +628,7 @@ body.viewer .dbanner,body.viewer #tabNew,body.viewer #newCase,body.viewer #expor
 }
 @media (max-width:899px){
   #libBtn,#dashBtn,#newCase{display:none!important}
-  #listHead{flex-wrap:nowrap;align-items:center}#listHead>.row{flex-wrap:nowrap}
+  .navpills:not(:has(button:not([hidden]):not([style*="none"]))){display:none}
 }
 .dial.ok .dtxt b{color:var(--ok)} .dial.warn .dtxt b{color:var(--warn)} .dial.bad .dtxt b{color:var(--bad)} .dial.neutral .dtxt b{color:var(--accent)}
 </style>
@@ -622,7 +636,7 @@ body.viewer .dbanner,body.viewer #tabNew,body.viewer #newCase,body.viewer #expor
 <body>
 <div class="wrap">
   <header class="top">
-    <div class="brandmark"><img class="appicon" src="icon-192.png?v=3" alt="" width="44" height="44"><div><div class="eyebrow"><img id="hdrLogo" alt="Cavitak" height="16" width="67"><span class="eyb-full"> · tvONE · BrightSign · Green Hippo</span></div><h1>Quote <span>Desk</span></h1></div></div>
+    <div class="brandmark"><img class="appicon" src="icon-192.png?v=3" alt="" width="44" height="44"><div><div class="eyebrow"><img id="hdrLogo" alt="Cavitak" height="16" width="67"><span class="eyb-full"><span class="bchip">tvONE</span><span class="bchip">BrightSign</span><span class="bchip">Green Hippo</span></span></div><h1>Quote <span>Desk</span></h1></div></div>
     <div class="row" id="who" hidden><button type="button" class="pill" id="whoPill" title="My details" aria-haspopup="dialog"></button><button class="btn ghost sm" id="signOut" aria-label="Sign out" title="Sign out">Sign out</button></div>
   </header>
 
@@ -657,7 +671,7 @@ body.viewer .dbanner,body.viewer #tabNew,body.viewer #newCase,body.viewer #expor
   <section id="vList" hidden>
     <div class="split" id="listSplit">
       <div class="list">
-        <div class="row between" id="listHead"><h2 id="listTitle">My cases</h2><div class="row"><button class="btn ghost sm" id="libBtn">Library</button><button class="btn ghost sm" id="dashBtn">Dashboard</button><button class="btn ghost sm" id="adminBtn" hidden>Admin</button><button class="btn ghost sm" id="exportBtn">Export</button><button class="btn sm" id="newCase">New case</button></div></div>
+        <div id="listHead"><div class="row between lh1"><h2 id="listTitle">My cases</h2><button class="btn sm" id="newCase">New case</button></div><nav class="navpills" aria-label="Sections"><button type="button" id="libBtn">Library</button><button type="button" id="dashBtn">Dashboard</button><button type="button" id="adminBtn" hidden>Admin</button><button type="button" id="exportBtn">Export</button></nav></div>
         <div class="notice" id="notice" hidden></div>
         <div class="card" id="inbox" hidden></div>
         <div class="k3" id="kpis" hidden></div>
@@ -938,7 +952,7 @@ body.viewer .dbanner,body.viewer #tabNew,body.viewer #newCase,body.viewer #expor
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v2.25.0';
+const APP_VERSION = 'v2.25.1';
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
 const ICONS = {
@@ -2024,7 +2038,7 @@ $('eSubmit').onclick = async () => {
 $('backFromEdit').onclick = guarded(loadCases);
 $('newCase').onclick = guarded(() => pickBrand());
 $('tabNew').onclick = guarded(() => pickBrand());
-$('tabCases').prepend(icon('folder')); $('tabLib').prepend(icon('book')); $('tabDash').prepend(icon('trend')); $('tabNew').prepend(icon('plus'));
+$('libBtn').prepend(icon('book')); $('dashBtn').prepend(icon('trend')); $('adminBtn').prepend(icon('cog')); $('tabCases').prepend(icon('folder')); $('tabLib').prepend(icon('book')); $('tabDash').prepend(icon('trend')); $('tabNew').prepend(icon('plus'));
 $('tabDash').onclick = guarded(() => openDash()); $('dashBtn').onclick = guarded(() => openDash());
 $('tabLib').onclick = guarded(() => openLib()); $('libBtn').onclick = guarded(() => openLib());
 $('tabCases').onclick = guarded(loadCases);
