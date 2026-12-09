@@ -952,7 +952,7 @@ body.viewer .dbanner,body.viewer #tabNew,body.viewer #newCase,body.viewer #expor
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v2.26.0';
+const APP_VERSION = 'v2.26.1';
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
 const ICONS = {
@@ -2608,7 +2608,7 @@ async function openReview(id) {
     const [dl, di] = field('Discount %', last ? last.discount_pct : 0, 0.5, 0, 100);
     const [cl, ci] = field('CF', last ? last.cf : (b.default_cf || 120), 1, 1);
     const vl = el('label', null, 'Valid till'), vi = el('input'); vi.type = 'date'; vi.disabled = !canQuote;
-    vi.value = last && last.valid_till && last.valid_till >= todayISO() ? last.valid_till : plusDaysISO(SET.valid_days || 30); vl.append(vi);
+    vi.value = plusDaysISO(SET.valid_days || 15);   // every new revision (new qty, model or price) is valid for the standard days again vl.append(vi);
     const r1 = el('div', 'row'); r1.append(ml, dl); const r2 = el('div', 'row'); r2.append(cl, vl); qp.append(r1, r2);
     const steps = el('div', 'sub'), line = k => { const d = el('div', 'kv'), v = el('span'); d.append(el('span', null, k), v); steps.append(d); return v; };
     const sx = line('Total USD (x)'), sl = line('Landing (x × CF)'), sm = line('With margin'), sd = line('Discount');
@@ -4038,7 +4038,7 @@ function reviewGh(r, pane, host) {
   const [dl, di] = field('Discount %', last ? last.discount_pct : 0, 0.5, 0, 100);
   const [cl, ci] = field('CF', last ? last.cf : (dflt.cf ?? 120), 1, 1);
   const vl = el('label', null, 'Valid till'), vi = el('input'); vi.type = 'date'; vi.disabled = !canQuote;
-  vi.value = last && last.valid_till && last.valid_till >= todayISO() ? last.valid_till : plusDaysISO(SET.valid_days || 30); vl.append(vi);
+  vi.value = plusDaysISO(SET.valid_days || 15);   // every new revision (new qty, model or price) is valid for the standard days again vl.append(vi);
   const r1 = el('div', 'row'); r1.append(ml, dl); const r2 = el('div', 'row'); r2.append(cl, vl); qp.append(r1, r2);
   const steps = el('div', 'sub'), line = k => { const d = el('div', 'kv'), v = el('span'); d.append(el('span', null, k), v); steps.append(d); return v; };
   const sx = line('Total USD (x)'), sl = line('Landing (x × CF' + (Number(b.list_inr) > 0 ? ' + INR lines)' : ')')), sm = line('With margin'), sd = line('Discount');
@@ -4152,7 +4152,7 @@ function reviewBs(r, pane, host) {
   const [dl, di] = field('Discount %', asks ? Number(c.disc_request_pct) : last ? last.discount_pct : 0, 0.5, 0, 100);
   const [cl, ci] = field('CF', last ? last.cf : (dflt.cf ?? 120), 1, 1);
   const vl = el('label', null, 'Valid till'), vi = el('input'); vi.type = 'date'; vi.disabled = !isEditable(c.status);
-  vi.value = last && last.valid_till && last.valid_till >= todayISO() ? last.valid_till : plusDaysISO(SET.valid_days || 30); vl.append(vi);
+  vi.value = plusDaysISO(SET.valid_days || 15);   // every new revision (new qty, model or price) is valid for the standard days again vl.append(vi);
   const r1 = el('div', 'row'); r1.append(ml, dl); const r2 = el('div', 'row'); r2.append(cl, vl); qp.append(r1, r2);
   const steps = el('div', 'sub'), line = k => { const d = el('div', 'kv'), v = el('span'); d.append(el('span', null, k), v); steps.append(d); return v; };
   const sx = line('Total USD (x)'), sl = line(Number(b.list_inr) > 0 ? 'Landing (x × CF + INR CMS)' : 'Landing (x × CF)'), sm = line('With margin'), sd = line('Discount');
