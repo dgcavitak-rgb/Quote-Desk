@@ -952,7 +952,7 @@ body.viewer .dbanner,body.viewer #tabNew,body.viewer #newCase,body.viewer #expor
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v2.25.1';
+const APP_VERSION = 'v2.25.2';
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
 const ICONS = {
@@ -2147,7 +2147,7 @@ function wireQuote(o) {
   const { c, last, mi, di, ci, vi, go, hint, preview, label } = o;
   vi.min = todayISO();
   const dial = el('div', 'dial neutral'); dial.hidden = true; hint.before(dial);
-  const sameTerms = () => last && ['quoted', 'revised'].includes(c.status) && +mi.value === +last.margin_pct && +(di.value || 0) === +last.discount_pct && +ci.value === +last.cf && (vi.value || null) === (last.valid_till || null);
+  const sameTerms = () => last && ['quoted', 'revised'].includes(c.status) && +mi.value === Math.round(last.margin_pct * 100) / 100 && +(di.value || 0) === +last.discount_pct && +ci.value === +last.cf && (vi.value || null) === (last.valid_till || null);
   const refresh = () => {
     const err = quoteFieldsCheck(mi, di, ci, vi);
     preview(!err);
@@ -2589,7 +2589,7 @@ async function openReview(id) {
     const canQuote = ['submitted', 'quoted', 'revised'].includes(c.status);
     const qp = el('div', 'card'); qp.append(el('h3', null, last ? `Re-quote (current R${last.revision})` : 'Quote'));
     const field = (label, val, step, min, max) => { const l = el('label', null, label), i = el('input'); i.type = 'number'; i.step = step; i.min = min; if (max != null) i.max = max; i.value = val; i.disabled = !canQuote; l.append(i); return [l, i]; };
-    const [ml, mi] = field('Margin %', last && last.margin_pct != null ? last.margin_pct : ((r.defaults && Number(r.defaults.margin_pct)) || ''), 0.5, 0, 99); if (!mi.value) mi.placeholder = 'Enter margin';
+    const [ml, mi] = field('Margin %', last && last.margin_pct != null ? Math.round(last.margin_pct * 100) / 100 : ((r.defaults && Number(r.defaults.margin_pct)) || ''), 0.5, 0, 99); if (!mi.value) mi.placeholder = 'Enter margin';
     const [dl, di] = field('Discount %', last ? last.discount_pct : 0, 0.5, 0, 100);
     const [cl, ci] = field('CF', last ? last.cf : (b.default_cf || 120), 1, 1);
     const vl = el('label', null, 'Valid till'), vi = el('input'); vi.type = 'date'; vi.disabled = !canQuote;
@@ -4017,7 +4017,7 @@ function reviewGh(r, pane, host) {
   /* quote panel */
   const qp = el('div', 'card'); qp.append(el('h3', null, last ? `Re-quote (current R${last.revision})` : 'Quote'), el('div', 'note', b.label ? 'Pricing ' + b.label : ''));
   const field = (label, val, step, min, max) => { const l = el('label', null, label), i = el('input'); i.type = 'number'; i.step = step; i.min = min; if (max != null) i.max = max; i.value = val; i.disabled = !canQuote; l.append(i); return [l, i]; };
-  const [ml, mi] = field('Margin %', last ? last.margin_pct : (dflt.margin_pct || GH_MARGIN), 0.5, 0, 99);
+  const [ml, mi] = field('Margin %', last ? Math.round(last.margin_pct * 100) / 100 : (dflt.margin_pct || GH_MARGIN), 0.5, 0, 99);
   const [dl, di] = field('Discount %', last ? last.discount_pct : 0, 0.5, 0, 100);
   const [cl, ci] = field('CF', last ? last.cf : (dflt.cf ?? 120), 1, 1);
   const vl = el('label', null, 'Valid till'), vi = el('input'); vi.type = 'date'; vi.disabled = !canQuote;
@@ -4130,7 +4130,7 @@ function reviewBs(r, pane, host) {
   const canQuote = isEditable(c.status) && b.ok;
   const qp = el('div', 'card'); qp.append(el('h3', null, asks ? 'Approve discount' : last ? `Re-quote (current R${last.revision})` : 'Quote'));
   const field = (label, val, step, min, max) => { const l = el('label', null, label), i = el('input'); i.type = 'number'; i.step = step; i.min = min; if (max != null) i.max = max; i.value = val; i.disabled = !isEditable(c.status); l.append(i); return [l, i]; };
-  const [ml, mi] = field('Margin %', last ? last.margin_pct : (dflt.margin_pct ?? 35), 0.5, 0, 99);
+  const [ml, mi] = field('Margin %', last ? Math.round(last.margin_pct * 100) / 100 : (dflt.margin_pct ?? 35), 0.5, 0, 99);
   const [dl, di] = field('Discount %', asks ? Number(c.disc_request_pct) : last ? last.discount_pct : 0, 0.5, 0, 100);
   const [cl, ci] = field('CF', last ? last.cf : (dflt.cf ?? 120), 1, 1);
   const vl = el('label', null, 'Valid till'), vi = el('input'); vi.type = 'date'; vi.disabled = !isEditable(c.status);
