@@ -952,7 +952,7 @@ body.viewer .dbanner,body.viewer #tabNew,body.viewer #newCase,body.viewer #expor
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v2.25.2';
+const APP_VERSION = 'v2.26.0';
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
 const ICONS = {
@@ -1222,7 +1222,7 @@ function toast(msg) { document.querySelectorAll('.toast').forEach(x => x.remove(
   { const tops = [...document.querySelectorAll('nav.tabs, .sticky')].filter(x => !x.closest('[hidden]') && x.getBoundingClientRect().height > 0 && getComputedStyle(x).position === 'fixed').map(x => x.getBoundingClientRect().top); if (tops.length) t.style.bottom = (innerHeight - Math.min(...tops) + 12) + 'px'; } setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 200); }, 3200); }
 const isStale = e => /^STALE:/.test(e.message || '');
 const staleMsg = e => (e.message || '').replace(/^STALE:\s*/, '');
-let SET = {};
+let SET = {}, SIG = null;   // SIG: the product lead's signature image, printed on quotes he downloads
 /* ---------- Partner picker: Cavitak One's partner list ----------
    Typing searches the list; picking sets the case's partner. A partner not in the list is added with one tap. */
 // A partner can buy from several states (e.g. Actis: Bangalore, Mumbai, Chennai), so the state stays a per-case choice; we only pre-fill the last one used.
@@ -1292,12 +1292,25 @@ function gstRows(amt, rate, st, bill) {
   const t = Math.round(amt * g / 100);
   return [['Subtotal (INR)', amt, 'sub'], [k === 'inter' ? `IGST @ ${g}%` : `GST @ ${g}%`, t, g / 100], ['Grand total (INR)', amt + t, 'grand']];
 }
+// Lead only: payment and delivery wording for one case, printed on its quotes in place of the standard terms from Admin
+function termsCard(c) {
+  if (!ME || ME.role !== 'lead' || ['won', 'lost'].includes(c.status)) return null;
+  const d = el('details', 'tdet'), title = x => 'Payment and delivery for this quote' + (x.payment_terms || x.delivery_terms ? ' · custom' : '');
+  d.append(el('summary', null, title(c)));
+  const box = el('div', 'adm'), mk = (lab, v, ph) => { const l = el('label', null, lab), i = el('input'); i.maxLength = 200; i.value = v || ''; i.placeholder = ph || ''; l.append(i); box.append(l); return i; };
+  const pay = mk('Payment', c.payment_terms, SET.payment_terms), del = mk('Delivery', c.delivery_terms, SET.delivery_terms);
+  box.append(el('p', 'note', 'Leave blank to use the standard terms from Admin.'));
+  const b = el('button', 'btn sm', 'Save terms'); box.append(b); d.append(box);
+  b.onclick = async () => { b.disabled = true; try { const r = await rpc('qd_case_terms', { p_case: c.id, p_payment: pay.value.trim(), p_delivery: del.value.trim() }); c.payment_terms = r.payment_terms; c.delivery_terms = r.delivery_terms; d.querySelector('summary').textContent = title(r); toast('Terms saved for this case'); } catch (e) { alert(e.message); } b.disabled = false; };
+  return d;
+}
 function gstTerms(c, rate) {
   const g = Number(rate ?? SET.gst_rate ?? 18), k = gstKind(c && c.partner_state, c && billOf(c)), br = branchOf(c && billOf(c));
   const t = [k === 'intra' ? `GST: CGST ${g / 2}% + SGST ${g / 2}%, supply within ${c.partner_state}.` : k === 'inter' ? `GST: IGST ${g}%, supply from ${br.state} to ${c.partner_state}.` : `GST @ ${g}% on all items, shown above.`,
     `Billed by ${COMPANY().name}, ${br.label}, GSTIN ${br.gstin}.`].concat(c && warrantyLine(c.brand) ? ['Warranty: ' + warrantyLine(c.brand)] : []);
-  if (SET.payment_terms) t.push('Payment: ' + SET.payment_terms);
-  if (SET.delivery_terms) t.push('Delivery: ' + SET.delivery_terms);
+  const pay = (c && c.payment_terms) || SET.payment_terms, del = (c && c.delivery_terms) || SET.delivery_terms;
+  if (pay) t.push('Payment: ' + pay);
+  if (del) t.push('Delivery: ' + del);
   return t;
 }
 // On screen: subtotal and GST lines small, the grand total large.
@@ -1463,6 +1476,7 @@ async function boot() {
   pushSync();
   $('adminBtn').hidden = ME.role !== 'lead';
   try { SET = await rpc('qd_settings'); } catch (e) { SET = { gst_rate: 18, billing_state: 'Gujarat', states: [] }; }
+  SIG = null; if (ME.role === 'lead') rpc('qd_signature').then(x => { SIG = x || null; }).catch(() => {});
   ['eState', 'bState', 'gState', 'sState'].forEach(id => { const sel = $(id); if (sel.options.length > 1) return; (SET.states || []).forEach(st => { const o = el('option', null, st); o.value = st; sel.append(o); }); });
   document.querySelector('.wrap').classList.toggle('wide', LEADISH());
   const h = location.hash;
@@ -1988,7 +2002,7 @@ function payload() {
     corio: PROC === 'corio' ? { model: 'C3-503', slots: CSEL.slots, https: !!CSEL.https } : null };
 }
 function namesOk() {
-  const p = $('eProject').value.trim(), q = !!ED.partner_id;
+  const p = $('eProject').value.trim(), q = !!ED.partner_id || (ME.role === 'lead' && !$('ePartner').value.trim());
   $('eProject').classList.toggle('miss', !p); $('ePartner').classList.toggle('miss', !q);
   if (!p || !q) { setPane('details'); errBox('eErr', new Error(!p ? 'Enter the project name.' : 'Pick the partner from the list, or add it as a new partner.')); $(!p ? 'eProject' : 'ePartner').focus(); return false; }
   return true;
@@ -2491,7 +2505,7 @@ async function openView(id) {
   const host = $('cases'), c = r.case, cq = r.customer_quote, root = el('div', 'list');
   const back = el('button', 'btn ghost sm', 'Back to cases'); back.style.alignSelf = 'flex-start'; back.onclick = guarded(loadCases);
   const head = el('div', 'card'), t = el('div', 'row between'), h = el('h2'); h.append(brandChip(c.brand), document.createTextNode(' ' + c.project_name));
-  t.append(h, chip(c.status)); head.append(t, el('div', 'note', `${c.partner_name}${c.partner_state ? ' (' + c.partner_state + ')' : ''} · ${c.case_no} · ${r.presales_name || ''}`));
+  t.append(h, chip(c.status)); head.append(t, el('div', 'note', `${c.partner_name || 'Direct (no partner)'}${c.partner_state ? ' (' + c.partner_state + ')' : ''} · ${c.case_no} · ${r.presales_name || ''}`));
   if (c.end_customer) head.append(el('div', 'note', 'End customer: ' + c.end_customer));
   if (c.tender_no || c.gem) head.append(artRow('tender', [el('b', null, c.gem ? 'GeM bid' : 'Tender'), [c.tender_no, c.bid_due ? 'due ' + fdate(c.bid_due) : null].filter(Boolean).join(' · ') || null], 'sm'));
   if (c.follow_up && ['quoted', 'revised'].includes(c.status)) head.append(el('div', 'note', 'Next follow-up: ' + fdate(c.follow_up)));
@@ -2533,7 +2547,7 @@ async function openReview(id) {
   const head = el('div', 'card'), t = el('div', 'row between');
   { const tt = el('div', 'row'); tt.style.gap = '8px'; tt.append(brandChip(c.brand), el('h2', null, c.project_name)); t.append(tt, chip(c.status)); }
   const wait = c.status === 'submitted' && c.submitted_at ? ` · waiting ${ageDays(c.submitted_at)}d` : '';
-  head.append(t, el('div', 'note', `${c.partner_name}${c.partner_state ? ' (' + c.partner_state + ')' : ''} · ${c.case_no} · ${r.presales_name || ''} · ${c.territory}${wait}`));
+  head.append(t, el('div', 'note', `${c.partner_name || 'Direct (no partner)'}${c.partner_state ? ' (' + c.partner_state + ')' : ''} · ${c.case_no} · ${r.presales_name || ''} · ${c.territory}${wait}`));
   { const pn = pcNote(r.price_changes); if (pn) head.append(pn); }
   if (c.end_customer || c.consultant) head.append(el('div', 'note', [c.end_customer ? 'End customer: ' + c.end_customer : '', c.consultant ? 'Consultant: ' + c.consultant : ''].filter(Boolean).join(' · ')));
   if (c.tender_no || c.bid_due || c.gem) head.append(artRow('tender', [el('b', null, c.gem ? 'GeM bid' : 'Tender'), [c.tender_no, c.bid_due ? 'due ' + fdate(c.bid_due) : '', c.emd_inr ? 'EMD INR ' + inr(c.emd_inr) : '', c.maf_needed ? 'MAF needed' : ''].filter(Boolean).join(' · ') || null], 'sm'));
@@ -2545,6 +2559,7 @@ async function openReview(id) {
     if (sh.length) head.append(el('div', 'chip bad', 'Configuration short: ' + sh.join('; ') + '.')); }
   if (c.return_note) head.append(el('div', 'banner', 'Returned: ' + c.return_note));
   if (isEditable(c.status)) { const eb = el('button', 'btn ghost sm', 'Edit case'); eb.onclick = guarded(() => openEditor(c.id)); const rr = el('div', 'row'); rr.append(eb); head.append(rr); }
+  { const tc = termsCard(c); if (tc) head.append(tc); }
   H.append(head);
 
   /* configuration */
@@ -2822,7 +2837,7 @@ function pdfTable(d, y, cols, rows, opt = {}) {
 function quoteData(ctx) {
   const c = ctx.c, cfg = ctx.cfg, q = ctx.cq, amt = Math.round(Number(q.quote_inr));
   return { no: `${c.case_no}-R${q.revision}`, amt, desc: shortDesc(cfg), code: cfg.product_code,
-    meta: [['Quote no', `${c.case_no}-R${q.revision}`], ['Date', today()], ['Project', c.project_name], ['Valid till', q.valid_till ? fdate(q.valid_till) : 'On request'], ['Partner', c.partner_name], ['Prepared by', (ctx.presales || '-') + (ctx.phone ? ' · ' + ctx.phone : '')], ['End customer', c.end_customer || '-'], ['Place of supply', c.partner_state || '-'], ['Billed from', branchOf(billOf(c)).label], ['Cavitak GSTIN', branchOf(billOf(c)).gstin]],
+    meta: [['Quote no', `${c.case_no}-R${q.revision}`], ['Date', q.created_at ? fdate(q.created_at) : today()], ['Project', c.project_name], ['Valid till', q.valid_till ? fdate(q.valid_till) : 'On request'], ['Partner', c.partner_name], ['Prepared by', (ctx.presales || '-') + (ctx.phone ? ' · ' + ctx.phone : '')], ['End customer', c.end_customer || '-'], ['Place of supply', c.partner_state || '-'], ['Billed from', branchOf(billOf(c)).label], ['Cavitak GSTIN', branchOf(billOf(c)).gstin]],
     terms: ['Prices are in Indian Rupees for the configuration described, quoted as a single line item.'].concat(gstTerms(c, q.gst_rate), q.valid_till ? ['This quote is valid until the date shown above.'] : []) };
 }
 async function quotePdf(ctx) {
@@ -2883,6 +2898,7 @@ function pdfSign(d, y, newPage) {
   if (y + 36 > PG.h - 24) { d.addPage(); y = newPage() + 4; }
   const x = PG.w - PG.m, w = 70; y += 12;
   d.setFont('helvetica', 'bold'); d.setFontSize(9); d.setTextColor(...PG.ink); d.text('For ' + COMPANY().name, x, y, { align: 'right' });
+  if (SIG) { try { const h = 14, iw = h * 538 / 208; d.addImage(SIG, 'PNG', x - iw - 4, y + 3, iw, h); } catch (e) { /* print unsigned */ } }
   d.setDrawColor(...PG.line); d.setLineWidth(0.3); d.line(x - w, y + 18, x, y + 18);
   d.setFont('helvetica', 'normal'); d.setFontSize(8.5); d.setTextColor(...PG.mute); d.text('Authorised Signatory', x, y + 23, { align: 'right' });
   return y + 26;
@@ -3234,7 +3250,7 @@ function drawBsQuoteBody() {
   }
 }
 function bsNamesOk() {
-  const p = $('bProject').value.trim(), q = !!BS.partner_id;
+  const p = $('bProject').value.trim(), q = !!BS.partner_id || (ME.role === 'lead' && !$('bPartner').value.trim());
   $('bProject').classList.toggle('miss', !p); $('bPartner').classList.toggle('miss', !q);
   if (!p || !q) { setBPane('details'); errBox('bErr', new Error(!p ? 'Enter the project name.' : 'Pick the partner from the list, or add it as a new partner.')); $(!p ? 'bProject' : 'bPartner').focus(); return false; }
   return true;
@@ -3963,8 +3979,8 @@ function drawGhState() {
 async function saveGh() {
   $('gErr').hidden = true;
   const proj = $('gProject').value.trim(), part = $('gPartner').value.trim();
-  $('gProject').classList.toggle('miss', !proj); $('gPartner').classList.toggle('miss', !part);
-  if (!proj || !part) { $('gErr').hidden = false; $('gErr').textContent = 'Enter the project name and pick the partner.'; return false; }
+  $('gProject').classList.toggle('miss', !proj); $('gPartner').classList.toggle('miss', !part && ME.role !== 'lead');
+  if (!proj || (!part && ME.role !== 'lead')) { $('gErr').hidden = false; $('gErr').textContent = 'Enter the project name and pick the partner.'; return false; }
   if (!quoteDropOk(GH, part, $('gState').value, $('gEnd').value.trim())) return false;
   const btn = $('gSave'); btn.disabled = true; btn.textContent = 'Saving…';
   try {
@@ -3997,7 +4013,7 @@ function reviewGh(r, pane, host) {
   const head = el('div', 'card'), t = el('div', 'row between');
   { const tt = el('div', 'row'); tt.style.gap = '8px'; tt.append(brandChip(c.brand), el('h2', null, c.project_name)); t.append(tt, chip(c.status)); }
   const wait = c.status === 'submitted' && c.submitted_at ? ` · waiting ${ageDays(c.submitted_at)}d` : '';
-  head.append(t, el('div', 'note', `${c.partner_name}${c.partner_state ? ' (' + c.partner_state + ')' : ''} · ${c.case_no} · ${r.presales_name || ''} · ${c.territory}${wait}`));
+  head.append(t, el('div', 'note', `${c.partner_name || 'Direct (no partner)'}${c.partner_state ? ' (' + c.partner_state + ')' : ''} · ${c.case_no} · ${r.presales_name || ''} · ${c.territory}${wait}`));
   { const pn = pcNote(r.price_changes); if (pn) head.append(pn); }
   if (c.end_customer || c.consultant) head.append(el('div', 'note', [c.end_customer ? 'End customer: ' + c.end_customer : '', c.consultant ? 'Consultant: ' + c.consultant : ''].filter(Boolean).join(' · ')));
   if (c.tender_no || c.bid_due || c.gem) head.append(artRow('tender', [el('b', null, c.gem ? 'GeM bid' : 'Tender'), [c.tender_no, c.bid_due ? 'due ' + fdate(c.bid_due) : '', c.emd_inr ? 'EMD INR ' + inr(c.emd_inr) : '', c.maf_needed ? 'MAF needed' : ''].filter(Boolean).join(' · ') || null], 'sm'));
@@ -4007,6 +4023,7 @@ function reviewGh(r, pane, host) {
     q.backup ? 'Backup server' : '', q.capture ? q.capture + ' capture card(s)' : ''].filter(Boolean).join(' · ');
   head.append(el('div', 'note', reqTxt));
   if (c.return_note && c.status === 'returned') head.append(el('div', 'banner', 'Returned: ' + c.return_note));
+  { const tc = termsCard(c); if (tc) head.append(tc); }
   H.append(head);
   const canQuote = ['submitted', 'quoted', 'revised'].includes(c.status);
   const oc = el('div', 'card'); oc.append(el('h3', null, 'Server options'));
@@ -4103,7 +4120,7 @@ function reviewBs(r, pane, host) {
   const head = el('div', 'card'), t = el('div', 'row between'), asks = c.status === 'submitted' && c.disc_request_pct != null;
   const sc = chip(c.status); if (asks) sc.textContent = 'Discount requested';
   const tt = el('div', 'row'); tt.style.gap = '8px'; tt.append(brandChip('brightsign'), el('h2', null, c.project_name)); t.append(tt, sc);
-  head.append(t, el('div', 'note', `${c.partner_name}${c.partner_state ? ' (' + c.partner_state + ')' : ''} · ${c.case_no} · ${r.presales_name || ''} · ${c.territory}`));
+  head.append(t, el('div', 'note', `${c.partner_name || 'Direct (no partner)'}${c.partner_state ? ' (' + c.partner_state + ')' : ''} · ${c.case_no} · ${r.presales_name || ''} · ${c.territory}`));
   { const pn = pcNote(r.price_changes); if (pn) head.append(pn); }
   if (c.end_customer || c.consultant) head.append(el('div', 'note', [c.end_customer ? 'End customer: ' + c.end_customer : '', c.consultant ? 'Consultant: ' + c.consultant : ''].filter(Boolean).join(' · ')));
   if (c.tender_no || c.bid_due || c.gem) head.append(artRow('tender', [el('b', null, c.gem ? 'GeM bid' : 'Tender'), [c.tender_no, c.bid_due ? 'due ' + fdate(c.bid_due) : '', c.emd_inr ? 'EMD INR ' + inr(c.emd_inr) : '', c.maf_needed ? 'MAF needed' : ''].filter(Boolean).join(' · ') || null], 'sm'));
@@ -4114,6 +4131,7 @@ function reviewBs(r, pane, host) {
   if (asks) { const bn = el('div', 'banner artrow'); { const im = document.createElement('img'); im.src = ART.discount; im.alt = ''; im.width = 56; im.height = 56; bn.append(im); } bn.append(el('b', null, `Presales asks for ${Number(c.disc_request_pct)}% discount`), document.createTextNode((c.disc_request_note ? ' · ' + c.disc_request_note : '') + ` · ${ageDays(c.disc_requested_at)}d ago`)); head.append(bn); }
   if (c.return_note && !asks) head.append(el('div', 'note', 'Last decline note: ' + c.return_note));
   if (isEditable(c.status)) { const eb = el('button', 'btn ghost sm', 'Edit products'); eb.onclick = guarded(() => openBsEditor(c.id, 'products')); const rr = el('div', 'row'); rr.append(eb); head.append(rr); }
+  { const tc = termsCard(c); if (tc) head.append(tc); }
   H.append(head);
 
   /* build-up (internal, buy price) */
@@ -4190,7 +4208,7 @@ function bsQuoteData(ctx) {
   const c = ctx.c, q = ctx.cq, lines = (q.lines || []).map(l => ({ ...l, hsn: hsnFor(l, c.brand), sell_each: Math.round(Number(l.sell_each)), sell: Math.round(Number(l.sell)) }));
   const cloud = lines.some(l => l.group === 'CMS' || l.group === 'CLOUD');
   return { no: `${c.case_no}-R${q.revision}`, lines, total: lines.reduce((s, l) => s + l.sell, 0),
-    meta: [['Quote no', `${c.case_no}-R${q.revision}`], ['Date', today()], ['Project', c.project_name], ['Valid till', q.valid_till ? fdate(q.valid_till) : 'On request'], ['Partner', c.partner_name], ['Prepared by', (ctx.presales || '-') + (ctx.phone ? ' · ' + ctx.phone : '')], ['End customer', c.end_customer || '-'], ['Place of supply', c.partner_state || '-'], ['Billed from', branchOf(billOf(c)).label], ['Cavitak GSTIN', branchOf(billOf(c)).gstin]],
+    meta: [['Quote no', `${c.case_no}-R${q.revision}`], ['Date', q.created_at ? fdate(q.created_at) : today()], ['Project', c.project_name], ['Valid till', q.valid_till ? fdate(q.valid_till) : 'On request'], ['Partner', c.partner_name], ['Prepared by', (ctx.presales || '-') + (ctx.phone ? ' · ' + ctx.phone : '')], ['End customer', c.end_customer || '-'], ['Place of supply', c.partner_state || '-'], ['Billed from', branchOf(billOf(c)).label], ['Cavitak GSTIN', branchOf(billOf(c)).gstin]],
     terms: ['Prices are in Indian Rupees for the items and quantities listed.'].concat(gstTerms(c, q.gst_rate), cloud ? ['CMS licences are per player for the tenure shown.'] : [], q.valid_till ? ['This quote is valid until the date shown above.'] : []) };
 }
 async function bsQuotePdf(ctx) {
