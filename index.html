@@ -952,7 +952,7 @@ body.viewer .dbanner,body.viewer #tabNew,body.viewer #newCase,body.viewer #expor
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v2.26.2';
+const APP_VERSION = 'v2.27.0';
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
 const ICONS = {
@@ -4133,6 +4133,12 @@ function reviewBs(r, pane, host) {
   if (c.return_note && !asks) head.append(el('div', 'note', 'Last decline note: ' + c.return_note));
   if (isEditable(c.status)) { const eb = el('button', 'btn ghost sm', 'Edit products'); eb.onclick = guarded(() => openBsEditor(c.id, 'products')); const rr = el('div', 'row'); rr.append(eb); head.append(rr); }
   { const tc = termsCard(c); if (tc) head.append(tc); }
+  if (c.brand === 'brightsign' && !['won', 'lost'].includes(c.status)) {
+    const bl = el('label', 'chk'), bx = el('input'); bx.type = 'checkbox'; bx.checked = !!c.bs_bundle;
+    bl.append(bx, document.createTextNode(' Quote each player with its storage as one line'));
+    bx.onchange = async () => { bx.disabled = true; try { const r2 = await rpc('qd_case_bundle', { p_case: c.id, p_on: bx.checked }); c.bs_bundle = r2.bs_bundle; toast(c.bs_bundle ? 'Players and storage print as one line' : 'Players and storage print as separate lines'); } catch (e) { alert(e.message); bx.checked = !!c.bs_bundle; } bx.disabled = false; };
+    head.append(bl);
+  }
   H.append(head);
 
   /* build-up (internal, buy price) */
@@ -4205,8 +4211,20 @@ function reviewBs(r, pane, host) {
 }
 
 /* ---------- BrightSign quote files: one line per product ---------- */
+// When the case asks for it, print each player and the storage built into it as one line (one price per finished player)
+function bundleLines(c, lines) {
+  let out = lines.map(l => ({ ...l }));
+  if (!c || !c.bs_bundle) return out;
+  (((c.bs_req || {}).builds) || []).filter(b => b.storage && !b.no_storage).forEach(b => {
+    const pl = out.find(l => l.price_id === b.player && !l._b), st = out.find(l => l.price_id === b.storage && !l._b && l !== pl);
+    if (!pl || !st || Number(pl.qty) !== Number(st.qty)) return;   // only when every one of those players has its storage
+    Object.assign(pl, { desc: (pl.desc || '') + '\nSupplied with ' + (st.desc || st.sku) + (st.desc ? ' (' + st.sku + ')' : '') + ' fitted.', sell_each: Number(pl.sell_each) + Number(st.sell_each), sell: Number(pl.sell) + Number(st.sell), _b: true });
+    out = out.filter(l => l !== st);
+  });
+  return out;
+}
 function bsQuoteData(ctx) {
-  const c = ctx.c, q = ctx.cq, lines = (q.lines || []).map(l => ({ ...l, hsn: hsnFor(l, c.brand), sell_each: Math.round(Number(l.sell_each)), sell: Math.round(Number(l.sell)) }));
+  const c = ctx.c, q = ctx.cq, lines = bundleLines(c, q.lines || []).map(l => ({ ...l, hsn: hsnFor(l, c.brand), sell_each: Math.round(Number(l.sell_each)), sell: Math.round(Number(l.sell)) }));
   const cloud = lines.some(l => l.group === 'CMS' || l.group === 'CLOUD');
   return { no: `${c.case_no}-R${q.revision}`, lines, total: lines.reduce((s, l) => s + l.sell, 0),
     meta: [['Quote no', `${c.case_no}-R${q.revision}`], ['Date', q.created_at ? fdate(q.created_at) : today()], ['Project', c.project_name], ['Valid till', q.valid_till ? fdate(q.valid_till) : 'On request'], ['Partner', c.partner_name], ['Prepared by', (ctx.presales || '-') + (ctx.phone ? ' · ' + ctx.phone : '')], ['End customer', c.end_customer || '-'], ['Place of supply', c.partner_state || '-'], ['Billed from', branchOf(billOf(c)).label], ['Cavitak GSTIN', branchOf(billOf(c)).gstin]],
