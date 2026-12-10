@@ -238,6 +238,8 @@ nav.tabs button[aria-pressed="true"]{color:var(--accent);background:color-mix(in
 @media (max-width:640px){.ppl{grid-template-columns:minmax(0,1fr)}.ppl .acts{justify-content:flex-start}}
 .toast{position:fixed;left:50%;bottom:88px;transform:translateX(-50%);max-width:min(92vw,520px);background:var(--fg);color:var(--panel);padding:11px 18px;border-radius:14px;font:500 13px var(--body);z-index:30;box-shadow:0 8px 24px rgba(0,0,0,.18)}
 .qhint{font-size:12px;color:var(--mute)} .qhint.bad{color:var(--bad)}
+.qitems{display:grid;gap:6px;margin:10px 0}.qitems .trow{align-items:flex-end}.qitems .trow .btn{flex:0 0 auto}
+.qline{font-size:13px;align-items:center}.qline>span:first-child{min-width:0;overflow-wrap:anywhere}.qlr{display:flex;align-items:center;gap:8px;flex:0 0 auto}.qlr b{font-family:var(--mono);font-weight:600;white-space:nowrap}.qlr b.fx{color:var(--accent)}.qlr input{width:100px;min-height:32px;padding:4px 8px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 body.modal-open{overflow:hidden}
 .guide{display:flex;flex-direction:column;gap:14px}.gbody{display:flex;flex-direction:column;gap:8px;min-height:250px}.gbody h2{margin:4px 0 0}.gbody p{margin:0;line-height:1.55}
@@ -952,7 +954,7 @@ body.viewer .dbanner,body.viewer #tabNew,body.viewer #newCase,body.viewer #expor
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v2.27.0';
+const APP_VERSION = 'v2.28.0';
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
 const ICONS = {
@@ -2162,15 +2164,84 @@ function wireQuote(o) {
   const { c, last, mi, di, ci, vi, go, hint, preview, label } = o;
   vi.min = todayISO();
   const dial = el('div', 'dial neutral'); dial.hidden = true; hint.before(dial);
-  const sameTerms = () => last && ['quoted', 'revised'].includes(c.status) && +mi.value === Math.round(last.margin_pct * 100) / 100 && +(di.value || 0) === +last.discount_pct && +ci.value === +last.cf && (vi.value || null) === (last.valid_till || null);
+  [mi, di].forEach(i => { i.step = 'any'; });
+  /* price per item, live; optional target and (BrightSign, Green Hippo) fixed unit prices */
+  const FX = {}, keyOfLine = l => l.price_id || l.sku;
+  let tin = null, rows = [];
+  if (o.items) {
+    // fixed prices carried over from the last revision, so a re-quote starts where it left off
+    if (last && Array.isArray(last.build) && o.fixable) {
+      const lb = last.build.filter(l => l.fixed), its = o.items(+ci.value || 0);
+      its.forEach(it => { const hit = it.parts.map(pt => lb.find(l => keyOfLine(l) === pt.key)); if (hit.length && hit.every(Boolean)) FX[it.id] = hit.reduce((t, l) => t + Number(l.sell_each), 0); });
+    }
+    const box = el('div', 'qitems'), its0 = o.items(+ci.value || 0), single = its0.length === 1;
+    const tl = el('label', null, single && its0[0].qty > 1 ? 'Target price ₹ per unit' : 'Target price ₹ (before GST)');
+    tin = el('input'); tin.type = 'number'; tin.min = 1; tin.step = 1; tin.placeholder = 'Optional'; tin.disabled = !o.ok;
+    const tb = el('button', 'btn ghost sm', 'Set discount'); tb.type = 'button'; tb.disabled = !o.ok;
+    const tr = el('div', 'row trow'); tl.append(tin); tr.append(tl, tb); box.append(tr);
+    const tnote = el('div', 'qhint'); tnote.hidden = true; box.append(tnote);
+    its0.forEach(it => {
+      const r = el('div', 'kv qline'), nm = el('span', null, `${it.qty} × ${it.name}`), right = el('span', 'qlr'), each = el('b');
+      right.append(each);
+      let fin = null;
+      if (o.fixable) { fin = el('input'); fin.type = 'number'; fin.min = 1; fin.step = 1; fin.placeholder = 'Fixed ₹'; fin.title = 'Type a unit price to fix this line. Margin and discount then do not apply to it.'; fin.disabled = !o.ok; if (FX[it.id]) fin.value = FX[it.id];
+        fin.addEventListener('input', () => { const v = Math.round(+fin.value); if (fin.value !== '' && v > 0) FX[it.id] = v; else delete FX[it.id]; o.touched = true; refresh(); }); right.append(fin); }
+      r.append(nm, right); box.append(r); rows.push({ id: it.id, each, fin });
+    });
+    hint.before(box);
+    // total for a margin and discount, with fixed lines kept at their price
+    const totalAt = (m, d) => o.items(+ci.value || 0).reduce((t, it) => t + it.qty * (FX[it.id] != null ? FX[it.id] : it.parts.reduce((u, pt) => u + Math.round(pt.cost / (1 - m / 100) * (1 - d / 100)), 0)), 0);
+    tb.onclick = () => {
+      const its = o.items(+ci.value || 0), want = Math.round(+tin.value) * (single && its[0].qty > 1 ? its[0].qty : 1);
+      tnote.hidden = false; tnote.className = 'qhint';
+      if (!(want > 0)) { tnote.textContent = 'Type the price you want first.'; return; }
+      const m0 = +mi.value || 0, at0 = totalAt(m0, 0);
+      const solve = (lo, hi, f, rising) => { for (let k = 0; k < 80; k++) { const mid = (lo + hi) / 2, v = f(mid); if ((v > want) === rising) hi = mid; else lo = mid; } return [lo, hi]; };
+      const pick = (lo, hi, f) => { for (const dp of [2, 3, 4, 6]) for (const x of [hi, lo]) { const t = +x.toFixed(dp); if (f(t) === want) return t; } return null; };
+      let got;
+      if (want <= at0) {   // reach the price with a discount on the current margin
+        const f = d => totalAt(m0, d), [lo, hi] = solve(0, 90, f, false), d = pick(lo, hi, f) ?? +hi.toFixed(4);
+        di.value = d; got = f(d);
+      } else {             // the price is above the current margin: raise the margin, no discount
+        const f = m => totalAt(m, 0), [lo, hi] = solve(m0, 99, f, true), m = pick(lo, hi, f) ?? +lo.toFixed(4);
+        mi.value = m; di.value = 0; got = f(m);
+      }
+      const per = single && its[0].qty > 1 ? its[0].qty : 1, say = v => per > 1 ? `₹${inr(v / per)} each (₹${inr(v)} total)` : `₹${inr(v)}`;
+      tnote.textContent = got === want ? `Margin ${mi.value}% · discount ${di.value}% gives exactly ${say(want)}.` : `Closest possible is ${say(got)}, because each unit price rounds to the rupee.`;
+      o.touched = true; refresh();
+    };
+    tin.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); tb.click(); } });
+    o.calc = () => {
+      const m = +mi.value || 0, d = +di.value || 0, y = +ci.value || 0, its = o.items(y); let tot = 0, cost = 0;
+      its.forEach((it, i) => { const each = FX[it.id] != null ? FX[it.id] : it.parts.reduce((u, pt) => u + Math.round(pt.cost / (1 - m / 100) * (1 - d / 100)), 0);
+        if (rows[i]) { rows[i].each.textContent = '₹' + inr(each) + ' each'; rows[i].each.classList.toggle('fx', FX[it.id] != null); }
+        tot += each * it.qty; cost += it.parts.reduce((u, pt) => u + pt.cost, 0) * it.qty; });
+      return { tot, eff: tot > 0 ? (1 - cost / tot) * 100 : 0 };
+    };
+  }
+  const fixedPayload = () => {
+    if (!o.items || !o.fixable) return null;
+    const m = +mi.value || 0, d = +di.value || 0, out = {};
+    o.items(+ci.value || 0).forEach(it => { if (FX[it.id] == null) return;
+      // a bundled set: storage keeps its normal price, the player takes the rest
+      const rest = it.parts.slice(1).map(pt => [pt.key, Math.round(pt.cost / (1 - m / 100) * (1 - d / 100))]);
+      const head = FX[it.id] - rest.reduce((t, x) => t + x[1], 0);
+      if (head <= 0) throw new Error(`The fixed price for ${it.name} is below its storage price.`);
+      out[it.parts[0].key] = head; rest.forEach(([k2, v]) => { out[k2] = v; }); });
+    return Object.keys(out).length ? out : null;
+  };
+  const fxSig = () => JSON.stringify(Object.keys(FX).sort().map(k => [k, FX[k]]));
+  const fx0 = fxSig();
+  const sameTerms = () => last && ['quoted', 'revised'].includes(c.status) && fxSig() === fx0 && +mi.value === Math.round(last.margin_pct * 100) / 100 && +(di.value || 0) === +last.discount_pct && +ci.value === +last.cf && (vi.value || null) === (last.valid_till || null);
   const refresh = () => {
     const err = quoteFieldsCheck(mi, di, ci, vi);
-    preview(!err);
+    const cx = !err && o.calc ? o.calc() : null;
+    preview(!err, cx ? cx.tot : null);
     go.textContent = label(+(di.value || 0));
     const same = !err && sameTerms();
     const quiet = err && !o.touched && mi.value === '';
     if (quiet) mi.classList.remove('miss');
-    const eff = (1 - (1 - (+mi.value || 0) / 100) / (1 - (+di.value || 0) / 100)) * 100;
+    const eff = cx ? cx.eff : (1 - (1 - (+mi.value || 0) / 100) / (1 - (+di.value || 0) / 100)) * 100;
     const floor = Number(SET[{ brightsign: 'margin_floor_bs', greenhippo: 'margin_floor_gh' }[c.brand] || 'margin_floor_tvone'] || 0);
     o.low = !err && floor > 0 && eff < floor;
     drawDial(dial, eff, floor, !err);
@@ -2185,7 +2256,7 @@ function wireQuote(o) {
     if (o.low && !confirm('The margin after discount is below your floor. Issue this quote anyway?')) return;
     o.busy = true; go.disabled = true;
     try {
-      const q = await rpc('qd_quote_create_v3', { p_case: c.id, p_margin_pct: +mi.value, p_discount_pct: +(di.value || 0), p_cf: +ci.value, p_valid_till: vi.value || null, p_seen: c.updated_at });
+      const q = await rpc('qd_quote_create_v4', { p_case: c.id, p_margin_pct: +mi.value, p_discount_pct: +(di.value || 0), p_cf: +ci.value, p_valid_till: vi.value || null, p_seen: c.updated_at, p_fixed: fixedPayload() });
       DIRTY.rev = false; toast(`Quote R${q.revision} issued · INR ${inr(q.quote_inr)}`); await refreshAfter(c.id); nextWaiting(c.id);
     } catch (e) {
       o.busy = false;
@@ -2194,6 +2265,18 @@ function wireQuote(o) {
     }
   };
   refresh();
+}
+function quoteItems(c, lines, y) {
+  const cost = l => l.inr_each != null ? Number(l.inr_each) : Number(l.usd_each) * y, key = l => l.price_id || l.sku;
+  let left = lines.slice(); const out = [];
+  if (c && c.bs_bundle) (((c.bs_req || {}).builds) || []).filter(b2 => b2.storage && !b2.no_storage).forEach(b2 => {
+    const pl = left.find(l => l.price_id === b2.player), st = left.find(l => l.price_id === b2.storage && l !== pl);
+    if (!pl || !st || Number(pl.qty) !== Number(st.qty)) return;
+    out.push({ id: key(pl), name: pl.sku + ' + ' + st.sku, qty: Number(pl.qty), parts: [{ key: key(pl), cost: cost(pl) }, { key: key(st), cost: cost(st) }] });
+    left = left.filter(l => l !== pl && l !== st);
+  });
+  left.forEach(l => out.push({ id: key(l), name: l.sku || l.label || l.item || 'Item', qty: Number(l.qty) || 1, parts: [{ key: key(l), cost: cost(l) }] }));
+  return out;
 }
 // Half-circle gauge of the margin after discount, against the brand's floor: green above, amber within 3 points, red below.
 function drawDial(box, eff, floor, show) {
@@ -2609,14 +2692,14 @@ async function openReview(id) {
     const [dl, di] = field('Discount %', last ? last.discount_pct : 0, 0.5, 0, 100);
     const [cl, ci] = field('CF', last ? last.cf : (b.default_cf || 120), 1, 1);
     const vl = el('label', null, 'Valid till'), vi = el('input'); vi.type = 'date'; vi.disabled = !canQuote;
-    vi.value = plusDaysISO(SET.valid_days || 15);   // every new revision (new qty, model or price) is valid for the standard days again vl.append(vi);
+    vi.value = plusDaysISO(SET.valid_days || 15); vl.append(vi);   // every new revision (new qty, model or price) is valid for the standard days again
     const r1 = el('div', 'row'); r1.append(ml, dl); const r2 = el('div', 'row'); r2.append(cl, vl); qp.append(r1, r2);
     const steps = el('div', 'sub'), line = k => { const d = el('div', 'kv'), v = el('span'); d.append(el('span', null, k), v); steps.append(d); return v; };
     const sx = line('Total USD (x)'), sl = line('Landing (x × CF)'), sm = line('With margin'), sd = line('Discount');
     qp.append(steps);
     const tot = el('div', 'total qtotal'), tv = el('b'); tot.append(el('span', null, 'Quote, INR'), tv); qp.append(tot);
-    const preview = ok => {
-      const x = Number(b.list_usd), y = +ci.value || 0, z = +mi.value || 0, d = +di.value || 0, land = x * y, pre = land / (1 - z / 100), fin = pre * (1 - d / 100);
+    const preview = (ok, F) => {
+      const x = Number(b.list_usd), y = +ci.value || 0, z = +mi.value || 0, d = +di.value || 0, land = x * y, pre = land / (1 - z / 100), fin = F != null ? F : pre * (1 - d / 100);
       sx.textContent = usd(x); sl.textContent = inr(land); sm.textContent = ok ? inr(pre) : '-'; sd.textContent = ok ? '− ' + inr(pre - fin) + ' (' + d + '%)' : '-'; tv.textContent = ok ? inr(fin) : '-';
     };
     if (last) qp.append(el('div', 'note', `R${last.revision}: INR ${inr(last.quote_inr != null ? last.quote_inr : last.landing_inr)} · margin ${last.margin_pct != null ? last.margin_pct : '-'}% · discount ${last.discount_pct}% · CF ${last.cf}`));
@@ -2626,7 +2709,8 @@ async function openReview(id) {
       if (!b.ok) qp.append(el('div', 'note', 'Fix the items marked in the build-up to enable quoting.'));
       qp.append(go);
     }
-    wireQuote({ c, last, mi, di, ci, vi, go, hint, preview, ok: canQuote && b.ok, label: () => last ? `Generate re-quote R${last.revision + 1}` : 'Approve and generate quote' });
+    wireQuote({ c, last, mi, di, ci, vi, go, hint, preview, ok: canQuote && b.ok, label: () => last ? `Generate re-quote R${last.revision + 1}` : 'Approve and generate quote',
+      items: y => [{ id: 'all', name: cfg ? shortDesc(cfg).split(' (')[0] : 'Processor', qty: 1, parts: [{ key: 'all', cost: Number(b.list_usd) * y }] }] });
     S.append(qp);
   }
 
@@ -4039,23 +4123,24 @@ function reviewGh(r, pane, host) {
   const [dl, di] = field('Discount %', last ? last.discount_pct : 0, 0.5, 0, 100);
   const [cl, ci] = field('CF', last ? last.cf : (dflt.cf ?? 120), 1, 1);
   const vl = el('label', null, 'Valid till'), vi = el('input'); vi.type = 'date'; vi.disabled = !canQuote;
-  vi.value = plusDaysISO(SET.valid_days || 15);   // every new revision (new qty, model or price) is valid for the standard days again vl.append(vi);
+  vi.value = plusDaysISO(SET.valid_days || 15); vl.append(vi);   // every new revision (new qty, model or price) is valid for the standard days again
   const r1 = el('div', 'row'); r1.append(ml, dl); const r2 = el('div', 'row'); r2.append(cl, vl); qp.append(r1, r2);
   const steps = el('div', 'sub'), line = k => { const d = el('div', 'kv'), v = el('span'); d.append(el('span', null, k), v); steps.append(d); return v; };
   const sx = line('Total USD (x)'), sl = line('Landing (x × CF' + (Number(b.list_inr) > 0 ? ' + INR lines)' : ')')), sm = line('With margin'), sd = line('Discount');
   qp.append(steps);
   const tot = el('div', 'total qtotal'), tv = el('b'); tot.append(el('span', null, 'Quote, INR'), tv); qp.append(tot);
   const go = el('button', 'btn');
-  const preview = ok => {
+  const preview = (ok, F) => {
     const y = +ci.value || 0, z = +mi.value || 0, d = +di.value || 0, x = Number(b.list_usd || 0), land = x * y + Number(b.list_inr || 0), pre = land / (1 - z / 100);
-    const fin = (b.lines || []).reduce((s2, l) => s2 + Math.round((l.inr_each != null ? Number(l.inr_each) : Number(l.usd_each) * y) / (1 - z / 100) * (1 - d / 100)) * l.qty, 0);
+    const fin = F != null ? F : (b.lines || []).reduce((s2, l) => s2 + Math.round((l.inr_each != null ? Number(l.inr_each) : Number(l.usd_each) * y) / (1 - z / 100) * (1 - d / 100)) * l.qty, 0);
     sx.textContent = usd(x); sl.textContent = inr(land); sm.textContent = ok ? inr(pre) : '-'; sd.textContent = ok ? '− ' + inr(pre - fin) + ' (' + d + '%)' : '-'; tv.textContent = ok ? inr(fin) : '-';
   };
   if (last) qp.append(el('div', 'note', `R${last.revision}: INR ${inr(last.quote_inr)} · margin ${last.margin_pct}% · discount ${last.discount_pct}% · CF ${last.cf}`));
   if (!b.ok && b.missing_prices && b.missing_prices.length) qp.append(el('div', 'banner', 'Set the buy price in Admin → Green Hippo prices for: ' + b.missing_prices.join(', ')));
   const hint = el('div', 'qhint'); hint.hidden = true; qp.append(hint);
   if (canQuote) qp.append(go);
-  wireQuote({ c, last, mi, di, ci, vi, go, hint, preview, ok: canQuote && b.ok, label: () => last ? `Generate re-quote R${last.revision + 1}` : 'Generate quote' });
+  wireQuote({ c, last, mi, di, ci, vi, go, hint, preview, ok: canQuote && b.ok, label: () => last ? `Generate re-quote R${last.revision + 1}` : 'Generate quote', fixable: true,
+    items: y => quoteItems(c, b.lines || [], y) });
   S.append(qp);
   /* actions */
   const act = el('div', 'card');
@@ -4159,23 +4244,23 @@ function reviewBs(r, pane, host) {
   const [dl, di] = field('Discount %', asks ? Number(c.disc_request_pct) : last ? last.discount_pct : 0, 0.5, 0, 100);
   const [cl, ci] = field('CF', last ? last.cf : (dflt.cf ?? 120), 1, 1);
   const vl = el('label', null, 'Valid till'), vi = el('input'); vi.type = 'date'; vi.disabled = !isEditable(c.status);
-  vi.value = plusDaysISO(SET.valid_days || 15);   // every new revision (new qty, model or price) is valid for the standard days again vl.append(vi);
+  vi.value = plusDaysISO(SET.valid_days || 15); vl.append(vi);   // every new revision (new qty, model or price) is valid for the standard days again
   const r1 = el('div', 'row'); r1.append(ml, dl); const r2 = el('div', 'row'); r2.append(cl, vl); qp.append(r1, r2);
   const steps = el('div', 'sub'), line = k => { const d = el('div', 'kv'), v = el('span'); d.append(el('span', null, k), v); steps.append(d); return v; };
   const sx = line('Total USD (x)'), sl = line(Number(b.list_inr) > 0 ? 'Landing (x × CF + INR CMS)' : 'Landing (x × CF)'), sm = line('With margin'), sd = line('Discount');
   qp.append(steps);
   const tot = el('div', 'total qtotal'), tv = el('b'); tot.append(el('span', null, 'Quote, INR'), tv); qp.append(tot);
   const go = el('button', 'btn');
-  const preview = ok => {
+  const preview = (ok, F) => {
     const y = +ci.value || 0, z = +mi.value || 0, d = +di.value || 0, x = Number(b.list_usd), land = x * y + Number(b.list_inr || 0), pre = land / (1 - z / 100);
     // same rounding as the server: each unit price rounded to the rupee, then times quantity; INR (CMS) lines take no CF
-    const fin = (b.lines || []).reduce((s, l) => s + Math.round((l.inr_each != null ? Number(l.inr_each) : Number(l.usd_each) * y) / (1 - z / 100) * (1 - d / 100)) * l.qty, 0);
+    const fin = F != null ? F : (b.lines || []).reduce((s, l) => s + Math.round((l.inr_each != null ? Number(l.inr_each) : Number(l.usd_each) * y) / (1 - z / 100) * (1 - d / 100)) * l.qty, 0);
     sx.textContent = usd(x); sl.textContent = inr(land); sm.textContent = ok ? inr(pre) : '-'; sd.textContent = ok ? '− ' + inr(pre - fin) + ' (' + d + '%)' : '-'; tv.textContent = ok ? inr(fin) : '-';
   };
   if (last) qp.append(el('div', 'note', `R${last.revision}: INR ${inr(last.quote_inr)} · margin ${last.margin_pct}% · discount ${last.discount_pct}% · CF ${last.cf}`));
   const hint = el('div', 'qhint'); hint.hidden = true; qp.append(hint);
   if (isEditable(c.status)) qp.append(go);
-  wireQuote({ c, last: asks ? null : last, mi, di, ci, vi, go, hint, preview, ok: canQuote,
+  wireQuote({ c, last: asks ? null : last, mi, di, ci, vi, go, hint, preview, ok: canQuote, fixable: !asks, items: y => quoteItems(c, b.lines || [], y),
     label: d => asks ? `Approve ${d}% · issue R${last ? last.revision + 1 : 0}` : last ? `Generate re-quote R${last.revision + 1}` : 'Generate quote' });
   S.append(qp);
 
