@@ -952,7 +952,7 @@ body.viewer .dbanner,body.viewer #tabNew,body.viewer #newCase,body.viewer #expor
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v2.26.1';
+const APP_VERSION = 'v2.26.2';
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
 const ICONS = {
@@ -1281,6 +1281,7 @@ function hsnFor(l, brand) {
   const h = HSN(), g = String((l && l.group) || '').toUpperCase(), t = `${(l && l.sku) || ''} ${(l && l.model) || ''} ${(l && l.desc) || ''}`;
   if (brand === 'tvone') return h.processor;
   if (brand === 'greenhippo') return /fx4|datapath/i.test(t) ? h.processor : h.server;
+  if (['AU', 'LS', 'HD', 'XD', 'XT', 'XC'].includes(g)) return h.player;   // players first: their descriptions mention microSD/SSD slots
   if (g === 'STORAGE' || /\b(ssd|sdhc|sdxc|microsd)\b/i.test(t)) return h.storage;
   if (['CMS', 'CLOUD', 'SOFTWARE'].includes(g)) return h.software;
   return h.player;
