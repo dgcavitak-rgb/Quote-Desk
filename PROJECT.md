@@ -75,7 +75,7 @@ Navigation — phone: bottom tabs Cases · Library · Dashboard · + (New case),
 6. Validity: each new revision is valid 15 days from its issue date unless the lead sets a date. The issue date never changes on re-download.
 7. Admin changes (CF, buy price, margin, floor) apply to new revisions only; issued quotes keep their prices.
 8. Presales quote BrightSign instantly at the brand's default margin and CF; tvONE/Green Hippo are priced by the lead. Every presales discount needs the lead's approval.
-9. BrightSign CMS: below 25 players no CMS (players run locally). At 25 or more, AP (Author Plus, cloud subscription) and CP (Control Plus, licences, e.g. 3–4) may be quoted; CP costs the same per licence as AP. A 25+ project can be "No CMS" when the customer has its own.
+9. BrightSign CMS: below 25 players no CMS (players run locally). At 25 or more, AP (Author Plus, cloud subscription) and CP (Control Plus, licences, e.g. 3–4) may be quoted. Both are per licence per year, priced from the BrightSign Tier 3 sheet (12 Aug 2026): AP $90.35 (1 yr) to $383.50 (5 yr); CP $38.35 to $162.50. The old BSN.cloud subscription (SB) was retired on 12 Dec 2026, and the current BSN.cloud option now prices from AP. A 25+ project can be "No CMS" when the customer has its own.
 10. Won needs PO number, date and value. Lost needs a reason; price/competitor reasons need the competitor.
 11. Cost, CF and margin are returned only to the lead (and finance). The signature prints only on the lead's downloads.
 
@@ -88,7 +88,7 @@ Navigation — phone: bottom tabs Cases · Library · Dashboard · + (New case),
 
 ## Practical scenarios
 Handled: instant BrightSign quote; tvONE via Calico PDF or CORIOmaster micro; Green Hippo sizing; discount request/approve/decline (all brands, BU heads too); return with note; re-quote with fresh validity; expired-quote warning; target and fixed prices; player + storage as one line (local or BrightSign storage); extra lines with own GST; direct quote without partner; per-case terms; GST by branch; tender/GeM fields; won with PO; lost with reason; reopen; copy as new case; reassign a leaver's cases; end-of-sale stock; price-change warning; follow-up alerts.
-Not yet: BrightSign CMS AP/CP (waiting for AP prices); linked cases for two-brand projects and part-won orders; duplicate-project warning; PO value vs last quote check; USD quote for SEZ/export (assumed: USD with margin, no CF, GST 0% with LUT note — unconfirmed); Korbyt via Mumbai.
+Not yet: BrightSign CMS CP option and the 25-player rule on screen; linked cases for two-brand projects and part-won orders; duplicate-project warning; PO value vs last quote check; USD quote for SEZ/export (assumed: USD with margin, no CF, GST 0% with LUT note — unconfirmed); Korbyt via Mumbai.
 
 ## Decisions and why
 - Single HTML file, no build step: one person maintains it; deploy = push.
@@ -102,7 +102,7 @@ Not yet: BrightSign CMS AP/CP (waiting for AP prices); linked cases for two-bran
 - Screen GST ignores extra-line rates (PDF/Excel are correct) — see audit.
 - Re-downloading an old quote prints today's terms, warranty, HSN and GSTIN (prices stay correct).
 - Finance role sees lead screens and costs; no finance user exists yet.
-- Prices missing: 24 tvONE, 8 Green Hippo, 28 CMS, AP/CP, local SSD 256 GB. Pickcel 1-year cloud cost is a stand-in ₹14,092.
+- Prices missing: 24 tvONE, 8 Green Hippo, 28 CMS (Korbyt, Pickcel, on-premise), local SSD 256 GB. AP and CP prices are loaded; CP is not yet offered on screen. Pickcel 1-year cloud cost is a stand-in ₹14,092.
 - Old function `qd_quote_create_v3` still callable (lead-only).
 - Date boxes show the device's date format; many alert/confirm pop-ups.
 
@@ -110,17 +110,17 @@ Not yet: BrightSign CMS AP/CP (waiting for AP prices); linked cases for two-bran
 v3.3.0 live, used by the lead; presales not yet signed in. 15 real cases (BrightSign 9, tvONE 5, Green Hippo 1).
 
 ## Progress log
-- 10 Dec: target price, fixed line prices, player + storage as one line, per-case terms, signature, fixed issue date.
 - 13 Dec: v3.0 Ledger design and section bar.
 - 13 Dec: v3.1 storage per player (local or BrightSign, fitting in cost), AU335 storage.
 - 13 Dec: v3.2 extra lines with own GST; real margin per revision; GST split by rate on files.
+- 13 Dec: AP and CP prices loaded from the Tier 3 sheet; SB retired; every player and storage price checked against it.
 - 13 Dec: v3.3 discount requests on every brand and for BU heads; full code and database audit.
 
 ## Next steps
 1. Must-fix items from the 13 Dec audit.
 2. Rebuild the automated tests (worked example first).
-3. BrightSign CMS AP/CP once AP prices arrive.
-4. From the lead: glossary corrections, AP price, local SSD cost, missing prices, BU heads' emails, Mumbai GSTIN.
+3. BrightSign CMS: offer CP with its quantity, default to no CMS below 25 players.
+4. From the lead: glossary corrections, local SSD cost, missing prices, BU heads' emails, Mumbai GSTIN.
 5. Presales go-live.
 
 ## Instruction notes
