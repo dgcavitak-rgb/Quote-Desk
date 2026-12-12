@@ -834,6 +834,7 @@ nav.tabs #tabNew{border-radius:14px;box-shadow:none}
       <p class="note">After you send it, the product lead reviews and quotes. The quote files below unlock once a quote is ready.</p>
       <div id="eDocs" class="list"></div>
       <div id="eExtra" class="list"></div>
+      <div id="eXlines" class="list"></div>
     </div>
 
     <div class="err" id="eErr" hidden></div>
@@ -1026,7 +1027,7 @@ nav.tabs #tabNew{border-radius:14px;box-shadow:none}
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v3.2.0';
+const APP_VERSION = 'v3.3.0';
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
 const ICONS = {
@@ -2738,6 +2739,7 @@ async function openView(id) {
   const hc = el('div', 'card'), hb = el('button', 'btn ghost sm', 'Show history'); hc.append(el('h3', null, 'History'), hb);
   hb.onclick = async () => { hb.disabled = true; try { const rows = await rpc('qd_case_history', { p_case: c.id }); const tl = el('div', 'tl'); rows.forEach(x => { const d = el('div'); d.append(el('span', 'mono', fdate(x.at) + ' · ' + (x.by || '')), el('span', null, (HIST[x.action] ? HIST[x.action](x) : x.action))); tl.append(d); }); hb.replaceWith(tl); } catch (e) { alert(e.message); hb.disabled = false; } };
   root.append(hc);
+  { const dq = discReq(c, () => openView(c.id)); if (dq) { const dc = el('div', 'card'); dc.append(dq); root.append(dc); } }
   host.replaceChildren(root); window.scrollTo(0, 0);
 }
 async function openReview(id) {
@@ -2817,7 +2819,8 @@ async function openReview(id) {
     const qp = el('div', 'card'); qp.append(el('h3', null, last ? `Re-quote (current R${last.revision})` : 'Quote'));
     const field = (label, val, step, min, max) => { const l = el('label', null, label), i = el('input'); i.type = 'number'; i.step = step; i.min = min; if (max != null) i.max = max; i.value = val; i.disabled = !canQuote; l.append(i); return [l, i]; };
     const [ml, mi] = field('Margin %', last && last.margin_pct != null ? Math.round(last.margin_pct * 100) / 100 : ((r.defaults && Number(r.defaults.margin_pct)) || ''), 0.5, 0, 99); if (!mi.value) mi.placeholder = 'Enter margin';
-    const [dl, di] = field('Discount %', last ? last.discount_pct : 0, 0.5, 0, 100);
+    const askd = c.status === 'submitted' && c.disc_request_pct != null; const [dl, di] = field('Discount %', askd ? Number(c.disc_request_pct) : last ? last.discount_pct : 0, 0.5, 0, 100);
+  if (askd) qp.append(el('div', 'banner', `Discount asked: ${Number(c.disc_request_pct)}%` + (c.disc_request_note ? ' · ' + c.disc_request_note : '') + '. Re-quote to approve it, or return the case with a note.'));
     const [cl, ci] = field('CF', last ? last.cf : (b.default_cf || 120), 1, 1);
     const vl = el('label', null, 'Valid till'), vi = el('input'); vi.type = 'date'; vi.disabled = !canQuote;
     vi.value = plusDaysISO(SET.valid_days || 15); vl.append(vi);   // every new revision (new qty, model or price) is valid for the standard days again
@@ -2944,7 +2947,7 @@ const today = () => new Date().toLocaleDateString('en-IN', { day: '2-digit', mon
 const fdate = d => d ? new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '-';
 const safe = s => String(s || '').replace(/[^\w\-]+/g, '_').slice(0, 40);
 // Documents on the presales editor follow the processor picked: the Calico PDF, or the CORIO cards.
-function edDocs() { if (!ED) return; if ($('eExtra') && ME.role === 'presales') $('eExtra').replaceChildren(...[extrasCard(ED, () => openEditor(ED.id))].filter(Boolean)); const i = PROC === 'corio' ? corioInfo(CSEL) : null; drawDocs($('eDocs'), { c: ED, cfg: i ? (i.cards ? corioCfg(i, ED) : null) : ED.cfg, cq: ED.cq, presales: ED.presales_name || ME.full_name, phone: ED.presales_phone || (!ED.presales_name || ED.presales_name === ME.full_name ? ME.phone : null), need: i ? 'Pick the CORIOmaster micro cards to enable the tender spec.' : '' }); }
+function edDocs() { if (!ED) return; if ($('eXlines') && ME.role === 'presales') $('eXlines').replaceChildren(...[extrasCard(ED, () => openEditor(ED.id))].filter(Boolean)); const i = PROC === 'corio' ? corioInfo(CSEL) : null; drawDocs($('eDocs'), { c: ED, cfg: i ? (i.cards ? corioCfg(i, ED) : null) : ED.cfg, cq: ED.cq, presales: ED.presales_name || ME.full_name, phone: ED.presales_phone || (!ED.presales_name || ED.presales_name === ME.full_name ? ME.phone : null), need: i ? 'Pick the CORIOmaster micro cards to enable the tender spec.' : '' }); }
 function drawDocs(box, ctx) {
   box.replaceChildren();
   if (!ctx.cfg) { box.append(el('p', 'note', ctx.need || 'Upload the Calico PDF to enable the tender spec.')); return; }
@@ -3773,8 +3776,20 @@ const HIST = {
   quote_withdrawn: x => 'Quote withdrawn' + (x.detail && x.detail.reason ? ' (' + x.detail.reason + ')' : ''),
   reopened: x => 'Reopened by the product lead' + (x.detail.note ? ': ' + x.detail.note : '')
 };
+function discReq(c, after) {
+  if (!['quoted', 'revised'].includes(c.status) || !ME) return null;
+  if (!(ME.role === 'viewer' || (ME.role === 'presales' && c.brand !== 'brightsign'))) return null;
+  const w = el('div', 'list'), r = el('div', 'row'), p = el('input'), why = el('input'), go = el('button', 'btn sec sm', 'Ask for discount');
+  p.type = 'number'; p.min = 0.5; p.max = 50; p.step = 0.5; p.placeholder = '%'; p.style.maxWidth = '90px'; p.setAttribute('aria-label', 'Discount %');
+  why.type = 'text'; why.maxLength = 300; why.placeholder = 'Why: competitor price, budget, volume'; why.setAttribute('aria-label', 'Reason');
+  go.type = 'button'; go.onclick = async () => { go.disabled = true;
+    try { await rpc('qd_bs_request_discount', { p_case: c.id, p_pct: +p.value, p_note: why.value.trim() }); toast('Discount request sent to the product lead'); if (after) after(); }
+    catch (e) { alert(e.message); go.disabled = false; } };
+  r.append(p, why, go); w.append(el('h3', null, 'Need a better price?'), el('p', 'note', 'Ask the product lead for a discount on this quote. The current quote stays valid meanwhile.'), r); return w;
+}
 function caseTools(c, after) {
   const w = el('div', 'sub');
+  { const dq = discReq(c, after); if (dq) w.append(dq); }
   if (['quoted', 'revised'].includes(c.status)) {
     w.append(el('h3', null, 'Next follow-up'));
     const r = el('div', 'row'), i = el('input'), sv = el('button', 'btn ghost sm', 'Save'), cl = el('button', 'btn ghost sm', 'Clear');
@@ -4258,7 +4273,8 @@ function reviewGh(r, pane, host) {
   const qp = el('div', 'card'); qp.append(el('h3', null, last ? `Re-quote (current R${last.revision})` : 'Quote'), el('div', 'note', b.label ? 'Pricing ' + b.label : ''));
   const field = (label, val, step, min, max) => { const l = el('label', null, label), i = el('input'); i.type = 'number'; i.step = step; i.min = min; if (max != null) i.max = max; i.value = val; i.disabled = !canQuote; l.append(i); return [l, i]; };
   const [ml, mi] = field('Margin %', last ? Math.round(last.margin_pct * 100) / 100 : (dflt.margin_pct || GH_MARGIN), 0.5, 0, 99);
-  const [dl, di] = field('Discount %', last ? last.discount_pct : 0, 0.5, 0, 100);
+  const askd = c.status === 'submitted' && c.disc_request_pct != null; const [dl, di] = field('Discount %', askd ? Number(c.disc_request_pct) : last ? last.discount_pct : 0, 0.5, 0, 100);
+  if (askd) qp.append(el('div', 'banner', `Discount asked: ${Number(c.disc_request_pct)}%` + (c.disc_request_note ? ' · ' + c.disc_request_note : '') + '. Re-quote to approve it, or return the case with a note.'));
   const [cl, ci] = field('CF', last ? last.cf : (dflt.cf ?? 120), 1, 1);
   const vl = el('label', null, 'Valid till'), vi = el('input'); vi.type = 'date'; vi.disabled = !canQuote;
   vi.value = plusDaysISO(SET.valid_days || 15); vl.append(vi);   // every new revision (new qty, model or price) is valid for the standard days again
