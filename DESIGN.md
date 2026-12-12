@@ -39,3 +39,14 @@ One stroke icon set (in-file `icon()`), 18–20px, 2px stroke, text labels in na
 
 ## Layout
 Phone first at 375px; laptop is its own layout (list + case side by side on the home screen, 1040px page width elsewhere). No sideways page scroll; wide tables scroll in their own box with an edge fade.
+
+## Element reference (from the lead, 13 Dec 2026: "v1_laptop_04_quote_with_warning")
+Scope: elements only (not colours or page layout). Rules extracted:
+- Segmented filter tabs with counts ("All 5 · Draft 1 · Sent 2 …"), square-cornered group, active tab marked by a dark underline, not a filled pill.
+- Status chips: small outline or tinted chip with a line icon and word (Draft pencil, Sent paper-plane, Won tick, Lost cross); colour only on Won (green) and Lost (red).
+- List rows: name bold left, amount mono right on the same baseline; second line chip + mono reference left, date right; selected row = tinted background + 4px accent bar on the left edge; row actions appear on the right.
+- Product table: header row on an inset band; product name semibold with one-line description under it; unit price and line total mono, right-aligned; quantity as a − [n] + stepper; discount as a small boxed % field; delete as an icon button at the row end.
+- Inline warning under the offending cell ("Above 15%: needs approval", warning colour + triangle icon), plus one summary banner at the foot ("Approval needed … You can still save").
+- Totals block right-aligned: Subtotal and GST rows muted, a rule, then Grand total bold and largest, mono.
+- Buttons: primary filled with a keyboard hint chip (N, A); secondary outlined with icon (Duplicate); state button showing the result ("✓ Saved").
+- Header of a record: mono reference as title, "Saved 9 Dec 2026" under it, actions top right.
