@@ -239,7 +239,7 @@ nav.tabs button[aria-pressed="true"]{color:var(--accent);background:color-mix(in
 .toast{position:fixed;left:50%;bottom:88px;transform:translateX(-50%);max-width:min(92vw,520px);background:var(--fg);color:var(--panel);padding:11px 18px;border-radius:14px;font:500 13px var(--body);z-index:30;box-shadow:0 8px 24px rgba(0,0,0,.18)}
 .qhint{font-size:12px;color:var(--mute)} .qhint.bad{color:var(--bad)}
 .qitems{display:grid;gap:6px;margin:10px 0}.qitems .trow{align-items:flex-end}.qitems .trow .btn{flex:0 0 auto}
-.qline{font-size:13px;align-items:center}.qline>span:first-child{min-width:0;overflow-wrap:anywhere}.qlr{display:flex;align-items:center;gap:8px;flex:0 0 auto}.qlr b{font-family:var(--mono);font-weight:600;white-space:nowrap}.qlr b.fx{color:var(--accent)}.qlr input{width:100px;min-height:32px;padding:4px 8px}
+.qline{font-size:13px;align-items:center;flex-wrap:wrap;row-gap:6px}.qline>span:first-child{flex:1 1 100%}.qlr{margin-left:auto}.qline>span:first-child{min-width:0;overflow-wrap:anywhere}.qlr{display:flex;align-items:center;gap:8px;flex:0 0 auto}.qlr b{font-family:var(--mono);font-weight:600;white-space:nowrap}.qlr b.fx{color:var(--accent)}.qlr input{width:100px;min-height:32px;padding:4px 8px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 body.modal-open{overflow:hidden}
 .guide{display:flex;flex-direction:column;gap:14px}.gbody{display:flex;flex-direction:column;gap:8px;min-height:250px}.gbody h2{margin:4px 0 0}.gbody p{margin:0;line-height:1.55}
@@ -567,7 +567,7 @@ nav.tabs #tabNew[aria-pressed="true"]{background:var(--accent);color:var(--accen
 nav.tabs{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) auto}
 @media (max-width:460px){nav.tabs>button:not(#tabNew){flex-direction:column;gap:2px;font-size:12px;padding-inline:4px}}
 a.btn{text-decoration:none}
-#vLib{max-width:960px;width:100%;margin-inline:auto}
+
 .libhead{align-items:flex-start;gap:12px;margin-bottom:12px}.libhead h2{margin:0 0 4px}
 #vLib>input[type=search]{width:100%;margin-bottom:12px}#libBrands{margin-bottom:16px}
 .libcat{margin:8px 0 4px;font:600 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
@@ -615,6 +615,11 @@ body.viewer .dbanner,body.viewer #tabNew,body.viewer #newCase,body.viewer #expor
 .navpills button:hover{background:var(--panel);color:var(--accent);box-shadow:0 1px 3px rgb(0 0 0/.08)}
 .navpills button:disabled{opacity:.55;cursor:progress}
 .navpills button[hidden]{display:none}
+.navpills button[aria-current=page]{background:var(--panel);color:var(--accent);box-shadow:0 1px 3px rgb(0 0 0/.08)}
+.secnav{margin-bottom:4px}@media (min-width:900px){.secnav{max-width:520px}}@media (max-width:899px){.secnav{display:none}}   /* phones use the bottom tabs */
+/* one page width for every screen that is not the case list or the dashboard */
+#vBrand,#vRates,#vAdmin,#vLib{max-width:1040px;width:100%;margin-inline:auto}
+#vDash>.secnav{margin-bottom:16px}
 /* Header brand line: brands as small chips after the Cavitak logo */
 .eyb-full{display:inline-flex;gap:6px;margin-left:10px}
 .eyb-full .bchip{font:600 10px var(--mono);letter-spacing:.1em;padding:3px 8px;border-radius:999px;background:var(--panel2);color:var(--mute)}
@@ -685,9 +690,9 @@ body.viewer .dbanner,body.viewer #tabNew,body.viewer #newCase,body.viewer #expor
   </section>
 
   <!-- Dashboard: lead sees everything, presales see their own cases -->
-  <section id="vDash" hidden><div id="dash" class="dash"></div></section>
+  <section id="vDash" hidden><nav class="navpills secnav" data-on="dash" aria-label="Sections"></nav><div id="dash" class="dash"></div></section>
   <section id="vLib" hidden>
-    <div class="row"><button class="btn ghost sm" id="backFromLib">Back to cases</button></div>
+    <nav class="navpills secnav" data-on="lib" aria-label="Sections"></nav><button class="btn ghost sm" id="backFromLib" hidden>Back to cases</button>
     <div class="row between libhead"><img class="libart" id="libArt" alt="" width="72" height="72"><div><h2>Library</h2><p class="note">Official datasheets, comparisons and brochures from the OEM websites. Open, copy or share them with partners and customers.</p></div><button class="btn sec sm" id="libAdd" hidden>Add link</button></div>
     <input type="search" id="libQ" placeholder="Search, e.g. XT1145, datasheet, tender" aria-label="Search the library">
     <div class="filters" id="libBrands" role="group" aria-label="Brand"></div>
@@ -778,7 +783,8 @@ body.viewer .dbanner,body.viewer #tabNew,body.viewer #newCase,body.viewer #expor
 
   <!-- Admin (lead) -->
   <section id="vAdmin" class="list" hidden>
-    <div class="row between"><button class="btn ghost sm" id="backFromAdmin">Back to cases</button><button class="btn ghost sm" id="openRates">CMS rates</button></div>
+    <nav class="navpills secnav" data-on="admin" aria-label="Sections"></nav><button class="btn ghost sm" id="backFromAdmin" hidden>Back to cases</button>
+    <div class="row between"><h2>Admin</h2><button class="btn ghost sm" id="openRates">CMS rates</button></div>
     <div class="card">
       <h2>Commercial settings</h2>
       <p class="note">Used on every new quote. BrightSign CF and margin apply to presales' instant quotes.</p>
@@ -829,7 +835,7 @@ body.viewer .dbanner,body.viewer #tabNew,body.viewer #newCase,body.viewer #expor
 
   <!-- CMS rates (lead) -->
   <section id="vRates" class="list" hidden>
-    <div class="row between"><button class="btn ghost sm" id="backFromRates">Back to cases</button><button class="btn sm" id="ratesSave">Save rates</button></div>
+    <div class="row between"><button class="btn ghost sm" id="backFromRates">Back to Admin</button><button class="btn sm" id="ratesSave">Save rates</button></div>
     <div class="card"><h2>CMS rates</h2><p class="note">Buy prices per player licence for each tenure, and the one-time on-premise installation and setup. BrightSign is in USD (landed at CF, like hardware); Korbyt and Pickcel are in INR. Margin and discount apply on top. Leave a box empty if the option is not offered: presales then can not choose it.</p></div>
     <div class="err" id="ratesErr" hidden></div>
     <div class="list" id="ratesBox"></div>
@@ -954,7 +960,7 @@ body.viewer .dbanner,body.viewer #tabNew,body.viewer #newCase,body.viewer #expor
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v2.28.0';
+const APP_VERSION = 'v2.29.0';
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
 const ICONS = {
@@ -1477,7 +1483,7 @@ async function boot() {
   $('listSplit').classList.toggle('lead', LEADISH());
   BOOTED = session.user.id;
   pushSync();
-  $('adminBtn').hidden = ME.role !== 'lead';
+  $('adminBtn').hidden = ME.role !== 'lead'; drawSecNav();
   try { SET = await rpc('qd_settings'); } catch (e) { SET = { gst_rate: 18, billing_state: 'Gujarat', states: [] }; }
   SIG = null; if (ME.role === 'lead') rpc('qd_signature').then(x => { SIG = x || null; }).catch(() => {});
   ['eState', 'bState', 'gState', 'sState'].forEach(id => { const sel = $(id); if (sel.options.length > 1) return; (SET.states || []).forEach(st => { const o = el('option', null, st); o.value = st; sel.append(o); }); });
@@ -1774,7 +1780,7 @@ function caseRow(c, lead) {
   const b = el('button', 'case' + (CUR === c.id ? ' sel' : ''));
   const stc = c.status === 'submitted' ? (!lead && c.disc_request_pct != null ? el('span', 'chip info', 'Discount requested') : ageChip(ageDays(waitT(c)))) : chip(c.status);
   const dotCls = c.status === 'submitted' ? (stc.className.match(/\b(bad|warn|mut|info)\b/) || [, 'info'])[1] : (STATUS[c.status] || [, 'mut'])[1];
-  const ttl = el('span', 'ttl'); ttl.append(el('span', 'sdot ' + (dotCls === 'mut' && c.status === 'submitted' ? 'info' : dotCls)), el('span', 'ellip', c.project_name + ' · ' + c.partner_name));
+  const ttl = el('span', 'ttl'); ttl.append(el('span', 'sdot ' + (dotCls === 'mut' && c.status === 'submitted' ? 'info' : dotCls)), el('span', 'ellip', c.project_name + (c.partner_name ? ' · ' + c.partner_name : ' · Direct')));
   const l1 = el('div', 'r1'); l1.append(ttl);
   const l2 = el('div', 'r2'), ini = (c.presales || '').split(' ').map(x => x[0]).join('').slice(0, 3);
   const bsc = c.brand === 'brightsign', lt = el('span', 'note'); lt.append(brandChip(c.brand), document.createTextNode(' ' + c.case_no + (lead ? ' · ' + ini : '') + ' · ' + c.territory)); l2.append(lt);
@@ -1806,7 +1812,7 @@ function caseRow(c, lead) {
 function caseStats(c, lead) {
   const box = el('div', 'cstats'), cell = (lab, val, cls) => { const d = el('div'), sm = el('small', null, lab), ic = lblIcon(lab); if (ic) sm.prepend(icon(ic)); d.append(sm, el('b', cls || null, val)); box.append(d); };
   const val = c.quote_inr != null ? c.quote_inr : c.sell_inr;
-  cell('Quote', val != null ? '₹ ' + inr(val) : c.quote_revision != null ? 'R' + c.quote_revision : 'Not yet');
+  cell('Quote', val != null ? (Number(val) >= 1e6 ? '₹ ' + (Number(val) / 1e5).toFixed(2) + ' L' : '₹ ' + inr(val)) : c.quote_revision != null ? 'R' + c.quote_revision : 'Not yet');
   if (lead) {
     if (c.margin_pct != null) {
       const eff = (1 - (1 - Number(c.margin_pct) / 100) / (1 - Number(c.discount_pct || 0) / 100)) * 100;
@@ -2150,8 +2156,10 @@ function cfgProblems() {
 
 /* ---------- Review and quote (lead) ---------- */
 // Checks the quote fields; returns a message for the first problem, or '' when they are fine.
+// The margin box shows the last revision's margin to 2 decimals; until it is edited, the exact figure is used so the price does not move
+const mval = i => i.dataset.exact != null && i.value === i.dataset.shown ? +i.dataset.exact : +i.value;
 function quoteFieldsCheck(mi, di, ci, vi) {
-  const m = mi.value === '' ? NaN : +mi.value, d = di.value === '' ? 0 : +di.value, cf = ci.value === '' ? NaN : +ci.value;
+  const m = mi.value === '' ? NaN : mval(mi), d = di.value === '' ? 0 : +di.value, cf = ci.value === '' ? NaN : +ci.value;
   const bad = [[mi, !(m >= 0 && m < 100), mi.value === '' ? 'Enter the margin %.' : 'Margin must be at least 0 and below 100%.'],
                [di, !(d >= 0 && d <= 90), 'Discount must be between 0 and 90%.'],
                [ci, !(cf >= 50 && cf <= 250), 'CF must be between 50 and 250.'],
@@ -2163,6 +2171,7 @@ function quoteFieldsCheck(mi, di, ci, vi) {
 function wireQuote(o) {
   const { c, last, mi, di, ci, vi, go, hint, preview, label } = o;
   vi.min = todayISO();
+  if (last && last.margin_pct != null && +mi.value !== +last.margin_pct) { mi.dataset.exact = last.margin_pct; mi.dataset.shown = mi.value; }
   const dial = el('div', 'dial neutral'); dial.hidden = true; hint.before(dial);
   [mi, di].forEach(i => { i.step = 'any'; });
   /* price per item, live; optional target and (BrightSign, Green Hippo) fixed unit prices */
@@ -2195,7 +2204,7 @@ function wireQuote(o) {
       const its = o.items(+ci.value || 0), want = Math.round(+tin.value) * (single && its[0].qty > 1 ? its[0].qty : 1);
       tnote.hidden = false; tnote.className = 'qhint';
       if (!(want > 0)) { tnote.textContent = 'Type the price you want first.'; return; }
-      const m0 = +mi.value || 0, at0 = totalAt(m0, 0);
+      const m0 = mval(mi) || 0, at0 = totalAt(m0, 0);
       const solve = (lo, hi, f, rising) => { for (let k = 0; k < 80; k++) { const mid = (lo + hi) / 2, v = f(mid); if ((v > want) === rising) hi = mid; else lo = mid; } return [lo, hi]; };
       const pick = (lo, hi, f) => { for (const dp of [2, 3, 4, 6]) for (const x of [hi, lo]) { const t = +x.toFixed(dp); if (f(t) === want) return t; } return null; };
       let got;
@@ -2212,7 +2221,7 @@ function wireQuote(o) {
     };
     tin.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); tb.click(); } });
     o.calc = () => {
-      const m = +mi.value || 0, d = +di.value || 0, y = +ci.value || 0, its = o.items(y); let tot = 0, cost = 0;
+      const m = mval(mi) || 0, d = +di.value || 0, y = +ci.value || 0, its = o.items(y); let tot = 0, cost = 0;
       its.forEach((it, i) => { const each = FX[it.id] != null ? FX[it.id] : it.parts.reduce((u, pt) => u + Math.round(pt.cost / (1 - m / 100) * (1 - d / 100)), 0);
         if (rows[i]) { rows[i].each.textContent = '₹' + inr(each) + ' each'; rows[i].each.classList.toggle('fx', FX[it.id] != null); }
         tot += each * it.qty; cost += it.parts.reduce((u, pt) => u + pt.cost, 0) * it.qty; });
@@ -2221,7 +2230,7 @@ function wireQuote(o) {
   }
   const fixedPayload = () => {
     if (!o.items || !o.fixable) return null;
-    const m = +mi.value || 0, d = +di.value || 0, out = {};
+    const m = mval(mi) || 0, d = +di.value || 0, out = {};
     o.items(+ci.value || 0).forEach(it => { if (FX[it.id] == null) return;
       // a bundled set: storage keeps its normal price, the player takes the rest
       const rest = it.parts.slice(1).map(pt => [pt.key, Math.round(pt.cost / (1 - m / 100) * (1 - d / 100))]);
@@ -2232,7 +2241,7 @@ function wireQuote(o) {
   };
   const fxSig = () => JSON.stringify(Object.keys(FX).sort().map(k => [k, FX[k]]));
   const fx0 = fxSig();
-  const sameTerms = () => last && ['quoted', 'revised'].includes(c.status) && fxSig() === fx0 && +mi.value === Math.round(last.margin_pct * 100) / 100 && +(di.value || 0) === +last.discount_pct && +ci.value === +last.cf && (vi.value || null) === (last.valid_till || null);
+  const sameTerms = () => last && ['quoted', 'revised'].includes(c.status) && fxSig() === fx0 && mval(mi) === +last.margin_pct && +(di.value || 0) === +last.discount_pct && +ci.value === +last.cf && (vi.value || null) === (last.valid_till || null);
   const refresh = () => {
     const err = quoteFieldsCheck(mi, di, ci, vi);
     const cx = !err && o.calc ? o.calc() : null;
@@ -2241,7 +2250,7 @@ function wireQuote(o) {
     const same = !err && sameTerms();
     const quiet = err && !o.touched && mi.value === '';
     if (quiet) mi.classList.remove('miss');
-    const eff = cx ? cx.eff : (1 - (1 - (+mi.value || 0) / 100) / (1 - (+di.value || 0) / 100)) * 100;
+    const eff = cx ? cx.eff : (1 - (1 - (mval(mi) || 0) / 100) / (1 - (+di.value || 0) / 100)) * 100;
     const floor = Number(SET[{ brightsign: 'margin_floor_bs', greenhippo: 'margin_floor_gh' }[c.brand] || 'margin_floor_tvone'] || 0);
     o.low = !err && floor > 0 && eff < floor;
     drawDial(dial, eff, floor, !err);
@@ -2256,7 +2265,7 @@ function wireQuote(o) {
     if (o.low && !confirm('The margin after discount is below your floor. Issue this quote anyway?')) return;
     o.busy = true; go.disabled = true;
     try {
-      const q = await rpc('qd_quote_create_v4', { p_case: c.id, p_margin_pct: +mi.value, p_discount_pct: +(di.value || 0), p_cf: +ci.value, p_valid_till: vi.value || null, p_seen: c.updated_at, p_fixed: fixedPayload() });
+      const q = await rpc('qd_quote_create_v4', { p_case: c.id, p_margin_pct: mval(mi), p_discount_pct: +(di.value || 0), p_cf: +ci.value, p_valid_till: vi.value || null, p_seen: c.updated_at, p_fixed: fixedPayload() });
       DIRTY.rev = false; toast(`Quote R${q.revision} issued · INR ${inr(q.quote_inr)}`); await refreshAfter(c.id); nextWaiting(c.id);
     } catch (e) {
       o.busy = false;
@@ -2410,6 +2419,16 @@ function libForm(r) {
 $('libQ').addEventListener('input', e => { LIBQ = e.target.value; drawLib(); });
 $('libAdd').onclick = () => libForm(null);
 $('backFromLib').onclick = guarded(loadCases);
+// Section bar on Library, Dashboard and Admin: the same pills as the home screen, plus Cases to go back
+function drawSecNav() {
+  const items = [['cases', 'Cases', 'folder', () => loadCases()], ['lib', 'Library', 'book', () => openLib()], ['dash', 'Dashboard', 'trend', () => openDash()], ['admin', 'Admin', 'cog', () => openAdmin()]];
+  document.querySelectorAll('.secnav').forEach(nav => {
+    nav.replaceChildren(...items.filter(([k]) => k !== 'admin' || (ME && ME.role === 'lead')).map(([k, label, ic, fn]) => {
+      const b = el('button', null, label); b.type = 'button'; b.prepend(icon(ic));
+      if (nav.dataset.on === k) b.setAttribute('aria-current', 'page'); else b.onclick = guarded(fn);
+      return b; }));
+  });
+}
 async function openDash(days) {
   if (days) DASH_DAYS = days;
   await flushAuto(); show('vDash'); setTab('dash'); route('dash'); LASTHASH = location.hash;
@@ -2577,7 +2596,7 @@ function revRow(x, i, byPresales, brand) {
   const facts = el('div', 'revf'), net = netMargin(x.margin_pct != null ? Number(x.margin_pct) : null, Number(x.discount_pct ?? 0));
   const floor = Number(SET[{ brightsign: 'margin_floor_bs', greenhippo: 'margin_floor_gh' }[brand] || 'margin_floor_tvone'] || 0);
   if (net != null) { const n = el('span', 'net' + (floor > 0 ? (net < floor ? ' bad' : net < floor + 3 ? ' warn' : ' ok') : ''), 'Net margin ' + net.toFixed(1) + '%'); n.title = floor > 0 ? 'Floor ' + floor + '%' : ''; facts.append(n); }
-  [['Margin', x.margin_pct != null ? x.margin_pct + '%' : '–'], ['Discount', (x.discount_pct ?? 0) + '%'], ['CF', x.cf ?? '–']].forEach(([k, v]) => facts.append(el('span', null, k + ' ' + v)));
+  [['Margin', x.margin_pct != null ? +Number(x.margin_pct).toFixed(2) + '%' : '–'], ['Discount', +Number(x.discount_pct ?? 0).toFixed(2) + '%'], ['CF', x.cf ?? '–']].forEach(([k, v]) => facts.append(el('span', null, k + ' ' + v)));
   d.append(t, el('b', 'reva', 'INR ' + inr(x.quote_inr != null ? x.quote_inr : x.landing_inr)), facts); return d;
 }
 async function openView(id) {
@@ -2699,8 +2718,8 @@ async function openReview(id) {
     qp.append(steps);
     const tot = el('div', 'total qtotal'), tv = el('b'); tot.append(el('span', null, 'Quote, INR'), tv); qp.append(tot);
     const preview = (ok, F) => {
-      const x = Number(b.list_usd), y = +ci.value || 0, z = +mi.value || 0, d = +di.value || 0, land = x * y, pre = land / (1 - z / 100), fin = F != null ? F : pre * (1 - d / 100);
-      sx.textContent = usd(x); sl.textContent = inr(land); sm.textContent = ok ? inr(pre) : '-'; sd.textContent = ok ? '− ' + inr(pre - fin) + ' (' + d + '%)' : '-'; tv.textContent = ok ? inr(fin) : '-';
+      const x = Number(b.list_usd), y = +ci.value || 0, z = mval(mi) || 0, d = +di.value || 0, land = x * y, pre = land / (1 - z / 100), fin = F != null ? F : pre * (1 - d / 100);
+      sx.textContent = usd(x); sl.textContent = inr(land); sm.textContent = ok ? inr(pre) : '-'; sd.textContent = ok ? (pre - fin >= 0 ? '− ' + inr(pre - fin) : '+ ' + inr(fin - pre)) + ' (' + d + '%)' : '-'; tv.textContent = ok ? inr(fin) : '-';
     };
     if (last) qp.append(el('div', 'note', `R${last.revision}: INR ${inr(last.quote_inr != null ? last.quote_inr : last.landing_inr)} · margin ${last.margin_pct != null ? last.margin_pct : '-'}% · discount ${last.discount_pct}% · CF ${last.cf}`));
     const hint = el('div', 'qhint'); hint.hidden = true; qp.append(hint);
@@ -3444,7 +3463,7 @@ async function openRates() {
 $('ratesBox').addEventListener('input', () => { DIRTY.rates = true; });
 $('openRates').onclick = guarded(openRates);
 $('adminBtn').onclick = guarded(() => openAdmin());
-$('backFromRates').onclick = guarded(loadCases);
+$('backFromRates').onclick = guarded(() => openAdmin());
 $('ratesSave').onclick = async () => {
   const rates = [...document.querySelectorAll('#ratesBox input[data-key]')].map(i => { const [vendor, mode, item, term_years] = JSON.parse(i.dataset.key); return { vendor, mode, item, term_years, buy_price: i.value === '' ? null : +i.value }; });
   if (rates.some(r => r.buy_price != null && !(r.buy_price > 0))) { errBox('ratesErr', new Error('Rates must be more than 0, or left empty.')); return; }
@@ -4131,11 +4150,11 @@ function reviewGh(r, pane, host) {
   const tot = el('div', 'total qtotal'), tv = el('b'); tot.append(el('span', null, 'Quote, INR'), tv); qp.append(tot);
   const go = el('button', 'btn');
   const preview = (ok, F) => {
-    const y = +ci.value || 0, z = +mi.value || 0, d = +di.value || 0, x = Number(b.list_usd || 0), land = x * y + Number(b.list_inr || 0), pre = land / (1 - z / 100);
+    const y = +ci.value || 0, z = mval(mi) || 0, d = +di.value || 0, x = Number(b.list_usd || 0), land = x * y + Number(b.list_inr || 0), pre = (b.lines || []).reduce((s3, l) => s3 + Math.round((l.inr_each != null ? Number(l.inr_each) : Number(l.usd_each) * y) / (1 - z / 100)) * l.qty, 0);   // with margin, rounded per unit like the quote
     const fin = F != null ? F : (b.lines || []).reduce((s2, l) => s2 + Math.round((l.inr_each != null ? Number(l.inr_each) : Number(l.usd_each) * y) / (1 - z / 100) * (1 - d / 100)) * l.qty, 0);
-    sx.textContent = usd(x); sl.textContent = inr(land); sm.textContent = ok ? inr(pre) : '-'; sd.textContent = ok ? '− ' + inr(pre - fin) + ' (' + d + '%)' : '-'; tv.textContent = ok ? inr(fin) : '-';
+    sx.textContent = usd(x); sl.textContent = inr(land); sm.textContent = ok ? inr(pre) : '-'; sd.textContent = ok ? (pre - fin >= 0 ? '− ' + inr(pre - fin) : '+ ' + inr(fin - pre)) + ' (' + d + '%)' : '-'; tv.textContent = ok ? inr(fin) : '-';
   };
-  if (last) qp.append(el('div', 'note', `R${last.revision}: INR ${inr(last.quote_inr)} · margin ${last.margin_pct}% · discount ${last.discount_pct}% · CF ${last.cf}`));
+  if (last) qp.append(el('div', 'note', `R${last.revision}: INR ${inr(last.quote_inr)} · margin ${+Number(last.margin_pct).toFixed(2)}% · discount ${+Number(last.discount_pct).toFixed(2)}% · CF ${last.cf}`));
   if (!b.ok && b.missing_prices && b.missing_prices.length) qp.append(el('div', 'banner', 'Set the buy price in Admin → Green Hippo prices for: ' + b.missing_prices.join(', ')));
   const hint = el('div', 'qhint'); hint.hidden = true; qp.append(hint);
   if (canQuote) qp.append(go);
@@ -4252,12 +4271,12 @@ function reviewBs(r, pane, host) {
   const tot = el('div', 'total qtotal'), tv = el('b'); tot.append(el('span', null, 'Quote, INR'), tv); qp.append(tot);
   const go = el('button', 'btn');
   const preview = (ok, F) => {
-    const y = +ci.value || 0, z = +mi.value || 0, d = +di.value || 0, x = Number(b.list_usd), land = x * y + Number(b.list_inr || 0), pre = land / (1 - z / 100);
+    const y = +ci.value || 0, z = mval(mi) || 0, d = +di.value || 0, x = Number(b.list_usd), land = x * y + Number(b.list_inr || 0), pre = (b.lines || []).reduce((s3, l) => s3 + Math.round((l.inr_each != null ? Number(l.inr_each) : Number(l.usd_each) * y) / (1 - z / 100)) * l.qty, 0);   // with margin, rounded per unit like the quote
     // same rounding as the server: each unit price rounded to the rupee, then times quantity; INR (CMS) lines take no CF
     const fin = F != null ? F : (b.lines || []).reduce((s, l) => s + Math.round((l.inr_each != null ? Number(l.inr_each) : Number(l.usd_each) * y) / (1 - z / 100) * (1 - d / 100)) * l.qty, 0);
-    sx.textContent = usd(x); sl.textContent = inr(land); sm.textContent = ok ? inr(pre) : '-'; sd.textContent = ok ? '− ' + inr(pre - fin) + ' (' + d + '%)' : '-'; tv.textContent = ok ? inr(fin) : '-';
+    sx.textContent = usd(x); sl.textContent = inr(land); sm.textContent = ok ? inr(pre) : '-'; sd.textContent = ok ? (pre - fin >= 0 ? '− ' + inr(pre - fin) : '+ ' + inr(fin - pre)) + ' (' + d + '%)' : '-'; tv.textContent = ok ? inr(fin) : '-';
   };
-  if (last) qp.append(el('div', 'note', `R${last.revision}: INR ${inr(last.quote_inr)} · margin ${last.margin_pct}% · discount ${last.discount_pct}% · CF ${last.cf}`));
+  if (last) qp.append(el('div', 'note', `R${last.revision}: INR ${inr(last.quote_inr)} · margin ${+Number(last.margin_pct).toFixed(2)}% · discount ${+Number(last.discount_pct).toFixed(2)}% · CF ${last.cf}`));
   const hint = el('div', 'qhint'); hint.hidden = true; qp.append(hint);
   if (isEditable(c.status)) qp.append(go);
   wireQuote({ c, last: asks ? null : last, mi, di, ci, vi, go, hint, preview, ok: canQuote, fixable: !asks, items: y => quoteItems(c, b.lines || [], y),
