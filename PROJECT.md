@@ -1,4 +1,4 @@
-# Quote Desk — PROJECT.md (v3.3.0, 13 Dec 2026)
+# Quote Desk — PROJECT.md (v3.3.1, 13 Dec 2026)
 
 ## Aim
 When a partner sends a requirement for tvONE, BrightSign or Green Hippo, every Cavitak user wants to produce the right quote from that requirement on their own, in one app, so that presales are independent and the product lead only steps in to set or adjust prices, approve discounts and read how cases are going.
@@ -51,14 +51,14 @@ Navigation — phone: bottom tabs Cases · Library · Dashboard · + (New case),
 - **Landing** — our cost in rupees: USD × CF, or INR as bought (not cost price, buy price on screen).
 - **CF** — conversion factor: landed rupees per US dollar of list price, including duty and freight.
 - **Margin** — the % the lead applies: price = landing ÷ (1 − margin). 20% means ÷ 0.80 (not markup).
-- **Net margin** — margin left after discount, fixed prices and extra lines (not "margin after discount", "after disc.").
+- **Net margin** — margin left after discount, fixed prices and extra lines; the one name on every screen (not "margin after discount", "after disc.").
 - **Floor** — lowest net margin allowed per brand (15%); below it the lead must confirm.
 - **Discount** — % off the standard price, always approved by the lead.
 - **Build** — one BrightSign line set: player + storage + Wi-Fi, shown as one line ("XT2145 with 128 GB microSD").
 - **Extra line** — a custom item (installation, cable kit, freight) with typed price and its own GST rate.
 - **Statuses** — Draft · Waiting for lead (submitted) · Returned · Quoted (counts as sent) · Revised · Won · Lost.
 - **PO** — partner's purchase order recorded on Won; everything after it is in Kavitech One.
-*(Glossary proposed by Claude; the lead said some terms differ — corrections pending.)*
+*(Kept as proposed; the lead can change any term at any time.)*
 
 ## Data model (schema `quotedesk`)
 - `cases` — brand, case_no (`case_seq`, never rolled back), project, partner (id or name, may be blank), partner_state, end customer, bill_from, requirement (`bs_req` builds/cms, `bs_lines`, `gh_req`, `corio`), `extra_lines`, status, follow_up, tender/GeM fields, PO no/date/value, close reason/competitor, payment_terms/delivery_terms, bs_bundle, disc_request_pct/note.
@@ -98,16 +98,15 @@ Not yet: BrightSign CMS CP option and the 25-player rule on screen; linked cases
 - Logic is protected; the interface is redesigned as a whole when it changes.
 
 ## Known limitations
-- No automated test suite (lost 10 Dec); checks are by hand and by screenshot harness.
-- Screen GST ignores extra-line rates (PDF/Excel are correct) — see audit.
-- Re-downloading an old quote prints today's terms, warranty, HSN and GSTIN (prices stay correct).
+- Automated tests: 23 checks (worked example first, GST, target and fixed prices, approval, extra lines, branch guard) in the workspace `qd-test/unit.js`, with a private copy in the Project (`claude/tests/`). Not in the public repo because the test data holds partner names and prices.
 - Finance role sees lead screens and costs; no finance user exists yet.
+- Re-downloading an old quote prints today's terms, warranty, HSN and GSTIN (prices stay correct) — fix soon.
 - Prices missing: 24 tvONE, 8 Green Hippo, 28 CMS (Korbyt, Pickcel, on-premise), local SSD 256 GB. AP and CP prices are loaded; CP is not yet offered on screen. Pickcel 1-year cloud cost is a stand-in ₹14,092.
 - Old function `qd_quote_create_v3` still callable (lead-only).
 - Date boxes show the device's date format; many alert/confirm pop-ups.
 
 ## Current status
-v3.3.0 live, used by the lead; presales not yet signed in. 15 real cases (BrightSign 9, tvONE 5, Green Hippo 1).
+v3.3.1 live, used by the lead; presales not yet signed in. 15 real cases (BrightSign 9, tvONE 5, Green Hippo 1).
 
 ## Progress log
 - 13 Dec: v3.0 Ledger design and section bar.
@@ -115,13 +114,13 @@ v3.3.0 live, used by the lead; presales not yet signed in. 15 real cases (Bright
 - 13 Dec: v3.2 extra lines with own GST; real margin per revision; GST split by rate on files.
 - 13 Dec: AP and CP prices loaded from the Tier 3 sheet; SB retired; every player and storage price checked against it.
 - 13 Dec: v3.3 discount requests on every brand and for BU heads; full code and database audit.
+- 13 Dec: v3.3.1 tests rebuilt; screen GST uses each extra line's rate; "No CMS" kept on save; discount approval keeps fixed prices; quote files refuse an unknown billing branch; extra lines checked before saving; one name per figure (Net margin, Quote).
 
 ## Next steps
-1. Must-fix items from the 13 Dec audit.
-2. Rebuild the automated tests (worked example first).
-3. BrightSign CMS: offer CP with its quantity, default to no CMS below 25 players.
-4. From the lead: glossary corrections, local SSD cost, missing prices, BU heads' emails, Mumbai GSTIN.
-5. Presales go-live.
+1. Fix-soon items from the 13 Dec audit (old quotes reprint their own terms; preview and target-price edge cases; style clean-up).
+2. BrightSign CMS: offer CP with its quantity, default to no CMS below 25 players.
+3. From the lead: glossary corrections, local SSD cost, missing prices, BU heads' emails, Mumbai GSTIN.
+4. Presales go-live.
 
 ## Instruction notes
 - "Quoted" means sent to the partner; no separate Sent status.

@@ -859,7 +859,7 @@ nav.tabs #tabNew{border-radius:14px;box-shadow:none}
         <div class="ghead" role="presentation">BrightSign instant quotes</div>
         <div class="adm three"><label>CF<input type="number" id="sCf" min="50" max="250" step="1"></label>
         <label>Margin %<input type="number" id="sMargin" min="0" max="99" step="0.5"></label></div>
-        <div class="ghead" role="presentation">Margin floor, after discount</div>
+        <div class="ghead" role="presentation">Net margin floor</div>
         <div class="adm three"><label>tvONE %<input type="number" id="sFloorTv" min="0" max="90" step="0.5"></label>
         <label>BrightSign %<input type="number" id="sFloorBs" min="0" max="90" step="0.5"></label>
         <label>Green Hippo %<input type="number" id="sFloorGh" min="0" max="90" step="0.5"></label></div>
@@ -870,7 +870,7 @@ nav.tabs #tabNew{border-radius:14px;box-shadow:none}
       <div class="row"><button class="btn" id="sSave">Save settings</button></div>
     </div>
     <div class="card"><div class="row between"><h2>Green Hippo prices</h2><span class="chip" id="ghpCount"></span></div><p class="note">Buy prices for the servers, FX4 and options the sizing uses. USD lines take the CF you set on each quote; INR lines don't.</p><div class="list" id="ghpBox"></div></div>
-    <div class="card"><div class="row between"><h2>Margin tracking</h2><span class="chip" id="mgCount"></span></div><div class="row"><p class="note" style="flex:1">Margin after discount on every quote, against the floors above. Only you can issue a quote below the floor.</p><label style="flex:0 0 140px">Period<select id="mgDays"><option value="30">30 days</option><option value="90" selected>90 days</option><option value="365">1 year</option></select></label></div><div class="list" id="mgBox"></div></div>
+    <div class="card"><div class="row between"><h2>Margin tracking</h2><span class="chip" id="mgCount"></span></div><div class="row"><p class="note" style="flex:1">Net margin on every quote, against the floors above. Only you can issue a quote below the floor.</p><label style="flex:0 0 140px">Period<select id="mgDays"><option value="30">30 days</option><option value="90" selected>90 days</option><option value="365">1 year</option></select></label></div><div class="list" id="mgBox"></div></div>
     <div class="card"><div class="row between"><h2>Missing prices</h2><span class="chip warn" id="mpCount"></span></div><div class="list" id="mpBox"></div></div>
     <div class="card"><div class="row between"><div class="row" style="gap:10px;align-items:center"><img class="secart" id="pplArt" alt="" width="52" height="52"><h2>People</h2></div><span class="note">Each new login or reset gets its own one-time password, changed at first sign-in</span></div><div class="list" id="pplBox"></div></div>
     <div class="card" id="termsCard"><h2>Quote terms</h2>
@@ -1027,7 +1027,7 @@ nav.tabs #tabNew{border-radius:14px;box-shadow:none}
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v3.3.0';
+const APP_VERSION = 'v3.3.1';
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
 const ICONS = {
@@ -1118,7 +1118,7 @@ function quoteHead(c, cq, label) {
   const exp = cq.valid_till && cq.valid_till < todayISO();
   chips.append(el('span', 'chip ' + (exp ? 'bad' : 'ok'), cq.valid_till ? (exp ? 'Expired ' : 'Valid till ') + fdate(cq.valid_till) : 'Current'));
   if (Number(cq.discount_pct) > 0) chips.append(el('span', 'chip', Number(cq.discount_pct) + '% discount'));
-  t.append(el('span', 'qhl', label || 'Customer quote'), el('h2', 'qhn', `${c.case_no}-R${cq.revision}`), chips);
+  t.append(el('span', 'qhl', label || 'Quote'), el('h2', 'qhn', `${c.case_no}-R${cq.revision}`), chips);
   w.append(t, i); return w;
 }
 function artRow(name, kids, cls) { const r = el('div', 'artrow' + (cls ? ' ' + cls : '')), i = document.createElement('img'); i.src = ART[name]; i.alt = ''; i.width = 76; i.height = 76; i.decoding = 'async'; const t = el('div'); kids.forEach(k => k && t.append(typeof k === 'string' ? el('span', 'note', k) : k)); r.append(i, t); return r; }
@@ -1346,6 +1346,8 @@ const BR_FALLBACK = { code: 'GJ', label: 'Ahmedabad (Gujarat)', state: 'Gujarat'
 const branches = () => (SET && Array.isArray(SET.branches) && SET.branches.length) ? SET.branches : [BR_FALLBACK];
 const branchOf = code => branches().find(b => b.code === code) || branches()[0];
 const billOf = c => (c && (c.bill_from || BRAND_BRANCH()[c.brand])) || 'GJ';
+// Quote files print the billing branch's GSTIN and decide CGST/SGST against its state: never guess it
+function branchSure(c) { const code = billOf(c), ok = SET && Array.isArray(SET.branches) && SET.branches.some(b => b.code === code); if (!ok) throw new Error('the billing branch (' + code + ') could not be loaded. Refresh the page and try again.'); }
 const BRAND_BRANCH = () => Object.assign({ brightsign: 'GJ', tvone: 'KA', greenhippo: 'KA' }, (SET && SET.brand_branch) || {});
 const COMPANY = () => Object.assign({ name: 'CAVITAK MARKETING PVT. LTD.', email: 'info@cavitak.com', phone: '', pan: '', cin: '' }, (SET && SET.company) || {});
 // The supply is within one state when the partner is in the state of the billing branch
@@ -1399,7 +1401,14 @@ function extrasCard(c, after) {
   };
   add.onclick = () => { rows.push({ desc: '', qty: 1, price: '', gst: 18 }); draw(); save.disabled = false; const last = list.querySelector('.xrow:last-child input'); if (last) last.focus(); };
   save.disabled = true;
+  // every line needs a description, a whole quantity of 1 or more, a price above 0 and a GST rate of 0 to 40%
+  const lineErr = () => { for (let i = 0; i < rows.length; i++) { const x = rows[i], n = `Line ${i + 1}: `, has = v => v !== '' && v != null;
+    if (!String(x.desc || '').trim()) { if (has(x.price)) return n + 'add a description, or remove the line.'; continue; }
+    if (!(Number.isInteger(+x.qty) && +x.qty >= 1)) return n + 'quantity must be a whole number, 1 or more.';
+    if (!has(x.price) || !(+x.price > 0)) return n + 'enter the price each, above ₹0.';
+    if (!has(x.gst) || !(+x.gst >= 0 && +x.gst <= 40)) return n + 'enter the GST rate, 0 to 40%.'; } return null; };
   save.onclick = async () => {
+    const bad = lineErr(); if (bad) { msg.hidden = false; msg.className = 'qhint bad'; msg.textContent = bad; return; }
     save.disabled = true; msg.hidden = true;
     try { const r = await rpc('qd_case_extras', { p_case: c.id, p_lines: rows.filter(x => String(x.desc || '').trim()) }); c.extra_lines = r.extra_lines; const was = c.status; c.status = r.status;
       toast(was !== r.status ? 'Extra lines saved. Generate a new quote to include them.' : 'Extra lines saved'); if (after) after(); }
@@ -1431,8 +1440,8 @@ function gstTerms(c, rate) {
 }
 // On screen: subtotal and GST lines small, the grand total large.
 // On screen the quote is talked about before GST: that figure is large; GST and the total with GST sit below it, smaller.
-function gstBlock(amt, rate, st, bill) {
-  const w = el('div'), rows = gstRows(amt, rate, st, bill), g = rows[rows.length - 1];
+function gstBlock(amt, rate, st, bill, extras) {
+  const w = el('div'), rows = gstRows(amt, rate, st, bill, extras), g = rows[rows.length - 1];
   const t = el('div', 'total qtotal'), tb = el('b', null, inr(rows[0][1])); t.append(el('span', null, 'Quote value, INR (before GST)'), tb); w.append(t);
   rows.slice(1, -1).forEach(([k, v]) => { const d = el('div', 'gst'); d.append(el('span', null, k), el('span', null, inr(v))); w.append(d); });
   const gt = el('div', 'gst gtot'); gt.append(el('span', null, 'Total with GST'), el('span', null, inr(g[1]))); w.append(gt);
@@ -1924,8 +1933,8 @@ function caseStats(c, lead) {
     if (c.margin_pct != null) {
       const eff = c.net_margin_pct != null ? Number(c.net_margin_pct) : (1 - (1 - Number(c.margin_pct) / 100) / (1 - Number(c.discount_pct || 0) / 100)) * 100;
       const floor = Number(SET[{ brightsign: 'margin_floor_bs', greenhippo: 'margin_floor_gh' }[c.brand] || 'margin_floor_tvone'] || 0);
-      cell('Margin', eff.toFixed(1) + '%', floor > 0 ? (eff < floor ? 'bad' : eff < floor + 3 ? 'warn' : 'ok') : null);
-    } else cell('Margin', '—');
+      cell('Net margin', eff.toFixed(1) + '%', floor > 0 ? (eff < floor ? 'bad' : eff < floor + 3 ? 'warn' : 'ok') : null);
+    } else cell('Net margin', '—');
   } else {
     const exp = c.valid_till && c.valid_till < todayISO();
     cell('Valid till', c.valid_till ? fdate(c.valid_till).replace(/ \d{4}$/, '') : '—', exp && ['quoted', 'revised'].includes(c.status) ? 'bad' : null);
@@ -2141,7 +2150,7 @@ async function saveCaseNow() {
   if (!namesOk()) return false;
   if (!quoteDropOk(ED, $('ePartner').value.trim(), $('eState').value, $('eEnd').value.trim())) return false;
   errBox('eErr', null); $('eSave').disabled = true;
-  try { const sent = payload(); const c = await rpc('qd_case_save', { p: sent }); const cfg = ED.cfg, list = ED.ledList, ack = ED.ack, ackSig = ED.ackSig, cq = ED.cq, pid = ED.partner_id, req = ED.req; ED = c; ED.req = req; ED.ackSig = ackSig; if (pid !== sent.partner_id) { ED.partner_id = pid; UNSAVED = true; } ED.cfg = cfg; ED.ledList = list; ED.ack = ack; ED.cq = cq; UNSAVED = false; $('eCaseNo').textContent = c.case_no; if (/^#new/.test(location.hash)) { history.replaceState(null, '', '#case/' + c.id); LASTHASH = location.hash; } return true; }
+  try { const sent = payload(); const c = await rpc('qd_case_save', { p: sent }); const cfg = ED.cfg, list = ED.ledList, ack = ED.ack, ackSig = ED.ackSig, cq = ED.cq, pid = ED.partner_id, req = ED.req, who = { presales_name: ED.presales_name, presales_phone: ED.presales_phone, pc: ED.pc }; ED = Object.assign(c, who); ED.req = req; ED.ackSig = ackSig; if (pid !== sent.partner_id) { ED.partner_id = pid; UNSAVED = true; } ED.cfg = cfg; ED.ledList = list; ED.ack = ack; ED.cq = cq; UNSAVED = false; $('eCaseNo').textContent = c.case_no; if (/^#new/.test(location.hash)) { history.replaceState(null, '', '#case/' + c.id); LASTHASH = location.hash; } return true; }
   catch (e) { errBox('eErr', e); return false; }
   finally { $('eSave').disabled = false; }
 }
@@ -2371,7 +2380,7 @@ function wireQuote(o) {
   [mi, di, ci, vi].forEach(i => i.addEventListener('keydown', e => { if (e.key === 'Enter' && !go.disabled) { e.preventDefault(); go.click(); } }));
   go.onclick = async () => {
     if (quoteFieldsCheck(mi, di, ci, vi) || o.busy) { o.touched = true; return refresh(); }
-    if (o.low && !confirm('The margin after discount is below your floor. Issue this quote anyway?')) return;
+    if (o.low && !confirm('The net margin is below your floor. Issue this quote anyway?')) return;
     o.busy = true; go.disabled = true;
     try {
       const q = await rpc('qd_quote_create_v4', { p_case: c.id, p_margin_pct: mval(mi), p_discount_pct: +(di.value || 0), p_cf: +ci.value, p_valid_till: vi.value || null, p_seen: c.updated_at, p_fixed: fixedPayload() });
@@ -2410,8 +2419,8 @@ function drawDial(box, eff, floor, show) {
   if (floor > 0) { const [a, b] = pt(floor / max, R - 11), [c2, d] = pt(floor / max, R + 11); g += `<line x1="${a}" y1="${b}" x2="${c2}" y2="${d}" stroke="var(--fg)" stroke-width="2.5" stroke-linecap="round"/>`; }
   g += `<text x="12" y="80" font-size="11" fill="var(--mute)" text-anchor="middle" font-family="var(--mono)">0</text><text x="118" y="80" font-size="11" fill="var(--mute)" text-anchor="middle" font-family="var(--mono)">${max}%</text>`;
   box.className = 'dial ' + cls;
-  box.innerHTML = `<svg viewBox="0 0 132 82" aria-hidden="true">${g}</svg><div class="dtxt"><b>${eff.toFixed(1)}%</b><small>Margin after discount</small><small>${floor > 0 ? (eff < floor ? `Below your ${floor}% floor` : `Floor ${floor}%`) : 'No floor set for this brand'}</small></div>`;
-  box.setAttribute('role', 'img'); box.setAttribute('aria-label', `Margin after discount ${eff.toFixed(1)}%` + (floor > 0 ? (eff < floor ? `, below the ${floor}% floor` : `, floor ${floor}%`) : ''));
+  box.innerHTML = `<svg viewBox="0 0 132 82" aria-hidden="true">${g}</svg><div class="dtxt"><b>${eff.toFixed(1)}%</b><small>Net margin</small><small>${floor > 0 ? (eff < floor ? `Below your ${floor}% floor` : `Floor ${floor}%`) : 'No floor set for this brand'}</small></div>`;
+  box.setAttribute('role', 'img'); box.setAttribute('aria-label', `Net margin ${eff.toFixed(1)}%` + (floor > 0 ? (eff < floor ? `, below the ${floor}% floor` : `, floor ${floor}%`) : ''));
 }
 
 /* ================= Dashboard ================= */
@@ -2589,7 +2598,7 @@ function drawDash(D, still) {
   if (lead) {
     const fl = D.tiles.floors || {}, fmax = Math.max(Number(fl.tvone) || 0, Number(fl.brightsign) || 0, Number(fl.greenhippo) || 0), am = T.avg_margin;
     const s4 = el('span', 'dsub'); s4.append(T.below_floor ? el('span', 'dpill bad', T.below_floor + ' below floor') : el('span', 'note', fmax ? 'none below floor' : 'no floors set'), (am != null && T.avg_margin_prev != null ? deltaPill(am, T.avg_margin_prev, 'pts') : null) || '');
-    tiles.append(dtile('percent', 'Avg margin after discount', am == null ? '—' : am + '%', s4, ring(am || 0, T.below_floor ? 'bad' : 'info', '')));
+    tiles.append(dtile('percent', 'Average net margin', am == null ? '—' : am + '%', s4, ring(am || 0, T.below_floor ? 'bad' : 'info', '')));
   }
   g.append(tiles);
   /* chart + brand donut */
@@ -2728,7 +2737,7 @@ async function openView(id) {
   if (cq) {
     q.append(quoteHead(c, cq, 'Quote'));
     if (cq.lines && cq.lines.length) q.append(bsQuoteTable(cq.lines, cq.quote_inr, cq, c.partner_state, billOf(c)));
-    else q.append(gstBlock(Math.round(Number(cq.quote_inr)), cq.gst_rate, c.partner_state, billOf(c)));
+    else q.append(gstBlock(Math.round(Number(cq.quote_inr)), cq.gst_rate, c.partner_state, billOf(c), extrasOf(cq.lines || cq.build)));
     const g = el('div', 'docs'), ctx = { c, cq, cfg: r.corio ? corioCfg(r.corio, c) : r.config, presales: r.presales_name, phone: r.presales_phone };
     const mk = (label, fn) => { const b = el('button', 'btn ghost', label); b.onclick = async () => { b.disabled = true; try { await fn(ctx); } catch (e) { alert('Could not create the file: ' + e.message); } finally { b.disabled = false; } }; return b; };
     if (c.brand === 'tvone') { if (ctx.cfg) g.append(mk('Quote PDF', quotePdf), mk('Quote Excel', quoteXlsx)); } else g.append(mk('Quote PDF', bsQuotePdf), mk('Quote Excel', bsQuoteXlsx));
@@ -3057,6 +3066,7 @@ function quoteData(ctx) {
     terms: ['Prices are in Indian Rupees for the configuration described, quoted as a single line item.'].concat(gstTerms(c, q.gst_rate), q.valid_till ? ['This quote is valid until the date shown above.'] : []) };
 }
 async function quotePdf(ctx) {
+  branchSure(ctx.c);
   await need('jspdf'); const d = pdfNew(), Q = quoteData(ctx);
   let y = pdfHeader(d, 'QUOTATION', Q.no);
   y = pdfMeta(d, Q.meta, y) + 2;
@@ -3133,6 +3143,7 @@ function xlFrom(ws, range, bill) {
 }
 function xlLegal(ws, bill) { const br = branchOf(bill), esc = t => String(t).replace(/&/g, '&&'); ws.headerFooter.oddFooter = `&L&7${esc(COMPANY().name)} · GSTIN ${esc(br.gstin)}&R&7Page &P of &N`; }
 async function quoteXlsx(ctx) {
+  branchSure(ctx.c);
   await need('exceljs'); const Q = quoteData(ctx), wb = new ExcelJS.Workbook(); wb.creator = 'Quote Desk';
   const ws = wb.addWorksheet('Quote', { views: [{ showGridLines: false }], pageSetup: { paperSize: 9, orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 0, margins: { left: 0.5, right: 0.5, top: 0.6, bottom: 0.6, header: 0.3, footer: 0.3 } } });
   ws.columns = [{ width: 12 }, { width: 58 }, { width: 8 }, { width: 18 }, { width: 20 }];
@@ -3425,7 +3436,7 @@ function bsQuoteTable(lines, total, state, st, bill) {
   const box = el('div');
   box.append(qline(['Item', 'Qty', 'Unit, INR', 'Amount, INR'], 'h'));
   lines.forEach(l => { const it = el('span'), ds = el('span', 'note qdesc', l.desc || ''); if (l.desc && l.desc.length > 70) { ds.title = 'Tap to read all'; ds.onclick = () => ds.classList.toggle('open'); } else ds.classList.add('open'); it.append(el('b', 'mono', l.sku), ds); box.append(qline([it, String(l.qty), inr(l.sell_each), inr(l.sell)])); });
-  const sp = el('div'); sp.style.marginTop = '6px'; sp.style.paddingTop = '6px'; box.append(sp); sp.append(gstBlock(total, state && state.gst_rate, st, bill));
+  const sp = el('div'); sp.style.marginTop = '6px'; sp.style.paddingTop = '6px'; box.append(sp); sp.append(gstBlock(total, state && state.gst_rate, st, bill, extrasOf(lines)));
   return box;
 }
 function drawBsQuote() {
@@ -3448,7 +3459,7 @@ function drawBsQuoteBody() {
     return;
   }
   const h = el('div', 'row between'); h.append(el('h2', null, `Quote ${BS.case_no}-R${cq.revision}`), el('span', 'chip ok', cq.valid_till ? 'Valid till ' + fdate(cq.valid_till) : 'Current'));
-  box.append(['quoted', 'revised', 'won', 'lost', 'submitted'].includes(st) ? quoteHead(BS, cq, 'Your quote') : h, bsQuoteTable(cq.lines || [], cq.quote_inr, cq, BS.partner_state, billOf(BS)));
+  box.append(['quoted', 'revised', 'won', 'lost', 'submitted'].includes(st) ? quoteHead(BS, cq, 'Quote') : h, bsQuoteTable(cq.lines || [], cq.quote_inr, cq, BS.partner_state, billOf(BS)));
   if (Number(cq.discount_pct) > 0) box.append(el('p', 'note', `Includes the ${Number(cq.discount_pct)}% discount approved by the product lead.`));
   const g = el('div', 'docs'), ctx = { c: BS, cq, presales: BS.presales_name || ME.full_name, phone: BS.presales_phone || (!BS.presales_name || BS.presales_name === ME.full_name ? ME.phone : null) };
   const mk = (label, fn) => { const b = el('button', 'btn ghost', label); b.onclick = async () => { b.disabled = true; try { await fn(ctx); } catch (e) { alert('Could not create the file: ' + e.message); } finally { b.disabled = false; } }; return b; };
@@ -3491,7 +3502,7 @@ async function saveBsNow() {
     const c = await rpc('qd_case_save', { p: { id: BS.id, new_id: newKey(BS), brand: 'brightsign', project_name: $('bProject').value.trim(), partner_name: $('bPartner').value.trim(), partner_id: BS.partner_id || null,
       partner_state: $('bState').value, end_customer: $('bEnd').value.trim(), consultant: $('bCons').value.trim(), ...tenderPayload('b'),
       bs_lines: bsLines(), bs_req: { builds: BS.builds.filter(b => b.qty > 0).map(b => ({ player: b.player, qty: b.qty, storage: b.storage && b.storage !== 'none' ? b.storage : null, no_storage: b.storage === 'none', wifi: !!b.wifi })), cms: BS.cms || null, cms_none: !BS.cms && !!BS.cmsNone } } });
-    const keep = { qty: BS.qty, builds: BS.builds, cms: BS.cms, partner_id: BS.partner_id, cq: c.status === 'draft' ? null : BS.cq, presales_name: BS.presales_name };
+    const keep = { qty: BS.qty, builds: BS.builds, cms: BS.cms, cmsNone: BS.cmsNone, cmsLast: BS.cmsLast, partner_id: BS.partner_id, cq: c.status === 'draft' ? null : BS.cq, presales_name: BS.presales_name, presales_phone: BS.presales_phone, pc: BS.pc };
     BS = Object.assign(c, keep); BS.saved = bsSig(); BS.saved_pid = BS.partner_id || null; UNSAVED = false; $('bCaseNo').textContent = c.case_no; if (/^#new/.test(location.hash)) { history.replaceState(null, '', '#case/' + c.id); LASTHASH = location.hash; } drawBsState(); return true;
   } catch (e) { errBox('bErr', e); return false; }
   finally { $('bSave').disabled = false; }
@@ -3969,7 +3980,7 @@ async function drawMargins() {
   box.append(grid);
   if (Object.keys(byP).length) box.append(el('p', 'note', 'Below floor by presales: ' + Object.entries(byP).map(([k, v]) => `${k} ${v}`).join(' · ')));
   const t = el('table', 'mg'), h = el('tr');
-  ['Case', 'Brand', 'Presales', 'Rev', 'Quote, INR', 'Margin', 'Disc.', 'After disc.', 'Floor'].forEach(x => h.append(el('th', null, x))); t.append(h);
+  ['Case', 'Brand', 'Presales', 'Rev', 'Quote, INR', 'Margin', 'Disc.', 'Net margin', 'Floor'].forEach(x => h.append(el('th', null, x))); t.append(h);
   (low.length ? low : rows.slice(0, 15)).forEach(r => {
     const tr = el('tr'); tr.className = r.floor_pct > 0 && r.eff_pct < r.floor_pct ? 'low' : '';
     const a = el('a', null, r.case_no); a.href = '#case/' + r.case_id;
@@ -4203,7 +4214,7 @@ function drawGhState() {
   // quote and case tools
   const qc = $('gQuoteCard'), qb = $('gQuote'); qb.replaceChildren();
   if (GH.id && GH.cq) {
-    qb.append(quoteHead(GH, GH.cq, 'Ready to send to the partner'), bsQuoteTable(GH.cq.lines || [], GH.cq.quote_inr, GH.cq, GH.partner_state, billOf(GH)));
+    qb.append(quoteHead(GH, GH.cq, 'Quote'), bsQuoteTable(GH.cq.lines || [], GH.cq.quote_inr, GH.cq, GH.partner_state, billOf(GH)));
     const g = el('div', 'docs'), ctx = { c: GH, cq: GH.cq, presales: GH.presales_name || ME.full_name, phone: GH.presales_phone || (!GH.presales_name || GH.presales_name === ME.full_name ? ME.phone : null) };
     const mk = (label, fn) => { const bt = el('button', 'btn ghost', label); bt.onclick = async () => { bt.disabled = true; try { await fn(ctx); } catch (e) { alert('Could not create the file: ' + e.message); } finally { bt.disabled = false; } }; return bt; };
     g.append(waButton(GH, GH.cq), mk('Quote PDF', bsQuotePdf), mk('Quote Excel', bsQuoteXlsx)); qb.append(g);
@@ -4316,7 +4327,7 @@ function reviewGh(r, pane, host) {
     rc.append(tlx); B.append(rc);
   }
   if (r.customer_quote) {
-    const dc = el('div', 'card'); dc.append(quoteHead(c, r.customer_quote, 'Customer quote'), bsQuoteTable(r.customer_quote.lines || [], r.customer_quote.quote_inr, r.customer_quote, c.partner_state, billOf(c)));
+    const dc = el('div', 'card'); dc.append(quoteHead(c, r.customer_quote, 'Quote'), bsQuoteTable(r.customer_quote.lines || [], r.customer_quote.quote_inr, r.customer_quote, c.partner_state, billOf(c)));
     const g = el('div', 'docs'), ctx = { c, cq: r.customer_quote, presales: r.presales_name, phone: r.presales_phone };
     const mk = (label, fn) => { const bt = el('button', 'btn ghost', label); bt.onclick = async () => { bt.disabled = true; try { await fn(ctx); } catch (e) { alert('Could not create the file: ' + e.message); } finally { bt.disabled = false; } }; return bt; };
     g.append(waButton(c, r.customer_quote), mk('Quote PDF', bsQuotePdf), mk('Quote Excel', bsQuoteXlsx)); dc.append(g); B.append(dc);
@@ -4414,7 +4425,7 @@ function reviewBs(r, pane, host) {
   if (last) qp.append(el('div', 'note', `R${last.revision}: INR ${inr(last.quote_inr)} · margin ${+Number(last.margin_pct).toFixed(2)}% · discount ${+Number(last.discount_pct).toFixed(2)}% · CF ${last.cf}`));
   const hint = el('div', 'qhint'); hint.hidden = true; qp.append(hint);
   if (isEditable(c.status)) qp.append(go);
-  wireQuote({ c, last: asks ? null : last, mi, di, ci, vi, go, hint, preview, ok: canQuote, fixable: !asks, items: y => quoteItems(c, b.lines || [], y),
+  wireQuote({ c, last, mi, di, ci, vi, go, hint, preview, ok: canQuote, fixable: true, items: y => quoteItems(c, b.lines || [], y),
     label: d => asks ? `Approve ${d}% · issue R${last ? last.revision + 1 : 0}` : last ? `Generate re-quote R${last.revision + 1}` : 'Generate quote' });
   S.append(qp);
 
@@ -4440,7 +4451,7 @@ function reviewBs(r, pane, host) {
     rc.append(tlx); B.append(rc);
   }
   if (r.customer_quote) {
-    const dc = el('div', 'card'); dc.append(quoteHead(c, r.customer_quote, 'Customer quote'), bsQuoteTable(r.customer_quote.lines || [], r.customer_quote.quote_inr, r.customer_quote, c.partner_state, billOf(c)));
+    const dc = el('div', 'card'); dc.append(quoteHead(c, r.customer_quote, 'Quote'), bsQuoteTable(r.customer_quote.lines || [], r.customer_quote.quote_inr, r.customer_quote, c.partner_state, billOf(c)));
     const g = el('div', 'docs'), ctx = { c, cq: r.customer_quote, presales: r.presales_name, phone: r.presales_phone };
     const mk = (label, fn) => { const bt = el('button', 'btn ghost', label); bt.onclick = async () => { bt.disabled = true; try { await fn(ctx); } catch (e) { alert('Could not create the file: ' + e.message); } finally { bt.disabled = false; } }; return bt; };
     g.append(waButton(c, r.customer_quote), mk('Quote PDF', bsQuotePdf), mk('Quote Excel', bsQuoteXlsx)); dc.append(g); B.append(dc);
@@ -4474,6 +4485,7 @@ function bsQuoteData(ctx) {
     terms: ['Prices are in Indian Rupees for the items and quantities listed.'].concat(gstTerms(c, q.gst_rate), cloud ? ['CMS licences are per player for the tenure shown.'] : [], q.valid_till ? ['This quote is valid until the date shown above.'] : []) };
 }
 async function bsQuotePdf(ctx) {
+  branchSure(ctx.c);
   await need('jspdf'); const d = pdfNew(), Q = bsQuoteData(ctx);
   let y = pdfHeader(d, 'QUOTATION', Q.no, TAG(ctx));
   y = pdfMeta(d, Q.meta, y) + 2;
@@ -4487,6 +4499,7 @@ async function bsQuotePdf(ctx) {
   pdfFooter(d, billOf(ctx.c)); d.save(`Quote_${safe(ctx.c.project_name)}_${Q.no}.pdf`);
 }
 async function bsQuoteXlsx(ctx) {
+  branchSure(ctx.c);
   await need('exceljs'); const Q = bsQuoteData(ctx), wb = new ExcelJS.Workbook(); wb.creator = 'Quote Desk';
   const ws = wb.addWorksheet('Quote', { views: [{ showGridLines: false }], pageSetup: { paperSize: 9, orientation: 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 0, margins: { left: 0.5, right: 0.5, top: 0.6, bottom: 0.6, header: 0.3, footer: 0.3 } } });
   ws.columns = [{ width: 6 }, { width: 22 }, { width: 52 }, { width: 8 }, { width: 17 }, { width: 18 }];
