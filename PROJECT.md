@@ -1,14 +1,19 @@
 # Quote Desk — PROJECT.md
 
 ## Ultimate aim
-When a partner sends a site requirement for tvONE, BrightSign or Green Hippo, Cavitak presales want to turn it into a correct, GST-ready quote they can send on WhatsApp the same hour, so that Cavitak quotes faster than competitors while the product lead keeps control of price and margin.
+When a partner sends a requirement for tvONE, BrightSign or Green Hippo, every Cavitak user wants to produce the right quote from that requirement on their own, in one app, so that presales are independent and the product lead only steps in to set or adjust prices, approve discounts and read how cases are going.
 
 Success criteria (checkable):
-1. A BrightSign quote goes from New case to WhatsApp in under 5 minutes on a phone, with no help from the lead.
-2. A tvONE or Green Hippo case submitted by presales is quoted by the lead within one working day; the app shows how long each case waits.
-3. Every quote PDF and Excel has the right billing branch, GSTIN, GST split (CGST+SGST or IGST), HSN, warranty, validity and terms, with no manual editing.
-4. Margins, CF and buy prices are visible to the product lead only; no quote goes below the margin floor without the lead's say-so.
-5. Every won case carries its PO number, date and value, so won business can be reported by brand, region and presales.
+1. Independence: presales create, quote (BrightSign), submit (tvONE, Green Hippo), follow up, revise and close a case without calling the lead; the lead is needed only for pricing tvONE/Green Hippo and for discounts.
+2. Price control: the lead can change any price input (buy price, CF, margin, discount, a fixed line price, target price) and every quote after that uses it; nobody else sees cost or margin.
+3. Discount approval: a presales discount request reaches the lead with an alert, is approved or declined in one step, and the result is visible to presales at once.
+4. Analysis: the lead sees every case by status, brand, presales, region and age, with pipeline, win rate, margin and reasons for loss, without exporting to Excel.
+5. Practical scenarios: every scenario in the coverage list below is either handled in the app or has a stated workaround; none ends in a dead end or a hand-edited quote.
+
+## Practical scenario coverage (13 Dec 2026)
+Handled: instant BrightSign quote; tvONE via Calico PDF or CORIOmaster micro; Green Hippo sizing; discount request/approve/decline; return to presales with note; re-quote with new revision and fresh validity; expired quote warning; target price and fixed line prices; player+storage as one line; direct quote without partner; per-case payment/delivery terms; GST by billing branch; tender/GeM fields; won with PO; lost with reason and competitor; reopen; copy as new case; reassign a leaver's cases; BU head view-only; end-of-sale stock; price-change warning; follow-up reminders and phone alerts.
+Partly handled: PO value different from quote (recorded, not compared); price list change after a quote (warning only); tvONE fixed price (target price only); offline or weak signal (error message, no draft queue).
+Missing: extra line items (installation, cables, freight, services, custom item); one project needing two brands in one quote; part-won / split orders; same project entered twice by two presales (duplicate check); quote in USD for SEZ/export; Korbyt (Mumbai branch); proforma from a won case.
 
 ## Users
 - Product lead (Dipenkumar Gajjar): prices tvONE and Green Hippo, approves BrightSign discounts, sets prices, terms and floors, sees margins. Laptop and phone.
