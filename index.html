@@ -1023,7 +1023,7 @@ nav.tabs #tabNew{border-radius:14px;box-shadow:none}
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v3.0.0';
+const APP_VERSION = 'v3.1.0';
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
 const ICONS = {
@@ -2344,7 +2344,7 @@ function quoteItems(c, lines, y) {
   if (c && c.bs_bundle) (((c.bs_req || {}).builds) || []).filter(b2 => b2.storage && !b2.no_storage).forEach(b2 => {
     const pl = left.find(l => l.price_id === b2.player), st = left.find(l => l.price_id === b2.storage && l !== pl);
     if (!pl || !st || Number(pl.qty) !== Number(st.qty)) return;
-    out.push({ id: key(pl), name: pl.sku + ' + ' + st.sku, qty: Number(pl.qty), parts: [{ key: key(pl), cost: cost(pl) }, { key: key(st), cost: cost(st) }] });
+    out.push({ id: key(pl), name: pl.sku + ' with ' + storageWords(st), qty: Number(pl.qty), parts: [{ key: key(pl), cost: cost(pl) }, { key: key(st), cost: cost(st) }] });
     left = left.filter(l => l !== pl && l !== st);
   });
   left.forEach(l => out.push({ id: key(l), name: l.sku || l.label || l.item || 'Item', qty: Number(l.qty) || 1, parts: [{ key: key(l), cost: cost(l) }] }));
@@ -3188,8 +3188,9 @@ const pickable = p => p.group !== 'STORAGE' && p.group !== 'CLOUD' && !isWifi(p)
 const canWifi = p => !!p && ['LS', 'HD', 'XD', 'XT', 'XC'].includes(p.group) && p.variant !== 'win';
 const wifiItem = () => (CAT || []).find(p => p.sku === 'WD107') || (CAT || []).find(p => p.sku === 'WD105');
 const gbOf = s => +(((s.sku + ' ' + s.desc).match(/(\d+)\s*GB/i) || [, 0])[1]);
-const storageFor = p => !p || p.group === 'AU' || p.variant === 'win' ? [] : (CAT || []).filter(s => s.group === 'STORAGE' && (p.ssd || !/SSD/i.test(s.sku))).sort((a, b) => (/SSD/i.test(a.sku) - /SSD/i.test(b.sku)) || gbOf(a) - gbOf(b));
+const storageFor = p => !p || p.variant === 'win' ? [] : (CAT || []).filter(s => s.group === 'STORAGE' && (p.ssd || !/SSD/i.test(s.sku))).sort((a, b) => (/SSD/i.test(a.sku) - /SSD/i.test(b.sku)) || gbOf(a) - gbOf(b));
 const storageLabel = s => ((s.sku + ' ' + s.desc).match(/(\d+)\s*GB/i) || [, '?'])[1] + ' GB ' + (/SSD/i.test(s.sku) ? 'SSD' : 'microSD');
+const storageSrc = s => s.src === 'local' || /^LOCAL-/.test(s.sku) ? 'local' : 'brightsign';
 const playerQty = id => BS.builds.filter(b => b.player === id).reduce((t, b) => t + b.qty, 0);
 function bsLines() {
   const m = new Map(), add = (id, q) => { if (q > 0 && catById(id)) m.set(id, (m.get(id) || 0) + q); };
@@ -3330,7 +3331,11 @@ function buildList(p, editable) {
     q.append(minus, inp, plus); r.append(q);
     if (opts.length) {
       const sel = el('select'); sel.setAttribute('aria-label', 'Storage for this build');
-      [['', 'Choose storage…'], ['none', 'No storage (customer has own)']].concat(opts.map(o => [o.price_id, storageLabel(o)])).forEach(([v, l]) => { const o = el('option', null, l); o.value = v; o.selected = (b.storage || '') === v; if (!v) o.disabled = true; sel.append(o); });
+      const opt = (v, l, parent) => { const o = el('option', null, l); o.value = v; o.selected = (b.storage || '') === v; if (!v) o.disabled = true; (parent || sel).append(o); };
+      opt('', 'Choose storage…'); opt('none', 'No storage, customer has own');
+      [['local', 'Bought locally'], ['brightsign', 'From BrightSign, fitted by BrightSign']].forEach(([k, lab]) => {
+        const xs = opts.filter(o => storageSrc(o) === k); if (!xs.length) return;
+        const g = document.createElement('optgroup'); g.label = lab; xs.forEach(o => opt(o.price_id, storageLabel(o) + (k === 'local' ? ' · local' : ' · BrightSign'), g)); sel.append(g); });
       sel.classList.toggle('miss', !b.storage);
       sel.onchange = () => { b.storage = sel.value; bsChanged(); }; r.append(sel);
     }
@@ -4379,13 +4384,17 @@ function reviewBs(r, pane, host) {
 
 /* ---------- BrightSign quote files: one line per product ---------- */
 // When the case asks for it, print each player and the storage built into it as one line (one price per finished player)
+// "64 GB microSD" / "256 GB SSD" from a storage line, as SAP names the combined item
+const storageWords = st => { const t = (st.sku || '') + ' ' + (st.desc || ''); return ((t.match(/(\d+)\s*GB/i) || [, ''])[1] + ' GB ' + (/SSD/i.test(t) ? 'SSD' : 'microSD')).trim(); };
 function bundleLines(c, lines) {
-  let out = lines.map(l => ({ ...l }));
+  let out = lines.map(l => ({ ...l, sku: /^LOCAL-/.test(l.sku || '') ? storageWords(l) : l.sku }));
   if (!c || !c.bs_bundle) return out;
   (((c.bs_req || {}).builds) || []).filter(b => b.storage && !b.no_storage).forEach(b => {
-    const pl = out.find(l => l.price_id === b.player && !l._b), st = out.find(l => l.price_id === b.storage && !l._b && l !== pl);
+    // customer quotes carry no price ids: fall back to the player's code and a storage line of the same quantity
+    const pl = out.find(l => !l._b && (l.price_id ? l.price_id === b.player : l.sku === b.sku));
+    const st = out.find(l => !l._b && l !== pl && (l.price_id ? l.price_id === b.storage : l.group === 'STORAGE' && pl && Number(l.qty) === Number(pl.qty)));
     if (!pl || !st || Number(pl.qty) !== Number(st.qty)) return;   // only when every one of those players has its storage
-    Object.assign(pl, { desc: (pl.desc || '') + '\nSupplied with ' + (st.desc || st.sku) + (st.desc ? ' (' + st.sku + ')' : '') + ' fitted.', sell_each: Number(pl.sell_each) + Number(st.sell_each), sell: Number(pl.sell) + Number(st.sell), _b: true });
+    Object.assign(pl, { desc: pl.sku + ' with ' + storageWords(st) + '\n' + (pl.desc || ''), sell_each: Number(pl.sell_each) + Number(st.sell_each), sell: Number(pl.sell) + Number(st.sell), _b: true });
     out = out.filter(l => l !== st);
   });
   return out;
