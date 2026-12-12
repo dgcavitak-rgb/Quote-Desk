@@ -238,6 +238,8 @@ nav.tabs button[aria-pressed="true"]{color:var(--accent);background:color-mix(in
 @media (max-width:640px){.ppl{grid-template-columns:minmax(0,1fr)}.ppl .acts{justify-content:flex-start}}
 .toast{position:fixed;left:50%;bottom:88px;transform:translateX(-50%);max-width:min(92vw,520px);background:var(--fg);color:var(--panel);padding:11px 18px;border-radius:14px;font:500 13px var(--body);z-index:30;box-shadow:0 8px 24px rgba(0,0,0,.18)}
 .qhint{font-size:12px;color:var(--mute)} .qhint.bad{color:var(--bad)}
+.xlines{display:grid;gap:10px}.xlines h3{margin:0}.xrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:8px;align-items:end;padding-bottom:10px;border-bottom:1px solid var(--line)}.xrow .xdesc{grid-column:1/-1}.xrow .btn{min-height:40px}
+@media (max-width:640px){.xrow{grid-template-columns:repeat(3,minmax(0,1fr))}.xrow .btn{grid-column:1/-1;justify-self:start}}
 .qitems{display:grid;gap:6px;margin:10px 0}.qitems .trow{align-items:flex-end}.qitems .trow .btn{flex:0 0 auto}
 .qline{font-size:13px;align-items:center;flex-wrap:wrap;row-gap:6px}.qline>span:first-child{flex:1 1 100%}.qlr{margin-left:auto}.qline>span:first-child{min-width:0;overflow-wrap:anywhere}.qlr{display:flex;align-items:center;gap:8px;flex:0 0 auto}.qlr b{font-family:var(--mono);font-weight:600;white-space:nowrap}.qlr b.fx{color:var(--accent)}.qlr input{width:100px;min-height:32px;padding:4px 8px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -1009,6 +1011,7 @@ nav.tabs #tabNew{border-radius:14px;box-shadow:none}
     </div>
   </section>
 </div>
+<datalist id="gstRates"><option value="5"></option><option value="12"></option><option value="18"></option><option value="28"></option><option value="40"></option></datalist>
 <nav class="tabs" id="tabs" hidden>
   <button id="tabCases" aria-pressed="true">Cases</button>
   <button id="tabLib" aria-pressed="false">Library</button>
@@ -1023,7 +1026,7 @@ nav.tabs #tabNew{border-radius:14px;box-shadow:none}
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v3.1.0';
+const APP_VERSION = 'v3.2.0';
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
 const ICONS = {
@@ -1350,6 +1353,7 @@ const gstKind = (st, bill) => !st ? '' : String(st).trim().toLowerCase() === Str
 const HSN = () => Object.assign({ player: '8521 90 90', storage: '8523 51 00', processor: '8543 70 99', server: '8471 50 00', software: '9973 31' }, (SET && SET.hsn) || {});
 function hsnFor(l, brand) {
   const h = HSN(), g = String((l && l.group) || '').toUpperCase(), t = `${(l && l.sku) || ''} ${(l && l.model) || ''} ${(l && l.desc) || ''}`;
+  if (g === 'EXTRA') return (l && l.hsn) || '';
   if (brand === 'tvone') return h.processor;
   if (brand === 'greenhippo') return /fx4|datapath/i.test(t) ? h.processor : h.server;
   if (['AU', 'LS', 'HD', 'XD', 'XT', 'XC'].includes(g)) return h.player;   // players first: their descriptions mention microSD/SSD slots
@@ -1358,13 +1362,52 @@ function hsnFor(l, brand) {
   return h.player;
 }
 const warrantyLine = brand => ((SET && SET.warranty) || {})[brand] || '';
-function gstRows(amt, rate, st, bill) {
+const extrasOf = lines => (lines || []).filter(l => l.group === 'EXTRA').map(l => ({ amt: Number(l.sell) || 0, gst: Number(l.gst ?? 18) }));
+function gstRows(amt, rate, st, bill, extras) {
   const g = Number(rate ?? SET.gst_rate ?? 18), k = gstKind(st, bill);
+  const by = new Map([[g, amt]]); (extras || []).forEach(x => { by.set(g, by.get(g) - x.amt); by.set(x.gst, (by.get(x.gst) || 0) + x.amt); });
+  const parts = [...by].filter(([, a]) => a > 0).sort((a, b) => a[0] - b[0]);
+  if (parts.length > 1) {
+    const rows = [['Subtotal (INR)', amt, 'sub']]; let tax = 0;
+    parts.forEach(([r, a]) => { if (k === 'intra') { const h = Math.round(a * r / 200); tax += 2 * h; rows.push([`CGST @ ${r / 2}% on ${inr(a)}`, h, 'val'], [`SGST @ ${r / 2}% on ${inr(a)}`, h, 'val']); }
+      else { const t = Math.round(a * r / 100); tax += t; rows.push([`${k === 'inter' ? 'IGST' : 'GST'} @ ${r}% on ${inr(a)}`, t, 'val']); } });
+    rows.push(['Grand total (INR)', amt + tax, 'grand']); return rows;
+  }
   if (k === 'intra') { const h = Math.round(amt * g / 200); return [['Subtotal (INR)', amt, 'sub'], [`CGST @ ${g / 2}%`, h, g / 200], [`SGST @ ${g / 2}%`, h, g / 200], ['Grand total (INR)', amt + 2 * h, 'grand']]; }
   const t = Math.round(amt * g / 100);
   return [['Subtotal (INR)', amt, 'sub'], [k === 'inter' ? `IGST @ ${g}%` : `GST @ ${g}%`, t, g / 100], ['Grand total (INR)', amt + t, 'grand']];
 }
 // Lead only: payment and delivery wording for one case, printed on its quotes in place of the standard terms from Admin
+// Extra lines: installation, cable kit, freight, any custom item. Typed selling price, own GST rate, no HSN until set.
+function extrasCard(c, after) {
+  if (!c || !c.id || !ME || !['lead', 'presales'].includes(ME.role)) return null;
+  const open = !['won', 'lost'].includes(c.status), rows = (c.extra_lines || []).map(x => ({ ...x }));
+  const card = el('div', 'sub xlines'), head = el('div', 'row between');
+  head.append(el('h3', null, 'Extra lines'), el('span', 'note', rows.length ? rows.length + ' on this case' : 'Installation, cable kit, freight'));
+  const list = el('div', 'list'), msg = el('div', 'qhint'); msg.hidden = true;
+  const save = el('button', 'btn sm', 'Save extra lines'), add = el('button', 'btn ghost sm', 'Add a line'); add.type = save.type = 'button';
+  const draw = () => {
+    list.replaceChildren(...rows.map((x, i) => {
+      const r = el('div', 'xrow'), f = (lab, type, key, attrs) => { const l = el('label', null, lab), inp = el('input'); inp.type = type; Object.assign(inp, attrs || {}); inp.value = x[key] ?? ''; inp.disabled = !open;
+        inp.oninput = () => { x[key] = type === 'number' ? (inp.value === '' ? '' : +inp.value) : inp.value; save.disabled = !open; }; l.append(inp); r.append(l); return inp; };
+      f('Description', 'text', 'desc', { maxLength: 200, placeholder: 'e.g. Installation by Cavitak engineer, per site' }).closest('label').classList.add('xdesc');
+      f('Qty', 'number', 'qty', { min: 1, step: 1 }); f('Price each, ₹', 'number', 'price', { min: 1, step: 1 });
+      const g = f('GST %', 'number', 'gst', { min: 0, max: 40, step: 'any' }); g.setAttribute('list', 'gstRates');
+      if (open) { const del = el('button', 'btn ghost sm', 'Remove'); del.type = 'button'; del.setAttribute('aria-label', 'Remove this line'); del.onclick = () => { rows.splice(i, 1); draw(); save.disabled = false; }; r.append(del); }
+      return r; }));
+  };
+  add.onclick = () => { rows.push({ desc: '', qty: 1, price: '', gst: 18 }); draw(); save.disabled = false; const last = list.querySelector('.xrow:last-child input'); if (last) last.focus(); };
+  save.disabled = true;
+  save.onclick = async () => {
+    save.disabled = true; msg.hidden = true;
+    try { const r = await rpc('qd_case_extras', { p_case: c.id, p_lines: rows.filter(x => String(x.desc || '').trim()) }); c.extra_lines = r.extra_lines; const was = c.status; c.status = r.status;
+      toast(was !== r.status ? 'Extra lines saved. Generate a new quote to include them.' : 'Extra lines saved'); if (after) after(); }
+    catch (e) { msg.hidden = false; msg.className = 'qhint bad'; msg.textContent = e.message; save.disabled = false; }
+  };
+  draw(); card.append(head, el('p', 'note', 'Selling price is final: margin and discount do not apply. GST is 18% unless you change it. A change here needs a new quote revision.'), list, msg);
+  if (open) { const b = el('div', 'row'); b.append(add, save); card.append(b); }
+  return card;
+}
 function termsCard(c) {
   if (!ME || ME.role !== 'lead' || ['won', 'lost'].includes(c.status)) return null;
   const d = el('details', 'tdet'), title = x => 'Payment and delivery for this quote' + (x.payment_terms || x.delivery_terms ? ' · custom' : '');
@@ -1878,7 +1921,7 @@ function caseStats(c, lead) {
   cell('Quote', val != null ? (Number(val) >= 1e6 ? '₹ ' + (Number(val) / 1e5).toFixed(2) + ' L' : '₹ ' + inr(val)) : c.quote_revision != null ? 'R' + c.quote_revision : 'Not yet');
   if (lead) {
     if (c.margin_pct != null) {
-      const eff = (1 - (1 - Number(c.margin_pct) / 100) / (1 - Number(c.discount_pct || 0) / 100)) * 100;
+      const eff = c.net_margin_pct != null ? Number(c.net_margin_pct) : (1 - (1 - Number(c.margin_pct) / 100) / (1 - Number(c.discount_pct || 0) / 100)) * 100;
       const floor = Number(SET[{ brightsign: 'margin_floor_bs', greenhippo: 'margin_floor_gh' }[c.brand] || 'margin_floor_tvone'] || 0);
       cell('Margin', eff.toFixed(1) + '%', floor > 0 ? (eff < floor ? 'bad' : eff < floor + 3 ? 'warn' : 'ok') : null);
     } else cell('Margin', '—');
@@ -2256,13 +2299,14 @@ function wireQuote(o) {
       const r = el('div', 'kv qline'), nm = el('span', null, `${it.qty} × ${it.name}`), right = el('span', 'qlr'), each = el('b');
       right.append(each);
       let fin = null;
-      if (o.fixable) { fin = el('input'); fin.type = 'number'; fin.min = 1; fin.step = 1; fin.placeholder = 'Fixed ₹'; fin.title = 'Type a unit price to fix this line. Margin and discount then do not apply to it.'; fin.disabled = !o.ok; if (FX[it.id]) fin.value = FX[it.id];
+      if (it.extra) right.prepend(el('span', 'note', 'Extra line'));
+      else if (o.fixable) { fin = el('input'); fin.type = 'number'; fin.min = 1; fin.step = 1; fin.placeholder = 'Fixed ₹'; fin.title = 'Type a unit price to fix this line. Margin and discount then do not apply to it.'; fin.disabled = !o.ok; if (FX[it.id]) fin.value = FX[it.id];
         fin.addEventListener('input', () => { const v = Math.round(+fin.value); if (fin.value !== '' && v > 0) FX[it.id] = v; else delete FX[it.id]; o.touched = true; refresh(); }); right.append(fin); }
       r.append(nm, right); box.append(r); rows.push({ id: it.id, each, fin });
     });
     hint.before(box);
     // total for a margin and discount, with fixed lines kept at their price
-    const totalAt = (m, d) => o.items(+ci.value || 0).reduce((t, it) => t + it.qty * (FX[it.id] != null ? FX[it.id] : it.parts.reduce((u, pt) => u + Math.round(pt.cost / (1 - m / 100) * (1 - d / 100)), 0)), 0);
+    const totalAt = (m, d) => o.items(+ci.value || 0).reduce((t, it) => t + it.qty * (it.extra ? it.fixed : FX[it.id] != null ? FX[it.id] : it.parts.reduce((u, pt) => u + Math.round(pt.cost / (1 - m / 100) * (1 - d / 100)), 0)), 0);
     tb.onclick = () => {
       const its = o.items(+ci.value || 0), want = Math.round(+tin.value) * (single && its[0].qty > 1 ? its[0].qty : 1);
       tnote.hidden = false; tnote.className = 'qhint';
@@ -2285,10 +2329,11 @@ function wireQuote(o) {
     tin.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); tb.click(); } });
     o.calc = () => {
       const m = mval(mi) || 0, d = +di.value || 0, y = +ci.value || 0, its = o.items(y); let tot = 0, cost = 0;
-      its.forEach((it, i) => { const each = FX[it.id] != null ? FX[it.id] : it.parts.reduce((u, pt) => u + Math.round(pt.cost / (1 - m / 100) * (1 - d / 100)), 0);
+      let xt = 0;
+      its.forEach((it, i) => { const each = it.extra ? it.fixed : FX[it.id] != null ? FX[it.id] : it.parts.reduce((u, pt) => u + Math.round(pt.cost / (1 - m / 100) * (1 - d / 100)), 0); if (it.extra) xt += each * it.qty;
         if (rows[i]) { rows[i].each.textContent = '₹' + inr(each) + ' each'; rows[i].each.classList.toggle('fx', FX[it.id] != null); }
         tot += each * it.qty; cost += it.parts.reduce((u, pt) => u + pt.cost, 0) * it.qty; });
-      return { tot, eff: tot > 0 ? (1 - cost / tot) * 100 : 0 };
+      return { tot, xt, eff: tot - xt > 0 ? (1 - cost / (tot - xt)) * 100 : 0 };
     };
   }
   const fixedPayload = () => {
@@ -2307,7 +2352,7 @@ function wireQuote(o) {
   const sameTerms = () => last && ['quoted', 'revised'].includes(c.status) && fxSig() === fx0 && mval(mi) === +last.margin_pct && +(di.value || 0) === +last.discount_pct && +ci.value === +last.cf && (vi.value || null) === (last.valid_till || null);
   const refresh = () => {
     const err = quoteFieldsCheck(mi, di, ci, vi);
-    const cx = !err && o.calc ? o.calc() : null;
+    const cx = !err && o.calc ? o.calc() : null; window.__qx = cx ? cx.xt : 0;
     preview(!err, cx ? cx.tot : null);
     go.textContent = label(+(di.value || 0));
     const same = !err && sameTerms();
@@ -2338,6 +2383,7 @@ function wireQuote(o) {
   };
   refresh();
 }
+const extraItems = c => ((c && c.extra_lines) || []).map((x, i) => ({ id: 'x' + i, name: x.desc, qty: Number(x.qty) || 1, parts: [], fixed: Number(x.price) || 0, extra: true }));
 function quoteItems(c, lines, y) {
   const cost = l => l.inr_each != null ? Number(l.inr_each) : Number(l.usd_each) * y, key = l => l.price_id || l.sku;
   let left = lines.slice(); const out = [];
@@ -2347,8 +2393,8 @@ function quoteItems(c, lines, y) {
     out.push({ id: key(pl), name: pl.sku + ' with ' + storageWords(st), qty: Number(pl.qty), parts: [{ key: key(pl), cost: cost(pl) }, { key: key(st), cost: cost(st) }] });
     left = left.filter(l => l !== pl && l !== st);
   });
-  left.forEach(l => out.push({ id: key(l), name: l.sku || l.label || l.item || 'Item', qty: Number(l.qty) || 1, parts: [{ key: key(l), cost: cost(l) }] }));
-  return out;
+  left.forEach(l => out.push({ id: key(l), name: /^LOCAL-/.test(l.sku || '') ? storageWords(l) : (l.sku || l.label || l.item || 'Item'), qty: Number(l.qty) || 1, parts: [{ key: key(l), cost: cost(l) }] }));
+  return out.concat(extraItems(c));
 }
 // Half-circle gauge of the margin after discount, against the brand's floor: green above, amber within 3 points, red below.
 function drawDial(box, eff, floor, show) {
@@ -2656,7 +2702,7 @@ const netMargin = (m, dsc) => (m == null || dsc == null || Number(dsc) >= 100) ?
 function revRow(x, i, byPresales, brand) {
   const d = el('div', 'rev'), t = el('div', 'revt');
   t.append(el('b', null, 'R' + x.revision)); if (i === 0) t.append(el('span', 'chip ok', 'Current')); t.append(el('span', 'note', fdate(x.created_at) + (byPresales ? ' · by presales' : '')));
-  const facts = el('div', 'revf'), net = netMargin(x.margin_pct != null ? Number(x.margin_pct) : null, Number(x.discount_pct ?? 0));
+  const facts = el('div', 'revf'), net = x.net_margin_pct != null ? Number(x.net_margin_pct) : netMargin(x.margin_pct != null ? Number(x.margin_pct) : null, Number(x.discount_pct ?? 0));
   const floor = Number(SET[{ brightsign: 'margin_floor_bs', greenhippo: 'margin_floor_gh' }[brand] || 'margin_floor_tvone'] || 0);
   if (net != null) { const n = el('span', 'net' + (floor > 0 ? (net < floor ? ' bad' : net < floor + 3 ? ' warn' : ' ok') : ''), 'Net margin ' + net.toFixed(1) + '%'); n.title = floor > 0 ? 'Floor ' + floor + '%' : ''; facts.append(n); }
   [['Margin', x.margin_pct != null ? +Number(x.margin_pct).toFixed(2) + '%' : '–'], ['Discount', +Number(x.discount_pct ?? 0).toFixed(2) + '%'], ['CF', x.cf ?? '–']].forEach(([k, v]) => facts.append(el('span', null, k + ' ' + v)));
@@ -2725,7 +2771,7 @@ async function openReview(id) {
     if (sh.length) head.append(el('div', 'chip bad', 'Configuration short: ' + sh.join('; ') + '.')); }
   if (c.return_note) head.append(el('div', 'banner', 'Returned: ' + c.return_note));
   if (isEditable(c.status)) { const eb = el('button', 'btn ghost sm', 'Edit case'); eb.onclick = guarded(() => openEditor(c.id)); const rr = el('div', 'row'); rr.append(eb); head.append(rr); }
-  { const tc = termsCard(c); if (tc) head.append(tc); }
+  { const tc = termsCard(c); if (tc) head.append(tc); const xc = extrasCard(c, () => refreshAfter(c.id)); if (xc) head.append(xc); }
   H.append(head);
 
   /* configuration */
@@ -2782,7 +2828,7 @@ async function openReview(id) {
     const tot = el('div', 'total qtotal'), tv = el('b'); tot.append(el('span', null, 'Quote, INR'), tv); qp.append(tot);
     const preview = (ok, F) => {
       const x = Number(b.list_usd), y = +ci.value || 0, z = mval(mi) || 0, d = +di.value || 0, land = x * y, pre = land / (1 - z / 100), fin = F != null ? F : pre * (1 - d / 100);
-      sx.textContent = usd(x); sl.textContent = inr(land); sm.textContent = ok ? inr(pre) : '-'; sd.textContent = ok ? (pre - fin >= 0 ? '− ' + inr(pre - fin) : '+ ' + inr(fin - pre)) + ' (' + d + '%)' : '-'; tv.textContent = ok ? inr(fin) : '-';
+      sx.textContent = usd(x); sl.textContent = inr(land); sm.textContent = ok ? inr(pre) : '-'; { const X = +(window.__qx || 0), dd = pre - (fin - X); sd.textContent = ok ? (dd >= 0 ? '− ' + inr(dd) : '+ ' + inr(-dd)) + ' (' + +d.toFixed(2) + '%)' + (X ? ' · extra lines + ' + inr(X) : '') : '-'; } tv.textContent = ok ? inr(fin) : '-';
     };
     if (last) qp.append(el('div', 'note', `R${last.revision}: INR ${inr(last.quote_inr != null ? last.quote_inr : last.landing_inr)} · margin ${last.margin_pct != null ? last.margin_pct : '-'}% · discount ${last.discount_pct}% · CF ${last.cf}`));
     const hint = el('div', 'qhint'); hint.hidden = true; qp.append(hint);
@@ -2792,7 +2838,7 @@ async function openReview(id) {
       qp.append(go);
     }
     wireQuote({ c, last, mi, di, ci, vi, go, hint, preview, ok: canQuote && b.ok, label: () => last ? `Generate re-quote R${last.revision + 1}` : 'Approve and generate quote',
-      items: y => [{ id: 'all', name: cfg ? shortDesc(cfg).split(' (')[0] : 'Processor', qty: 1, parts: [{ key: 'all', cost: Number(b.list_usd) * y }] }] });
+      items: y => [{ id: 'all', name: cfg ? shortDesc(cfg).split(' (')[0] : 'Processor', qty: 1, parts: [{ key: 'all', cost: Number(b.list_usd) * y }] }].concat(extraItems(c)) });
     S.append(qp);
   }
 
@@ -2898,7 +2944,7 @@ const today = () => new Date().toLocaleDateString('en-IN', { day: '2-digit', mon
 const fdate = d => d ? new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '-';
 const safe = s => String(s || '').replace(/[^\w\-]+/g, '_').slice(0, 40);
 // Documents on the presales editor follow the processor picked: the Calico PDF, or the CORIO cards.
-function edDocs() { if (!ED) return; const i = PROC === 'corio' ? corioInfo(CSEL) : null; drawDocs($('eDocs'), { c: ED, cfg: i ? (i.cards ? corioCfg(i, ED) : null) : ED.cfg, cq: ED.cq, presales: ED.presales_name || ME.full_name, phone: ED.presales_phone || (!ED.presales_name || ED.presales_name === ME.full_name ? ME.phone : null), need: i ? 'Pick the CORIOmaster micro cards to enable the tender spec.' : '' }); }
+function edDocs() { if (!ED) return; if ($('eExtra') && ME.role === 'presales') $('eExtra').replaceChildren(...[extrasCard(ED, () => openEditor(ED.id))].filter(Boolean)); const i = PROC === 'corio' ? corioInfo(CSEL) : null; drawDocs($('eDocs'), { c: ED, cfg: i ? (i.cards ? corioCfg(i, ED) : null) : ED.cfg, cq: ED.cq, presales: ED.presales_name || ME.full_name, phone: ED.presales_phone || (!ED.presales_name || ED.presales_name === ME.full_name ? ME.phone : null), need: i ? 'Pick the CORIOmaster micro cards to enable the tender spec.' : '' }); }
 function drawDocs(box, ctx) {
   box.replaceChildren();
   if (!ctx.cfg) { box.append(el('p', 'note', ctx.need || 'Upload the Calico PDF to enable the tender spec.')); return; }
@@ -3012,8 +3058,9 @@ async function quotePdf(ctx) {
   let y = pdfHeader(d, 'QUOTATION', Q.no);
   y = pdfMeta(d, Q.meta, y) + 2;
   const cols = [{ h: 'Sr', w: 10, align: 'center' }, { h: 'Description', w: 98 }, { h: 'Qty', w: 14, align: 'center' }, { h: 'Unit price (INR)', w: 28, align: 'right' }, { h: 'Amount (INR)', w: CW - 150, align: 'right' }];
-  y = pdfTable(d, y, cols, [['1', Q.desc + '\nItem code: ' + Q.code + '\nHSN: ' + HSN().processor, '1', inr(Q.amt), inr(Q.amt)]], { fs: 9 });
-  y = pdfTotals(d, y, gstRows(Q.amt, ctx.cq.gst_rate, ctx.c.partner_state, billOf(ctx.c)));
+  const XS = (ctx.cq.lines || ctx.cq.build || []).filter(l => l.group === 'EXTRA'), base = Q.amt - XS.reduce((t, l) => t + Number(l.sell), 0);
+  y = pdfTable(d, y, cols, [['1', Q.desc + '\nItem code: ' + Q.code + '\nHSN: ' + HSN().processor, '1', inr(base), inr(base)]].concat(XS.map((l, i) => [String(i + 2), l.desc + (Number(l.gst) !== 18 ? `\nGST ${l.gst}%` : ''), String(l.qty), inr(l.sell_each), inr(l.sell)])), { fs: 9 });
+  y = pdfTotals(d, y, gstRows(Q.amt, ctx.cq.gst_rate, ctx.c.partner_state, billOf(ctx.c), extrasOf(ctx.cq.lines || ctx.cq.build)));
   y = pdfPorts(d, ctx.cfg, y + 10);
   d.setFont('helvetica', 'bold'); d.setFontSize(9); d.setTextColor(...PG.ink); d.text('Terms', PG.m, y + 2);
   y = pdfTerms(d, Q.terms, y + 8, () => pdfHeader(d, 'QUOTATION', Q.no)); y = pdfSign(d, y, () => pdfHeader(d, 'QUOTATION', Q.no)); if (false) Q.terms.forEach((t, i) => d.text('•  ' + t, PG.m, y + 8 + i * 5));
@@ -3052,7 +3099,7 @@ function xlTotals(ws, r, lc, col, rows, sumF) {
   rows.forEach(([k, v, kind], i) => {
     const row = ws.getRow(++r), last = kind === 'grand', cl = row.getCell(lc + 1);
     row.getCell(lc).value = k;
-    cl.value = kind === 'sub' ? { formula: sumF, result: v } : last ? { formula: `SUM(${col}${sub}:${col}${r - 1})`, result: v } : { formula: `ROUND(${col}${sub}*${kind},0)`, result: v };
+    cl.value = kind === 'val' ? v : kind === 'sub' ? { formula: sumF, result: v } : last ? { formula: `SUM(${col}${sub}:${col}${r - 1})`, result: v } : { formula: `ROUND(${col}${sub}*${kind},0)`, result: v };
     cl.numFmt = INRFMT;
     [lc, lc + 1].forEach(c => { const x = row.getCell(c); x.alignment = { horizontal: 'right' }; x.font = last ? { bold: true, size: 11 } : i === 0 ? { bold: true } : { color: { argb: XL.mute } };
       if (last) { x.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: XL.soft } }; x.border = { top: { style: 'medium', color: { argb: XL.amber } }, bottom: thin }; } });
@@ -3101,10 +3148,13 @@ async function quoteXlsx(ctx) {
   }
   r += 1; const hr = ws.getRow(r); hr.values = ['Sr', 'Description', 'Qty', 'Unit price (INR)', 'Amount (INR)'];
   [1, 3].forEach(c => hr.getCell(c).alignment = { horizontal: 'center' }); [4, 5].forEach(c => hr.getCell(c).alignment = { horizontal: 'right' }); xlHead(hr);
-  const lr = ws.getRow(++r), first = r; lr.values = [1, Q.desc + '\nItem code: ' + Q.code + '\nHSN: ' + HSN().processor, 1, Q.amt, { formula: `C${r}*D${r}`, result: Q.amt }];
+  const XS = (ctx.cq.lines || ctx.cq.build || []).filter(l => l.group === 'EXTRA'), base = Q.amt - XS.reduce((t, l) => t + Number(l.sell), 0);
+  const lr = ws.getRow(++r), first = r; lr.values = [1, Q.desc + '\nItem code: ' + Q.code + '\nHSN: ' + HSN().processor, 1, base, { formula: `C${r}*D${r}`, result: base }];
   lr.eachCell(c => { c.border = box; c.alignment = { vertical: 'top', wrapText: true }; }); lr.getCell(1).alignment = { horizontal: 'center', vertical: 'top' }; lr.getCell(3).alignment = { horizontal: 'center', vertical: 'top' };
   [4, 5].forEach(c => { lr.getCell(c).numFmt = INRFMT; lr.getCell(c).alignment = { horizontal: 'right', vertical: 'top' }; }); lr.height = estLines(Q.desc + '\nx', 62) * 15 + 8;
-  r = xlTotals(ws, r, 4, 'E', gstRows(Q.amt, ctx.cq.gst_rate, ctx.c.partner_state, billOf(ctx.c)), `SUM(E${first}:E${first})`);
+  XS.forEach((l, i) => { const xr = ws.getRow(++r); xr.values = [i + 2, l.desc + (Number(l.gst) !== 18 ? `\nGST ${l.gst}%` : ''), l.qty, Number(l.sell_each), { formula: `C${r}*D${r}`, result: Number(l.sell) }]; xr.eachCell(c => { c.border = box; c.alignment = { vertical: 'top', wrapText: true }; }); [4, 5].forEach(c => { xr.getCell(c).numFmt = INRFMT; xr.getCell(c).alignment = { horizontal: 'right', vertical: 'top' }; }); });
+  const lastLine = r;
+  r = xlTotals(ws, r, 4, 'E', gstRows(Q.amt, ctx.cq.gst_rate, ctx.c.partner_state, billOf(ctx.c), extrasOf(ctx.cq.lines || ctx.cq.build)), `SUM(E${first}:E${lastLine})`);
   r += 2; ws.getCell(r, 1).value = 'Processor configuration'; ws.getCell(r, 1).font = { bold: true };
   const cfg = ctx.cfg; (cfg.corio ? [['Item code', 'C3-503 CORIOmaster micro']].concat(cfg.corio.slots.map(x => ['Slot ' + x.slot, x.item ? x.label + ' (' + x.item + ')' : 'Empty']), [['Slot 4', 'S/PDIF 1-OUT (built in)'], ['Inputs', corioPorts(cfg.corio, 'in')], ['Outputs', corioPorts(cfg.corio, 'out')], ['Secure HTTPS CPU', cfg.corio.https ? 'Yes' : 'No']]) : [['Item code', cfg.product_code], ['Outputs 4K@60 HDMI', cfg.out_4k60], ['Inputs 4K@60 HDMI', cfg.in_4k60], ['Inputs 4K@30 HDMI', cfg.in_4k30], ['RefLock inputs', cfg.reflock], ['Audio I/O card (slot 11)', hasAudio(cfg) ? 'Yes' : 'No'], ['Redundant power supply', cfg.redundant_psu ? 'Yes' : 'No'], ['Fan filter', cfg.fan_filter || is2U(cfg.model) ? 'Yes' : 'No']])
     .forEach(([k, v]) => { r++; ws.getCell(r, 1).value = k; ws.mergeCells(r, 1, r, 2); ws.getCell(r, 1).font = { color: { argb: XL.mute } }; ws.mergeCells(r, 3, r, 5); ws.getCell(r, 3).value = v; ws.getCell(r, 3).alignment = { horizontal: 'left' }; ws.getCell(r, 3).font = { bold: true }; ws.getRow(r).eachCell({ includeEmpty: true }, cl => cl.border = { bottom: thin }); });
@@ -3380,6 +3430,7 @@ function drawBsQuote() {
   if (ME.role === 'presales' && ['quoted', 'revised'].includes(BS.status) && !bsDirty()) { const s = el('div', 'sub'); s.append(closeForm(BS)); $('bQuote').append(s); }
   else if (BS.id && ['draft', 'returned'].includes(BS.status) && !BS.cq) { const s = el('div', 'sub'); s.append(closeForm(BS)); $('bQuote').append(s); }
   if (closedNote(BS)) $('bQuote').append(closedNote(BS));
+  if (ME.role === 'presales' && BS.id) { const xc = extrasCard(BS, () => drawBsState()); if (xc) $('bQuote').append(xc); }
   if (BS.cq && BS.status !== 'draft') $('bQuote').append(caseTools(BS, () => drawBsState()));
 }
 function drawBsQuoteBody() {
@@ -4195,7 +4246,7 @@ function reviewGh(r, pane, host) {
     q.backup ? 'Backup server' : '', q.capture ? q.capture + ' capture card(s)' : ''].filter(Boolean).join(' · ');
   head.append(el('div', 'note', reqTxt));
   if (c.return_note && c.status === 'returned') head.append(el('div', 'banner', 'Returned: ' + c.return_note));
-  { const tc = termsCard(c); if (tc) head.append(tc); }
+  { const tc = termsCard(c); if (tc) head.append(tc); const xc = extrasCard(c, () => refreshAfter(c.id)); if (xc) head.append(xc); }
   H.append(head);
   const canQuote = ['submitted', 'quoted', 'revised'].includes(c.status);
   const oc = el('div', 'card'); oc.append(el('h3', null, 'Server options'));
@@ -4220,7 +4271,7 @@ function reviewGh(r, pane, host) {
   const preview = (ok, F) => {
     const y = +ci.value || 0, z = mval(mi) || 0, d = +di.value || 0, x = Number(b.list_usd || 0), land = x * y + Number(b.list_inr || 0), pre = (b.lines || []).reduce((s3, l) => s3 + Math.round((l.inr_each != null ? Number(l.inr_each) : Number(l.usd_each) * y) / (1 - z / 100)) * l.qty, 0);   // with margin, rounded per unit like the quote
     const fin = F != null ? F : (b.lines || []).reduce((s2, l) => s2 + Math.round((l.inr_each != null ? Number(l.inr_each) : Number(l.usd_each) * y) / (1 - z / 100) * (1 - d / 100)) * l.qty, 0);
-    sx.textContent = usd(x); sl.textContent = inr(land); sm.textContent = ok ? inr(pre) : '-'; sd.textContent = ok ? (pre - fin >= 0 ? '− ' + inr(pre - fin) : '+ ' + inr(fin - pre)) + ' (' + d + '%)' : '-'; tv.textContent = ok ? inr(fin) : '-';
+    sx.textContent = usd(x); sl.textContent = inr(land); sm.textContent = ok ? inr(pre) : '-'; { const X = +(window.__qx || 0), dd = pre - (fin - X); sd.textContent = ok ? (dd >= 0 ? '− ' + inr(dd) : '+ ' + inr(-dd)) + ' (' + +d.toFixed(2) + '%)' + (X ? ' · extra lines + ' + inr(X) : '') : '-'; } tv.textContent = ok ? inr(fin) : '-';
   };
   if (last) qp.append(el('div', 'note', `R${last.revision}: INR ${inr(last.quote_inr)} · margin ${+Number(last.margin_pct).toFixed(2)}% · discount ${+Number(last.discount_pct).toFixed(2)}% · CF ${last.cf}`));
   if (!b.ok && b.missing_prices && b.missing_prices.length) qp.append(el('div', 'banner', 'Set the buy price in Admin → Green Hippo prices for: ' + b.missing_prices.join(', ')));
@@ -4304,7 +4355,7 @@ function reviewBs(r, pane, host) {
   if (asks) { const bn = el('div', 'banner artrow'); { const im = document.createElement('img'); im.src = ART.discount; im.alt = ''; im.width = 56; im.height = 56; bn.append(im); } bn.append(el('b', null, `Presales asks for ${Number(c.disc_request_pct)}% discount`), document.createTextNode((c.disc_request_note ? ' · ' + c.disc_request_note : '') + ` · ${ageDays(c.disc_requested_at)}d ago`)); head.append(bn); }
   if (c.return_note && !asks) head.append(el('div', 'note', 'Last decline note: ' + c.return_note));
   if (isEditable(c.status)) { const eb = el('button', 'btn ghost sm', 'Edit products'); eb.onclick = guarded(() => openBsEditor(c.id, 'products')); const rr = el('div', 'row'); rr.append(eb); head.append(rr); }
-  { const tc = termsCard(c); if (tc) head.append(tc); }
+  { const tc = termsCard(c); if (tc) head.append(tc); const xc = extrasCard(c, () => refreshAfter(c.id)); if (xc) head.append(xc); }
   if (c.brand === 'brightsign' && !['won', 'lost'].includes(c.status)) {
     const bl = el('label', 'chk'), bx = el('input'); bx.type = 'checkbox'; bx.checked = !!c.bs_bundle;
     bl.append(bx, document.createTextNode(' Quote each player with its storage as one line'));
@@ -4342,7 +4393,7 @@ function reviewBs(r, pane, host) {
     const y = +ci.value || 0, z = mval(mi) || 0, d = +di.value || 0, x = Number(b.list_usd), land = x * y + Number(b.list_inr || 0), pre = (b.lines || []).reduce((s3, l) => s3 + Math.round((l.inr_each != null ? Number(l.inr_each) : Number(l.usd_each) * y) / (1 - z / 100)) * l.qty, 0);   // with margin, rounded per unit like the quote
     // same rounding as the server: each unit price rounded to the rupee, then times quantity; INR (CMS) lines take no CF
     const fin = F != null ? F : (b.lines || []).reduce((s, l) => s + Math.round((l.inr_each != null ? Number(l.inr_each) : Number(l.usd_each) * y) / (1 - z / 100) * (1 - d / 100)) * l.qty, 0);
-    sx.textContent = usd(x); sl.textContent = inr(land); sm.textContent = ok ? inr(pre) : '-'; sd.textContent = ok ? (pre - fin >= 0 ? '− ' + inr(pre - fin) : '+ ' + inr(fin - pre)) + ' (' + d + '%)' : '-'; tv.textContent = ok ? inr(fin) : '-';
+    sx.textContent = usd(x); sl.textContent = inr(land); sm.textContent = ok ? inr(pre) : '-'; { const X = +(window.__qx || 0), dd = pre - (fin - X); sd.textContent = ok ? (dd >= 0 ? '− ' + inr(dd) : '+ ' + inr(-dd)) + ' (' + +d.toFixed(2) + '%)' + (X ? ' · extra lines + ' + inr(X) : '') : '-'; } tv.textContent = ok ? inr(fin) : '-';
   };
   if (last) qp.append(el('div', 'note', `R${last.revision}: INR ${inr(last.quote_inr)} · margin ${+Number(last.margin_pct).toFixed(2)}% · discount ${+Number(last.discount_pct).toFixed(2)}% · CF ${last.cf}`));
   const hint = el('div', 'qhint'); hint.hidden = true; qp.append(hint);
@@ -4413,7 +4464,7 @@ async function bsQuotePdf(ctx) {
   const cols = [{ h: 'Sr', w: 9, align: 'center' }, { h: 'Item code / HSN', w: 30 }, { h: 'Description', w: 69 }, { h: 'Qty', w: 12, align: 'center' }, { h: 'Unit price (INR)', w: 27, align: 'right' }, { h: 'Amount (INR)', w: CW - 147, align: 'right' }];
   y = pdfTable(d, y, cols, Q.lines.map((l, i) => [String(i + 1), l.sku + (l.hsn ? '\nHSN ' + l.hsn : ''), l.desc || '', String(l.qty), inr(l.sell_each), inr(l.sell)]), { fs: 8.6, zebra: true, bold: [1], onPage: () => pdfHeader(d, 'QUOTATION', Q.no, TAG(ctx)) });
   if (y > PG.h - 80) { d.addPage(); y = pdfHeader(d, 'QUOTATION', Q.no, TAG(ctx)); }
-  y = pdfTotals(d, y, gstRows(Q.total, ctx.cq.gst_rate, ctx.c.partner_state, billOf(ctx.c)));
+  y = pdfTotals(d, y, gstRows(Q.total, ctx.cq.gst_rate, ctx.c.partner_state, billOf(ctx.c), extrasOf(ctx.cq.lines)));
   y += 10;
   d.setFont('helvetica', 'bold'); d.setFontSize(9); d.setTextColor(...PG.ink); d.text('Terms', PG.m, y);
   y = pdfTerms(d, Q.terms, y + 6, () => pdfHeader(d, 'QUOTATION', Q.no, TAG(ctx))); y = pdfSign(d, y, () => pdfHeader(d, 'QUOTATION', Q.no, TAG(ctx))); if (false) Q.terms.forEach((t, i) => d.text('•  ' + t, PG.m, y + 6 + i * 5));
@@ -4447,7 +4498,7 @@ async function bsQuoteXlsx(ctx) {
     lr.height = Math.max(estLines(l.desc, 52), estLines(l.sku, 22) + (l.hsn ? 1 : 0)) * 14 + 6;
     if (i % 2) lr.eachCell({ includeEmpty: true }, c => c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: XL.soft } });
   });
-  r = xlTotals(ws, r, 5, 'F', gstRows(Q.total, ctx.cq.gst_rate, ctx.c.partner_state, billOf(ctx.c)), `SUM(F${first}:F${r})`);
+  r = xlTotals(ws, r, 5, 'F', gstRows(Q.total, ctx.cq.gst_rate, ctx.c.partner_state, billOf(ctx.c), extrasOf(ctx.cq.lines)), `SUM(F${first}:F${r})`);
   r += 2; ws.getCell(r, 1).value = 'Terms'; ws.getCell(r, 1).font = { bold: true };
   Q.terms.forEach(t => { r++; ws.mergeCells(r, 1, r, 6); ws.getCell(r, 1).value = '•  ' + t; ws.getCell(r, 1).font = { size: 9, color: { argb: XL.mute } }; });
   r = xlSign(ws, r, 5, 6);
