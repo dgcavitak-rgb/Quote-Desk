@@ -15,6 +15,14 @@ Handled: instant BrightSign quote; tvONE via Calico PDF or CORIOmaster micro; Gr
 Partly handled: PO value different from quote (recorded, not compared); price list change after a quote (warning only); tvONE fixed price (target price only); offline or weak signal (error message, no draft queue).
 Missing: extra line items (installation, cables, freight, services, custom item); one project needing two brands in one quote; part-won / split orders; same project entered twice by two presales (duplicate check); quote in USD for SEZ/export; Korbyt (Mumbai branch); proforma from a won case.
 
+## Decisions from the product lead (13 Dec 2026)
+- After a PO, Quote Desk only records it: closing a quoted case as won asks for the partner's PO number (and date, value). Order processing, invoicing and dispatch stay in the Kavitech One app. No proforma, no app billing.
+- A project with two brands is two linked cases (one per brand), each with its own quote, branch and GST, so one can be won and the other lost. This also covers part-won orders.
+- Extra line items: presales can add them with a typed selling price (e.g. a cable kit per player, installation charges); the lead sees and can change them. Each line carries its GST rate (18% or 28%) and HSN/SAC.
+- Storage: every player offers storage, either BrightSign-supplied or locally procured; the quote shows player and storage as one line (e.g. "XT2145 with 128GB microSD"). Local storage items and their INR cost are still to be added.
+- Scenarios to handle: part-won (via linked cases), quote in USD, duplicate project warning, PO value vs last quote check.
+- Assumed until confirmed: a USD quote prices cost in USD with margin and no CF, and shows GST 0% with an SEZ/LUT note.
+
 ## Users
 - Product lead (Dipenkumar Gajjar): prices tvONE and Green Hippo, approves BrightSign discounts, sets prices, terms and floors, sees margins. Laptop and phone.
 - Presales (8, by territory): create cases, quote BrightSign themselves, submit tvONE/Green Hippo, follow up, close won or lost. Mostly phone.
