@@ -1,4 +1,4 @@
-# Quote Desk — PROJECT.md (v3.3.1, 13 Dec 2026)
+# Quote Desk — PROJECT.md (v3.3.2, 14 Dec 2026)
 
 ## Aim
 When a partner sends a requirement for tvONE, BrightSign or Green Hippo, every Cavitak user wants to produce the right quote from that requirement on their own, in one app, so that presales are independent and the product lead only steps in to set or adjust prices, approve discounts and read how cases are going.
@@ -68,7 +68,7 @@ Navigation — phone: bottom tabs Cases · Library · Dashboard · + (New case),
 
 ## Business rules and formulas
 1. Landing per unit = USD × CF (hardware) or INR as bought (local storage, Korbyt, Pickcel). BrightSign-fitted storage adds the fitting charge (SD $5.25, SSD $12) to the player's USD.
-2. Unit price = round(landing ÷ (1 − margin) × (1 − discount)) to the rupee. A fixed line keeps its typed price. An extra line uses its typed price.
+2. Unit price = round(landing ÷ (1 − margin) × (1 − discount)) to the rupee. An item with a standard selling price uses round(that price × (1 − discount)) instead (local 64 GB microSD ₹4,999; BrightSign 64 GB microSD ₹9,999, fitting included); its landing still sets net margin. A fixed line keeps its typed price. An extra line uses its typed price.
 3. Quote total = Σ unit price × qty (+ extra lines). Net margin = 1 − landing ÷ (quote total − extras).
 4. Target price: the lead types a target and the app solves the discount that reaches it.
 5. GST 18% on everything; an extra line may carry any rate (5/12/18/28/40). CGST + SGST when partner state = billing branch state, else IGST; split by rate. Billing branch: BrightSign → Ahmedabad (GJ); tvONE, Green Hippo → Bengaluru (KA); Korbyt → Mumbai (later).
@@ -98,7 +98,7 @@ Not yet: BrightSign CMS CP option and the 25-player rule on screen; linked cases
 - Logic is protected; the interface is redesigned as a whole when it changes.
 
 ## Known limitations
-- Automated tests: 23 checks (worked example first, GST, target and fixed prices, approval, extra lines, branch guard) in the workspace `qd-test/unit.js`, with a private copy in the Project (`claude/tests/`). Not in the public repo because the test data holds partner names and prices.
+- Automated tests: 28 checks (worked example first, GST, target and fixed prices, approval, extra lines, branch guard) in the workspace `qd-test/unit.js`, with a private copy in the Project (`claude/tests/`). Not in the public repo because the test data holds partner names and prices.
 - Finance role sees lead screens and costs; no finance user exists yet.
 - Re-downloading an old quote prints today's terms, warranty, HSN and GSTIN (prices stay correct) — fix soon.
 - Prices missing: 24 tvONE, 8 Green Hippo, 28 CMS (Korbyt, Pickcel, on-premise), local SSD 256 GB. AP and CP prices are loaded; CP is not yet offered on screen. Pickcel 1-year cloud cost is a stand-in ₹14,092.
@@ -106,7 +106,7 @@ Not yet: BrightSign CMS CP option and the 25-player rule on screen; linked cases
 - Date boxes show the device's date format; many alert/confirm pop-ups.
 
 ## Current status
-v3.3.1 live, used by the lead; presales not yet signed in. 15 real cases (BrightSign 9, tvONE 5, Green Hippo 1).
+v3.3.2 live; presales Rahul Jain quoting since 14 Dec; presales not yet signed in. 15 real cases (BrightSign 9, tvONE 5, Green Hippo 1).
 
 ## Progress log
 - 13 Dec: v3.0 Ledger design and section bar.
@@ -114,6 +114,7 @@ v3.3.1 live, used by the lead; presales not yet signed in. 15 real cases (Bright
 - 13 Dec: v3.2 extra lines with own GST; real margin per revision; GST split by rate on files.
 - 13 Dec: AP and CP prices loaded from the Tier 3 sheet; SB retired; every player and storage price checked against it.
 - 13 Dec: v3.3 discount requests on every brand and for BU heads; full code and database audit.
+- 14 Dec: v3.3.2 players sharing one storage item now print as one line each (on screen, PDF, Excel); standard selling price per item (64 GB cards ₹4,999 local, ₹9,999 BrightSign); Rahul's BS-WEST-2026-0006 re-issued as R3, ₹1,98,398.
 - 13 Dec: v3.3.1 tests rebuilt; screen GST uses each extra line's rate; "No CMS" kept on save; discount approval keeps fixed prices; quote files refuse an unknown billing branch; extra lines checked before saving; one name per figure (Net margin, Quote).
 
 ## Next steps

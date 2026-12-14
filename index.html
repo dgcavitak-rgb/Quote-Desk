@@ -1027,7 +1027,7 @@ nav.tabs #tabNew{border-radius:14px;box-shadow:none}
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v3.3.1';
+const APP_VERSION = 'v3.3.2';
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
 const ICONS = {
@@ -2316,7 +2316,7 @@ function wireQuote(o) {
     });
     hint.before(box);
     // total for a margin and discount, with fixed lines kept at their price
-    const totalAt = (m, d) => o.items(+ci.value || 0).reduce((t, it) => t + it.qty * (it.extra ? it.fixed : FX[it.id] != null ? FX[it.id] : it.parts.reduce((u, pt) => u + Math.round(pt.cost / (1 - m / 100) * (1 - d / 100)), 0)), 0);
+    const totalAt = (m, d) => o.items(+ci.value || 0).reduce((t, it) => t + it.qty * (it.extra ? it.fixed : FX[it.id] != null ? FX[it.id] : it.parts.reduce((u, pt) => u + Math.round((pt.list != null ? pt.list : pt.cost / (1 - m / 100)) * (1 - d / 100)), 0)), 0);
     tb.onclick = () => {
       const its = o.items(+ci.value || 0), want = Math.round(+tin.value) * (single && its[0].qty > 1 ? its[0].qty : 1);
       tnote.hidden = false; tnote.className = 'qhint';
@@ -2340,7 +2340,7 @@ function wireQuote(o) {
     o.calc = () => {
       const m = mval(mi) || 0, d = +di.value || 0, y = +ci.value || 0, its = o.items(y); let tot = 0, cost = 0;
       let xt = 0;
-      its.forEach((it, i) => { const each = it.extra ? it.fixed : FX[it.id] != null ? FX[it.id] : it.parts.reduce((u, pt) => u + Math.round(pt.cost / (1 - m / 100) * (1 - d / 100)), 0); if (it.extra) xt += each * it.qty;
+      its.forEach((it, i) => { const each = it.extra ? it.fixed : FX[it.id] != null ? FX[it.id] : it.parts.reduce((u, pt) => u + Math.round((pt.list != null ? pt.list : pt.cost / (1 - m / 100)) * (1 - d / 100)), 0); if (it.extra) xt += each * it.qty;
         if (rows[i]) { rows[i].each.textContent = '₹' + inr(each) + ' each'; rows[i].each.classList.toggle('fx', FX[it.id] != null); }
         tot += each * it.qty; cost += it.parts.reduce((u, pt) => u + pt.cost, 0) * it.qty; });
       return { tot, xt, eff: tot - xt > 0 ? (1 - cost / (tot - xt)) * 100 : 0 };
@@ -2351,7 +2351,7 @@ function wireQuote(o) {
     const m = mval(mi) || 0, d = +di.value || 0, out = {};
     o.items(+ci.value || 0).forEach(it => { if (FX[it.id] == null) return;
       // a bundled set: storage keeps its normal price, the player takes the rest
-      const rest = it.parts.slice(1).map(pt => [pt.key, Math.round(pt.cost / (1 - m / 100) * (1 - d / 100))]);
+      const rest = it.parts.slice(1).map(pt => [pt.key, Math.round((pt.list != null ? pt.list : pt.cost / (1 - m / 100)) * (1 - d / 100))]);
       const head = FX[it.id] - rest.reduce((t, x) => t + x[1], 0);
       if (head <= 0) throw new Error(`The fixed price for ${it.name} is below its storage price.`);
       out[it.parts[0].key] = head; rest.forEach(([k2, v]) => { out[k2] = v; }); });
@@ -2396,14 +2396,16 @@ function wireQuote(o) {
 const extraItems = c => ((c && c.extra_lines) || []).map((x, i) => ({ id: 'x' + i, name: x.desc, qty: Number(x.qty) || 1, parts: [], fixed: Number(x.price) || 0, extra: true }));
 function quoteItems(c, lines, y) {
   const cost = l => l.inr_each != null ? Number(l.inr_each) : Number(l.usd_each) * y, key = l => l.price_id || l.sku;
-  let left = lines.slice(); const out = [];
+  const part = l => ({ key: key(l), cost: cost(l), list: l.list_inr != null ? Number(l.list_inr) : null });
+  // players sharing one storage item arrive as one merged line (e.g. 2 × 64 GB card): hand it out build by build
+  const pool = lines.map(l => ({ l, left: Number(l.qty) || 1 })), out = [];
   if (c && c.bs_bundle) (((c.bs_req || {}).builds) || []).filter(b2 => b2.storage && !b2.no_storage).forEach(b2 => {
-    const pl = left.find(l => l.price_id === b2.player), st = left.find(l => l.price_id === b2.storage && l !== pl);
-    if (!pl || !st || Number(pl.qty) !== Number(st.qty)) return;
-    out.push({ id: key(pl), name: pl.sku + ' with ' + storageWords(st), qty: Number(pl.qty), parts: [{ key: key(pl), cost: cost(pl) }, { key: key(st), cost: cost(st) }] });
-    left = left.filter(l => l !== pl && l !== st);
+    const q = Number(b2.qty) || 1, pl = pool.find(x => x.l.price_id === b2.player && x.left >= q), st = pool.find(x => x !== pl && x.l.price_id === b2.storage && x.left >= q);
+    if (!pl || !st) return;
+    out.push({ id: key(pl.l), name: pl.l.sku + ' with ' + storageWords(st.l), qty: q, parts: [part(pl.l), part(st.l)] });
+    pl.left -= q; st.left -= q;
   });
-  left.forEach(l => out.push({ id: key(l), name: /^LOCAL-/.test(l.sku || '') ? storageWords(l) : (l.sku || l.label || l.item || 'Item'), qty: Number(l.qty) || 1, parts: [{ key: key(l), cost: cost(l) }] }));
+  pool.filter(x => x.left > 0).forEach(({ l, left }) => out.push({ id: key(l), name: /^LOCAL-/.test(l.sku || '') ? storageWords(l) : (l.sku || l.label || l.item || 'Item'), qty: left, parts: [part(l)] }));
   return out.concat(extraItems(c));
 }
 // Half-circle gauge of the margin after discount, against the brand's floor: green above, amber within 3 points, red below.
@@ -2736,7 +2738,7 @@ async function openView(id) {
   const q = el('div', 'card');
   if (cq) {
     q.append(quoteHead(c, cq, 'Quote'));
-    if (cq.lines && cq.lines.length) q.append(bsQuoteTable(cq.lines, cq.quote_inr, cq, c.partner_state, billOf(c)));
+    if (cq.lines && cq.lines.length) q.append(bsQuoteTable(c.brand === 'brightsign' ? bundleLines(c, cq.lines) : cq.lines, cq.quote_inr, cq, c.partner_state, billOf(c)));
     else q.append(gstBlock(Math.round(Number(cq.quote_inr)), cq.gst_rate, c.partner_state, billOf(c), extrasOf(cq.lines || cq.build)));
     const g = el('div', 'docs'), ctx = { c, cq, cfg: r.corio ? corioCfg(r.corio, c) : r.config, presales: r.presales_name, phone: r.presales_phone };
     const mk = (label, fn) => { const b = el('button', 'btn ghost', label); b.onclick = async () => { b.disabled = true; try { await fn(ctx); } catch (e) { alert('Could not create the file: ' + e.message); } finally { b.disabled = false; } }; return b; };
@@ -3459,7 +3461,7 @@ function drawBsQuoteBody() {
     return;
   }
   const h = el('div', 'row between'); h.append(el('h2', null, `Quote ${BS.case_no}-R${cq.revision}`), el('span', 'chip ok', cq.valid_till ? 'Valid till ' + fdate(cq.valid_till) : 'Current'));
-  box.append(['quoted', 'revised', 'won', 'lost', 'submitted'].includes(st) ? quoteHead(BS, cq, 'Quote') : h, bsQuoteTable(cq.lines || [], cq.quote_inr, cq, BS.partner_state, billOf(BS)));
+  box.append(['quoted', 'revised', 'won', 'lost', 'submitted'].includes(st) ? quoteHead(BS, cq, 'Quote') : h, bsQuoteTable(bundleLines(BS, cq.lines || []), cq.quote_inr, cq, BS.partner_state, billOf(BS)));
   if (Number(cq.discount_pct) > 0) box.append(el('p', 'note', `Includes the ${Number(cq.discount_pct)}% discount approved by the product lead.`));
   const g = el('div', 'docs'), ctx = { c: BS, cq, presales: BS.presales_name || ME.full_name, phone: BS.presales_phone || (!BS.presales_name || BS.presales_name === ME.full_name ? ME.phone : null) };
   const mk = (label, fn) => { const b = el('button', 'btn ghost', label); b.onclick = async () => { b.disabled = true; try { await fn(ctx); } catch (e) { alert('Could not create the file: ' + e.message); } finally { b.disabled = false; } }; return b; };
@@ -4451,7 +4453,7 @@ function reviewBs(r, pane, host) {
     rc.append(tlx); B.append(rc);
   }
   if (r.customer_quote) {
-    const dc = el('div', 'card'); dc.append(quoteHead(c, r.customer_quote, 'Quote'), bsQuoteTable(r.customer_quote.lines || [], r.customer_quote.quote_inr, r.customer_quote, c.partner_state, billOf(c)));
+    const dc = el('div', 'card'); dc.append(quoteHead(c, r.customer_quote, 'Quote'), bsQuoteTable(bundleLines(c, r.customer_quote.lines || []), r.customer_quote.quote_inr, r.customer_quote, c.partner_state, billOf(c)));
     const g = el('div', 'docs'), ctx = { c, cq: r.customer_quote, presales: r.presales_name, phone: r.presales_phone };
     const mk = (label, fn) => { const bt = el('button', 'btn ghost', label); bt.onclick = async () => { bt.disabled = true; try { await fn(ctx); } catch (e) { alert('Could not create the file: ' + e.message); } finally { bt.disabled = false; } }; return bt; };
     g.append(waButton(c, r.customer_quote), mk('Quote PDF', bsQuotePdf), mk('Quote Excel', bsQuoteXlsx)); dc.append(g); B.append(dc);
@@ -4465,17 +4467,21 @@ function reviewBs(r, pane, host) {
 // "64 GB microSD" / "256 GB SSD" from a storage line, as SAP names the combined item
 const storageWords = st => { const t = (st.sku || '') + ' ' + (st.desc || ''); return ((t.match(/(\d+)\s*GB/i) || [, ''])[1] + ' GB ' + (/SSD/i.test(t) ? 'SSD' : 'microSD')).trim(); };
 function bundleLines(c, lines) {
-  let out = lines.map(l => ({ ...l, sku: /^LOCAL-/.test(l.sku || '') ? storageWords(l) : l.sku }));
+  const out = lines.map(l => ({ ...l, sku: /^LOCAL-/.test(l.sku || '') ? storageWords(l) : l.sku, qty: Number(l.qty) || 1 }));
   if (!c || !c.bs_bundle) return out;
+  const sets = [];
   (((c.bs_req || {}).builds) || []).filter(b => b.storage && !b.no_storage).forEach(b => {
-    // customer quotes carry no price ids: fall back to the player's code and a storage line of the same quantity
-    const pl = out.find(l => !l._b && (l.price_id ? l.price_id === b.player : l.sku === b.sku));
-    const st = out.find(l => !l._b && l !== pl && (l.price_id ? l.price_id === b.storage : l.group === 'STORAGE' && pl && Number(l.qty) === Number(pl.qty)));
-    if (!pl || !st || Number(pl.qty) !== Number(st.qty)) return;   // only when every one of those players has its storage
-    Object.assign(pl, { desc: pl.sku + ' with ' + storageWords(st) + '\n' + (pl.desc || ''), sell_each: Number(pl.sell_each) + Number(st.sell_each), sell: Number(pl.sell) + Number(st.sell), _b: true });
-    out = out.filter(l => l !== st);
+    // customer quotes may carry no price ids: fall back to the player's code and any storage line with enough units;
+    // players sharing one storage item arrive as one merged line, so each set takes only its own units from it
+    const q = Number(b.qty) || 1;
+    const pl = out.find(l => l.group !== 'STORAGE' && l.qty >= q && (l.price_id ? l.price_id === b.player : l.sku === b.sku));
+    const st = out.find(l => l !== pl && l.qty >= q && (l.price_id ? l.price_id === b.storage : l.group === 'STORAGE'));
+    if (!pl || !st) return;
+    const pe = Number(pl.sell_each), se = Number(st.sell_each);
+    sets.push({ ...pl, qty: q, desc: pl.sku + ' with ' + storageWords(st) + '\n' + (pl.desc || ''), sell_each: pe + se, sell: (pe + se) * q, _b: true });
+    pl.qty -= q; pl.sell = pe * pl.qty; st.qty -= q; st.sell = se * st.qty;
   });
-  return out;
+  return sets.concat(out.filter(l => l.qty > 0));
 }
 function bsQuoteData(ctx) {
   const c = ctx.c, q = ctx.cq, lines = bundleLines(c, q.lines || []).map(l => ({ ...l, hsn: hsnFor(l, c.brand), sell_each: Math.round(Number(l.sell_each)), sell: Math.round(Number(l.sell)) }));
