@@ -1030,7 +1030,8 @@ nav.tabs #tabNew{border-radius:14px;box-shadow:none}
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v3.3.4';
+const APP_VERSION = 'v3.3.5';
+const CMS_CLOUD_ONLY = ['brightsign'];   // CMS vendors not offered on-premise
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
 const ICONS = {
@@ -3558,14 +3559,15 @@ function drawBsCms() {
   box.append(el('p', 'note', `Licences are one per player: ${n} licence${n > 1 ? 's' : ''}. Pick a CMS, or No CMS, before generating the quote.`));
   const grp = (title, items) => { const w = el('div', 'list'); w.style.gap = '6px'; w.append(el('h3', null, title)); const o = el('div', 'opts'); items.forEach(x => o.append(x)); w.append(o); box.append(w); };
   const opt = (label, sub, on, enabled, fn) => { const b = el('button', 'opt', label); b.type = 'button'; if (sub) b.append(el('small', null, sub)); b.setAttribute('aria-pressed', !!on); b.disabled = !editable || !enabled; b.onclick = fn; return b; };
-  const anyPriced = v => ['cloud', 'onprem'].some(m => [1, 2, 3, 4, 5].some(y => cmsPriced(v, m, y)));
+  const anyPriced = v => (CMS_CLOUD_ONLY.includes(v) ? ['cloud'] : ['cloud', 'onprem']).some(m => [1, 2, 3, 4, 5].some(y => cmsPriced(v, m, y)));
   grp('CMS', [opt('No CMS', 'Customer manages content another way', !c && BS.cmsNone, true, () => setCms(null))].concat(Object.keys(CMS_NAMES).map(v => opt(CMS_NAMES[v], anyPriced(v) ? null : 'Rates not set yet', c && c.vendor === v, anyPriced(v), () => {
-    const m = c && cmsPriced(v, c.mode, c.years) ? c.mode : ['cloud', 'onprem'].find(mm => [1, 2, 3, 4, 5].some(y => cmsPriced(v, mm, y)));
+    const m = c && c.vendor === v && cmsPriced(v, c.mode, c.years) ? c.mode : (CMS_CLOUD_ONLY.includes(v) ? ['cloud'] : ['cloud', 'onprem']).find(mm => [1, 2, 3, 4, 5].some(y => cmsPriced(v, mm, y)));
     const y = c && cmsPriced(v, m, c.years) ? c.years : [1, 2, 3, 4, 5].find(yy => cmsPriced(v, m, yy));
     setCms({ vendor: v, mode: m, years: y });
   }))));
   if (!c) return;
-  grp('Deployment', [['cloud', 'Cloud', 'Licences only'], ['onprem', 'On-premise', 'Licences + installation and setup']].map(([m, l, sub]) => {
+  // BrightSign CMS is sold as cloud only: no deployment choice to make
+  if (!CMS_CLOUD_ONLY.includes(c.vendor)) grp('Deployment', [['cloud', 'Cloud', 'Licences only'], ['onprem', 'On-premise', 'Licences + installation and setup']].map(([m, l, sub]) => {
     const ok = [1, 2, 3, 4, 5].some(y => cmsPriced(c.vendor, m, y));
     return opt(l, ok ? sub : 'Rates not set yet', c.mode === m, ok, () => setCms({ ...c, mode: m, years: cmsPriced(c.vendor, m, c.years) ? c.years : [1, 2, 3, 4, 5].find(y => cmsPriced(c.vendor, m, y)) }));
   }));
@@ -3591,9 +3593,12 @@ async function openRates() {
       i.value = r.buy_price ?? ''; i.dataset.key = JSON.stringify([r.vendor, r.mode, r.item, r.term_years]); i.setAttribute('aria-label', r.desc); td.append(i); return td; };
     if (v === 'brightsign') row('Cloud licence (BSN.cloud, from price list)', [1, 2, 3, 4, 5].map(y => { const x = (RATES.bsn || []).find(b => b.years === y); const td = el('td', 'ro', x && x.buy_price != null ? usd(x.buy_price) : '-'); return td; }));
     else row('Cloud licence, per player', [1, 2, 3, 4, 5].map(y => inp(RATES.rates.find(r => r.vendor === v && r.mode === 'cloud' && r.item === 'license' && r.term_years === y))));
-    row('On-premise licence, per player', [1, 2, 3, 4, 5].map(y => inp(RATES.rates.find(r => r.vendor === v && r.mode === 'onprem' && r.item === 'license' && r.term_years === y))));
-    const it = inp(RATES.rates.find(r => r.vendor === v && r.mode === 'onprem' && r.item === 'install')); it.colSpan = 5;
-    row('On-premise installation and setup, one time', [it]);
+    if (CMS_CLOUD_ONLY.includes(v)) { const td = el('td', 'ro', 'Not offered: BrightSign CMS is cloud only'); td.colSpan = 5; row('On-premise', [td]); }
+    else {
+      row('On-premise licence, per player', [1, 2, 3, 4, 5].map(y => inp(RATES.rates.find(r => r.vendor === v && r.mode === 'onprem' && r.item === 'license' && r.term_years === y))));
+      const it = inp(RATES.rates.find(r => r.vendor === v && r.mode === 'onprem' && r.item === 'install')); it.colSpan = 5;
+      row('On-premise installation and setup, one time', [it]);
+    }
     wrap.append(t); card.append(wrap); box.append(card);
   });
   show('vRates'); setTab('none'); route('rates'); LASTHASH = location.hash;
