@@ -1,4 +1,4 @@
-# Quote Desk — PROJECT.md (v3.3.2, 14 Dec 2026)
+# Quote Desk — PROJECT.md (v3.3.3, 14 Dec 2026)
 
 ## Aim
 When a partner sends a requirement for tvONE, BrightSign or Green Hippo, every Cavitak user wants to produce the right quote from that requirement on their own, in one app, so that presales are independent and the product lead only steps in to set or adjust prices, approve discounts and read how cases are going.
@@ -13,7 +13,7 @@ Success criteria:
 ## Users
 | Role | Who | Can do | Never sees |
 |---|---|---|---|
-| Lead | Dipenkumar Gajjar (2 logins) | Everything: prices, margins, CF, approve discounts, Admin, signature on downloads | — |
+| Lead | Dipenkumar Gajjar (2 logins) | Everything: prices, margins, CF, approve discounts, Admin | — |
 | Presales | 9, by territory | Create cases, instant BrightSign quote at standard price, submit tvONE/Green Hippo, extra lines, ask for discount, follow up, close won/lost | CF, landing, buy price, margin |
 | BU head (viewer) | Niket (North), Viraj (Maharashtra), Venu (South + East) — emails pending | See cases in their region, download quote PDF/Excel, ask for discount. No editing | CF, landing, buy price, margin |
 | Finance | none yet | Read cases and export | (today the server treats finance like the lead — see limitations) |
@@ -77,7 +77,7 @@ Navigation — phone: bottom tabs Cases · Library · Dashboard · + (New case),
 8. Presales quote BrightSign instantly at the brand's default margin and CF; tvONE/Green Hippo are priced by the lead. Every presales discount needs the lead's approval.
 9. BrightSign CMS: below 25 players no CMS (players run locally). At 25 or more, AP (Author Plus, cloud subscription) and CP (Control Plus, licences, e.g. 3–4) may be quoted. Both are per licence per year, priced from the BrightSign Tier 3 sheet (12 Aug 2026): AP $90.35 (1 yr) to $383.50 (5 yr); CP $38.35 to $162.50. The old BSN.cloud subscription (SB) was retired on 12 Dec 2026, and the current BSN.cloud option now prices from AP. A 25+ project can be "No CMS" when the customer has its own.
 10. Won needs PO number, date and value. Lost needs a reason; price/competitor reasons need the competitor.
-11. Cost, CF and margin are returned only to the lead (and finance). The signature prints only on the lead's downloads.
+11. Cost, CF and margin are returned only to the lead (and finance). The lead's signature prints on every quote PDF, whoever downloads it (since 14 Dec 2026).
 
 ### Worked example (NAB, BS-NATIONAL-2026-0003, R0, 10 Dec 2026)
 15 × XD1036 with 256 GB SSD, CF 120, margin 28.295455%, no discount, partner Mm9 Information (Haryana).
@@ -106,7 +106,7 @@ Not yet: BrightSign CMS CP option and the 25-player rule on screen; linked cases
 - Date boxes show the device's date format; many alert/confirm pop-ups.
 
 ## Current status
-v3.3.2 live; presales Rahul Jain quoting since 14 Dec; presales not yet signed in. 15 real cases (BrightSign 9, tvONE 5, Green Hippo 1).
+v3.3.3 live; presales Rahul Jain quoting since 14 Dec; other presales not yet signed in. 15 real cases (BrightSign 9, tvONE 5, Green Hippo 1).
 
 ## Progress log
 - 13 Dec: v3.0 Ledger design and section bar.
@@ -114,6 +114,7 @@ v3.3.2 live; presales Rahul Jain quoting since 14 Dec; presales not yet signed i
 - 13 Dec: v3.2 extra lines with own GST; real margin per revision; GST split by rate on files.
 - 13 Dec: AP and CP prices loaded from the Tier 3 sheet; SB retired; every player and storage price checked against it.
 - 13 Dec: v3.3 discount requests on every brand and for BU heads; full code and database audit.
+- 14 Dec: v3.3.3 the lead's signature prints on every quote PDF, including presales and BU head downloads.
 - 14 Dec: v3.3.2 players sharing one storage item now print as one line each (on screen, PDF, Excel); standard selling price per item (64 GB cards ₹4,999 local, ₹9,999 BrightSign); Rahul's BS-WEST-2026-0006 re-issued as R3, ₹1,98,398.
 - 13 Dec: v3.3.1 tests rebuilt; screen GST uses each extra line's rate; "No CMS" kept on save; discount approval keeps fixed prices; quote files refuse an unknown billing branch; extra lines checked before saving; one name per figure (Net margin, Quote).
 

@@ -1027,7 +1027,7 @@ nav.tabs #tabNew{border-radius:14px;box-shadow:none}
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v3.3.2';
+const APP_VERSION = 'v3.3.3';
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
 const ICONS = {
@@ -1297,7 +1297,7 @@ function toast(msg) { document.querySelectorAll('.toast').forEach(x => x.remove(
   { const tops = [...document.querySelectorAll('nav.tabs, .sticky')].filter(x => !x.closest('[hidden]') && x.getBoundingClientRect().height > 0 && getComputedStyle(x).position === 'fixed').map(x => x.getBoundingClientRect().top); if (tops.length) t.style.bottom = (innerHeight - Math.min(...tops) + 12) + 'px'; } setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 200); }, 3200); }
 const isStale = e => /^STALE:/.test(e.message || '');
 const staleMsg = e => (e.message || '').replace(/^STALE:\s*/, '');
-let SET = {}, SIG = null;   // SIG: the product lead's signature image, printed on quotes he downloads
+let SET = {}, SIG = null;   // SIG: the product lead's signature image, printed on every quote PDF
 /* ---------- Partner picker: Cavitak One's partner list ----------
    Typing searches the list; picking sets the case's partner. A partner not in the list is added with one tap. */
 // A partner can buy from several states (e.g. Actis: Bangalore, Mumbai, Chennai), so the state stays a per-case choice; we only pre-fill the last one used.
@@ -1601,7 +1601,7 @@ async function boot() {
   pushSync();
   $('adminBtn').hidden = ME.role !== 'lead'; drawSecNav();
   try { SET = await rpc('qd_settings'); } catch (e) { SET = { gst_rate: 18, billing_state: 'Gujarat', states: [] }; }
-  SIG = null; if (ME.role === 'lead') rpc('qd_signature').then(x => { SIG = x || null; }).catch(() => {});
+  SIG = null; rpc('qd_signature').then(x => { SIG = x || null; }).catch(() => {});
   ['eState', 'bState', 'gState', 'sState'].forEach(id => { const sel = $(id); if (sel.options.length > 1) return; (SET.states || []).forEach(st => { const o = el('option', null, st); o.value = st; sel.append(o); }); });
   document.querySelector('.wrap').classList.toggle('wide', LEADISH());
   const h = location.hash;
