@@ -68,7 +68,7 @@ Navigation — phone: bottom tabs Cases · Library · Dashboard · + (New case),
 
 ## Business rules and formulas
 1. Landing per unit = USD × CF (hardware) or INR as bought (local storage, Korbyt, Pickcel). BrightSign-fitted storage adds the fitting charge (SD $5.25, SSD $12) to the player's USD.
-2. Unit price = round(landing ÷ (1 − margin) × (1 − discount)) to the rupee. An item with a standard selling price uses round(that price × (1 − discount)) instead (local 64 GB microSD ₹4,999; BrightSign 64 GB microSD ₹9,999, fitting included); its landing still sets net margin. A fixed line keeps its typed price. An extra line uses its typed price.
+2. Unit price = round(landing ÷ (1 − margin) × (1 − discount)) to the rupee. An item with a standard selling price uses round(that price × (1 − discount)) instead (local 64 GB microSD ₹4,999; BrightSign 64 GB microSD ₹9,999; local 256 GB SSD ₹18,000; BrightSign 256 GB SSD ₹25,000; BrightSign fitting included); its landing still sets net margin. A fixed line keeps its typed price. An extra line uses its typed price.
 3. Quote total = Σ unit price × qty (+ extra lines). Net margin = 1 − landing ÷ (quote total − extras).
 4. Target price: the lead types a target and the app solves the discount that reaches it.
 5. GST 18% on everything; an extra line may carry any rate (5/12/18/28/40). CGST + SGST when partner state = billing branch state, else IGST; split by rate. Billing branch: BrightSign → Ahmedabad (GJ); tvONE, Green Hippo → Bengaluru (KA); Korbyt → Mumbai (later).
@@ -101,6 +101,7 @@ Not yet: BrightSign CMS CP option and the 25-player rule on screen; linked cases
 - Automated tests: 28 checks (worked example first, GST, target and fixed prices, approval, extra lines, branch guard) in the workspace `qd-test/unit.js`, with a private copy in the Project (`claude/tests/`). Not in the public repo because the test data holds partner names and prices.
 - Finance role sees lead screens and costs; no finance user exists yet.
 - Re-downloading an old quote prints today's terms, warranty, HSN and GSTIN (prices stay correct) — fix soon.
+- Local 256 GB SSD landed cost is a stand-in ₹3,747 (the BrightSign SSD's SAP landed cost) until the real figure is given; it affects net margin only.
 - Prices missing: 24 tvONE, 8 Green Hippo, 28 CMS (Korbyt, Pickcel, on-premise), local SSD 256 GB. AP and CP prices are loaded; CP is not yet offered on screen. Pickcel 1-year cloud cost is a stand-in ₹14,092.
 - Old function `qd_quote_create_v3` still callable (lead-only).
 - Date boxes show the device's date format; many alert/confirm pop-ups.
@@ -114,6 +115,7 @@ v3.3.3 live; presales Rahul Jain quoting since 14 Dec; other presales not yet si
 - 13 Dec: v3.2 extra lines with own GST; real margin per revision; GST split by rate on files.
 - 13 Dec: AP and CP prices loaded from the Tier 3 sheet; SB retired; every player and storage price checked against it.
 - 13 Dec: v3.3 discount requests on every brand and for BU heads; full code and database audit.
+- 14 Dec: local 256 GB SSD switched on (₹18,000); BrightSign 256 GB SSD fixed at ₹25,000.
 - 14 Dec: v3.3.3 the lead's signature prints on every quote PDF, including presales and BU head downloads.
 - 14 Dec: v3.3.2 players sharing one storage item now print as one line each (on screen, PDF, Excel); standard selling price per item (64 GB cards ₹4,999 local, ₹9,999 BrightSign); Rahul's BS-WEST-2026-0006 re-issued as R3, ₹1,98,398.
 - 13 Dec: v3.3.1 tests rebuilt; screen GST uses each extra line's rate; "No CMS" kept on save; discount approval keeps fixed prices; quote files refuse an unknown billing branch; extra lines checked before saving; one name per figure (Net margin, Quote).
