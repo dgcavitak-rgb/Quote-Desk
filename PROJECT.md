@@ -102,7 +102,7 @@ Not yet: BrightSign CMS CP option and the 25-player rule on screen; linked cases
 - Finance role sees lead screens and costs; no finance user exists yet.
 - Re-downloading an old quote prints today's terms, warranty, HSN and GSTIN (prices stay correct) — fix soon.
 - Local 256 GB SSD landed cost is a stand-in ₹3,747 (the BrightSign SSD's SAP landed cost) until the real figure is given; it affects net margin only.
-- Prices missing: 24 tvONE, 8 Green Hippo, 28 CMS (Korbyt, Pickcel, on-premise), local SSD 256 GB. AP and CP prices are loaded; CP is not yet offered on screen. Pickcel 1-year cloud cost is a stand-in ₹14,092.
+- Prices missing: 24 tvONE, 8 Green Hippo, 28 CMS (Korbyt, Pickcel, on-premise). AP and CP prices are loaded; CP is not yet offered on screen. Pickcel 1-year cloud cost is a stand-in ₹14,092.
 - Old function `qd_quote_create_v3` still callable (lead-only).
 - Date boxes show the device's date format; many alert/confirm pop-ups.
 
