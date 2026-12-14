@@ -700,6 +700,9 @@ nav.tabs #tabNew{border-radius:14px;box-shadow:none}
 .qfields{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 /* wide tables on phones: a fade at the edge says there is more to the right */
 @media (max-width:640px){.rt{background:linear-gradient(to right,var(--panel) 70%,transparent),linear-gradient(to left,color-mix(in srgb,var(--fg) 12%,transparent),transparent 18px) right/18px 100% no-repeat;background-attachment:local,scroll}}
+/* Helper text on a selected (accent-filled) option takes the option's text colour, so it stays readable */
+.opt[aria-pressed="true"] small,.wifi[aria-pressed="true"] small,.filters button[aria-pressed="true"] small,.yn button[aria-pressed="true"] small{color:inherit;opacity:.88}
+.opt:disabled{opacity:.6}
 </style>
 </head>
 <body>
@@ -1027,7 +1030,7 @@ nav.tabs #tabNew{border-radius:14px;box-shadow:none}
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v3.3.3';
+const APP_VERSION = 'v3.3.4';
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
 const ICONS = {
@@ -1431,7 +1434,7 @@ function termsCard(c) {
 }
 function gstTerms(c, rate) {
   const g = Number(rate ?? SET.gst_rate ?? 18), k = gstKind(c && c.partner_state, c && billOf(c)), br = branchOf(c && billOf(c));
-  const t = [k === 'intra' ? `GST: CGST ${g / 2}% + SGST ${g / 2}%, supply within ${c.partner_state}.` : k === 'inter' ? `GST: IGST ${g}%, supply from ${br.state} to ${c.partner_state}.` : `GST @ ${g}% on all items, shown above.`,
+  const t = ['Prices are for supply only. Installation, configuration and other services are not included unless listed as a separate line.', k === 'intra' ? `GST: CGST ${g / 2}% + SGST ${g / 2}%, supply within ${c.partner_state}.` : k === 'inter' ? `GST: IGST ${g}%, supply from ${br.state} to ${c.partner_state}.` : `GST @ ${g}% on all items, shown above.`,
     `Billed by ${COMPANY().name}, ${br.label}, GSTIN ${br.gstin}.`].concat(c && warrantyLine(c.brand) ? ['Warranty: ' + warrantyLine(c.brand)] : []);
   const pay = (c && c.payment_terms) || SET.payment_terms, del = (c && c.delivery_terms) || SET.delivery_terms;
   if (pay) t.push('Payment: ' + pay);
