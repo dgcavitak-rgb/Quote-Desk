@@ -823,9 +823,10 @@ nav.tabs #tabNew{border-radius:14px;box-shadow:none}
     </div>
 
     <div class="card" data-pane="calico" hidden>
-      <h2 id="eProcH">Calico PDF</h2>
+      <h2 id="eProcH">Calico processor</h2>
       <div class="list" id="eCorio" hidden></div>
-      <label class="drop" id="eDrop" for="ePdf"><b id="ePdfName">Choose the PDF exported from the Calico software</b><span class="note">Enter the project and partner names first; the case saves itself when you upload</span><input type="file" id="ePdf" accept="application/pdf,.pdf" hidden></label>
+      <div class="sub" id="eReco" hidden></div>
+      <label class="drop" id="eDrop" for="ePdf"><b id="ePdfName">Optional: choose the PDF exported from the Calico software</b><span class="note">Enter the project and partner names first; the case saves itself when you upload</span><input type="file" id="ePdf" accept="application/pdf,.pdf" hidden></label>
       <div class="err" id="ePdfErr" hidden></div>
       <div class="sub" id="eCfg" hidden></div>
       <div class="list" id="eChecks"></div>
@@ -1030,7 +1031,7 @@ nav.tabs #tabNew{border-radius:14px;box-shadow:none}
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v3.4.0';
+const APP_VERSION = 'v3.5.0';
 const CMS_CLOUD_ONLY = ['brightsign'];   // CMS vendors not offered on-premise
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
@@ -1743,7 +1744,7 @@ $('exportBtn').onclick = async () => { $('exportBtn').disabled = true; try { awa
 const GUIDE = [
   ['folder', 'Welcome to Quote Desk', 'Every enquiry you work on is a case. Tap + to start one, pick the brand and fill in the steps. Your cases, follow-ups and quotes are on the Cases tab.'],
   ['spark', 'Who prices what', 'BrightSign: you get the price straight away with Generate quote. tvONE and Green Hippo: send the case to the product lead, who prices it. You get an alert when the quote is ready or if the case comes back to you.'],
-  ['check', 'Every step must be complete', 'Details: project, partner and the partner\'s state. BrightSign: storage for every player (or No storage) and a CMS (or No CMS). tvONE: the Calico PDF from CALICO Studio, saved under the same project name, or the CORIOmaster micro cards. Green Hippo: the screens, projectors or displays. A red dot shows the step that still needs something.'],
+  ['check', 'Every step must be complete', 'Details: project, partner and the partner\'s state. BrightSign: storage for every player (or No storage) and a CMS (or No CMS). tvONE: the ports (the app recommends the Calico chassis and cards; a Calico PDF is optional), or the CORIOmaster micro cards. Green Hippo: the screens, projectors or displays. A red dot shows the step that still needs something.'],
   ['chat', 'Send it and follow up', 'Download the quote as PDF or Excel, or share it on WhatsApp. Set a follow-up date, then close the case as won or lost when the partner replies. If the project dies before a quote, use Close as dropped. Changing the partner, state or end customer withdraws the quote.'],
   ['book', 'The Library', 'Datasheets, comparisons and tender texts from BrightSign, tvONE and Green Hippo, straight from their websites. Open, copy or WhatsApp them to partners. Datasheet links also sit next to the products while you build a case.'],
   ['user', 'Before you start', 'Add your mobile number so it prints on your quotes. Turn on alerts. Add Quote Desk to your home screen: in Chrome tap ⋮ then Add to Home screen; on iPhone, in Safari tap Share then Add to Home Screen.'],
@@ -2058,21 +2059,20 @@ function calcTotals() {
   const out = ED.ledList.reduce((s, l) => s + ledOut(l), 0) + num('eDisp') + num('eProj');
   $('tOut').textContent = out; $('tIn60').textContent = num('eIn60'); $('tIn30').textContent = num('eIn30');
   ED.req = { out, in60: num('eIn60'), in30: num('eIn30'), audio: AUD };
-  // 2U fit: base 8 in + 4 out; slot 10 outputs, slot 11 standard input or audio, slot 12 any input
-  const x60 = Math.max(0, Math.ceil((ED.req.in60 - 8) / 4)), x30 = Math.ceil(ED.req.in30 / 2), inSlots = AUD ? 1 : 2;
+  // 2U fit: base 8 in + 4 out; slot 10 outputs, slot 11 audio or input, slot 12 input; 4K@30 inputs count as 4K@60 (lead, 25 Dec 2026); at most 12 inputs
+  const nIn = ED.req.in60 + ED.req.in30, x60 = Math.max(0, Math.ceil((nIn - 8) / 4));
   const msgs = [];
   if (PROC === 'corio') { /* the Cards step checks the micro */ }
   else if (ED.req.out > 8) msgs.push(`${ED.req.out} outputs is more than the 2U maximum of 8 (4 built in + 4 in slot 10).`);
   if (PROC === 'corio') { /* not a Calico */ }
-  else if (x60 > 1) msgs.push(`${ED.req.in60} inputs at 4K@60 is more than the 2U maximum of 12.`);
-  else if (x60 + x30 > inSlots) msgs.push(AUD ? 'With the audio card in slot 11, only slot 12 is left for an extra input card (4 × 4K@60 or 2 × 4K@30). These sources need more.' : 'These sources need more input cards than the 2U has slots for.');
+  else if (x60 > 1) msgs.push(`${nIn} inputs is more than the 2U maximum of 12.`);
   $('eFit').hidden = !msgs.length; $('eFit').textContent = msgs.length ? msgs.join(' ') + ' This needs the Calico 4U. Please contact Dipenkumar Gajjar directly: +91 81607 56906, dipen.g@cavitak.com.' : '';
-  drawChecks(); corioChecks(); drawSummary();
+  drawChecks(); corioChecks(); drawReco(); drawSummary();
 }
 function drawCorio() {
   const on = PROC === 'corio', box = $('eCorio');
   box.hidden = !on; $('eDrop').hidden = on; $('eCfg').hidden = on || !ED.cfg; $('eChecks').hidden = on; $('ePdfErr').hidden = on || $('ePdfErr').hidden;
-  $('eProcH').textContent = on ? 'CORIOmaster micro cards' : 'Calico PDF';
+  $('eProcH').textContent = on ? 'CORIOmaster micro cards' : 'Calico processor'; drawReco();
   const tb = document.querySelector('#vEdit .seg button[data-tab="calico"]'); if (tb) tb.textContent = on ? 'Cards' : 'Calico';
   $('eProc').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.proc === PROC));
   $('eIn60L').textContent = on ? 'Sources at 4K' : 'Sources at 4K@60'; $('eIn30L').textContent = on ? 'Sources at Full HD (1080p)' : 'Sources at 4K@30';
@@ -2172,7 +2172,12 @@ $('eSubmit').onclick = async () => {
   if (!$('eState').value) { setPane('details'); $('eState').classList.add('miss'); errBox('eErr', new Error('Choose the partner\'s state on the Details step before sending.')); return; }
   if (!(await saveCase())) return;
   if (PROC === 'corio') { const ci = corioInfo(CSEL); if (!ci.cards || !ci.out_total) { setPane('calico'); errBox('eErr', new Error(!ci.cards ? 'Pick the cards for the CORIOmaster micro before sending.' : 'Add at least one output card to the CORIOmaster micro.')); return; } }
-  else if (!ED.cfg) { setPane('calico'); errBox('eErr', new Error('Upload the Calico PDF before submitting.')); return; }
+  else if (!ED.cfg || isReco(ED.cfg)) {
+    const r = calicoReco(ED.req);
+    if (!r) { setPane(ED.req && (ED.req.out + ED.req.in60 + ED.req.in30) ? 'calico' : 'ports'); errBox('eErr', new Error(ED.req && (ED.req.out + ED.req.in60 + ED.req.in30) ? 'These ports need the Calico 4U. Please contact Dipenkumar Gajjar directly: +91 81607 56906, dipen.g@cavitak.com.' : 'Enter the ports on the Ports step first.')); return; }
+    const same = ED.cfg && ED.cfg.product_code === r.product_code && ED.cfg.out_4k60 === r.out_4k60 && ED.cfg.in_4k60 === r.in_4k60 && hasAudio(ED.cfg) === hasAudio(r);
+    if (!same) { try { ED.cfg = await rpc('qd_config_save', { p_case: ED.id, p: { ...r, raw_text: 'Recommended by Quote Desk from the ports: ' + JSON.stringify(ED.req) } }); ED.ack = false; } catch (e) { errBox('eErr', e); return; } }
+  }
   if (cfgProblems().length && !ED.ack) { setPane('submit'); errBox('eErr', new Error(`The configuration does not match your requirement. Tick the box on the Review tab to send it anyway, or correct the ${PROC === 'corio' ? 'cards' : 'PDF'}.`)); return; }
   if ($('eSubmit').disabled) return;
   $('eSubmit').disabled = true;
@@ -2222,11 +2227,39 @@ $('ePdf').addEventListener('change', async e => {
     if (ED.status !== 'draft' && ED.status !== 'returned') { ED.cq = null; ED.status = 'submitted'; drawEditorState(); toast('New PDF saved. The case is back with the product lead for a new quote.'); }
     drawCfg(); calcTotals(); edDocs();
   } catch (err) { errBox('ePdfErr', err); }
-  $('ePdfName').textContent = ED.cfg ? ED.cfg.file_name + ' · tap to replace' : 'Choose the PDF exported from the Calico software';
+  $('ePdfName').textContent = ED.cfg && !isReco(ED.cfg) ? ED.cfg.file_name + ' · tap to replace' : PDF_HINT;
 });
+// No Calico PDF: the app recommends the chassis and cards from the ports (lead, 25 Dec 2026).
+// 1U when it fits (2 out, 6 in) and no audio; else 2U with an output card above 4 outputs, an input card above 8 inputs, audio card if needed; else the 4U (contact the lead).
+const RECO_FILE = 'No PDF: recommended by Quote Desk', PDF_HINT = 'Optional: choose the PDF exported from the Calico software';
+const isReco = c => !!c && c.file_name === RECO_FILE;
+function calicoReco(req) {
+  if (!req) return null;
+  const out = req.out, nIn = req.in60 + req.in30, aud = !!req.audio;
+  if (!(out + nIn)) return null;
+  const base = { config_name: ($('eProject').value || '').trim(), reflock: 0, psu: '', redundant_psu: '', in_4k30: 0, file_name: RECO_FILE };
+  if (!aud && out <= 2 && nIn <= 6) return { ...base, model: 'C7-PRO-1200', product_code: 'C7-PRO-1200', out_4k60: 2, in_4k60: 6, fan_filter: false, other_lines: [] };
+  if (out <= 8 && nIn <= 12) return { ...base, model: 'C7-PRO-2200', product_code: 'C7-PRO-2200', out_4k60: out <= 4 ? 4 : 8, in_4k60: nIn <= 8 ? 8 : 12, fan_filter: true, other_lines: aud ? ['S/PDIF and analog audio card'] : [] };
+  return null;
+}
+function recoWords(r) {
+  if (r.model === 'C7-PRO-1200') return 'Calico Pro 1U (C7-PRO-1200): 6 inputs and 2 outputs at 4K@60, no cards needed.';
+  const add = [r.out_4k60 > 4 ? 'quad output card in slot 10' : '', r.in_4k60 > 8 ? 'quad input card in slot 12' : '', hasAudio(r) ? 'audio card in slot 11' : ''].filter(Boolean);
+  return `Calico Pro 2U (C7-PRO-2200): ${r.in_4k60} inputs and ${r.out_4k60} outputs at 4K@60${add.length ? ', with ' + add.join(', ') : ''}. Fan filter included.`;
+}
+function drawReco() {
+  const box = $('eReco'); if (!box || !ED) return;
+  const on = PROC !== 'corio' && (!ED.cfg || isReco(ED.cfg)); box.hidden = !on; box.replaceChildren(); if (!on) return;
+  const r = calicoReco(ED.req);
+  box.append(el('h3', null, 'Recommended processor'));
+  if (!ED.req || !(ED.req.out + ED.req.in60 + ED.req.in30)) box.append(el('p', 'note', 'Enter the ports on the Ports step and the app picks the chassis and cards.'));
+  else if (!r) box.append(el('p', 'err', 'These ports need the Calico 4U. Please contact Dipenkumar Gajjar directly: +91 81607 56906, dipen.g@cavitak.com.'));
+  else box.append(el('p', null, recoWords(r)), el('p', 'note', 'This build is sent to the product lead with the case. Upload a Calico PDF only if you designed your own build; the PDF then replaces this recommendation.'));
+}
 function drawCfg() {
-  const box = $('eCfg'), c = ED.cfg; box.hidden = !c; box.replaceChildren();
-  $('ePdfName').textContent = c ? c.file_name + ' · tap to replace' : 'Choose the PDF exported from the Calico software';
+  const box = $('eCfg'), c = ED.cfg && !isReco(ED.cfg) ? ED.cfg : null; box.hidden = !c; box.replaceChildren();
+  $('ePdfName').textContent = c ? c.file_name + ' · tap to replace' : PDF_HINT;
+  drawReco();
   if (!c) return;
   const opts = [c.reflock ? c.reflock + ' × RefLock' : '', c.fan_filter ? 'Fan filter' : '', c.psu, c.redundant_psu].filter(Boolean).join(', ');
   [['Configuration name', c.config_name || 'blank'], ['Product code', c.product_code], ['Outputs', c.out_4k60 + ' × 4K@60 HDMI'], ['Inputs', c.in_4k60 + ' × 4K@60 + ' + c.in_4k30 + ' × 4K@30 HDMI'], ['Options', opts || 'none']]
@@ -2241,7 +2274,7 @@ function meter(name, need, have, src = 'PDF has') {
   m.append(h, bar, el('div', 'note', `Need ${need} (marker) · ${src} ${have} (bar)`)); return m;
 }
 function drawChecks() {
-  const box = $('eChecks'); box.replaceChildren(); const c = ED.cfg; if (!c || !ED.req) return;
+  const box = $('eChecks'); box.replaceChildren(); const c = ED.cfg; if (!c || !ED.req || isReco(c)) return;
   box.append(el('h3', null, 'Checks against your calculation'), meter('Outputs', ED.req.out, c.out_4k60), meter('4K@60 inputs', ED.req.in60, c.in_4k60), meter('4K@30 inputs', ED.req.in30, c.in_4k30));
   if (ED.req.audio || hasAudio(c)) box.append(el('div', 'chip ' + (ED.req.audio && hasAudio(c) ? 'ok' : ED.req.audio ? 'bad' : 'warn'), ED.req.audio && hasAudio(c) ? 'Audio card present (slot 11)' : ED.req.audio ? 'Audio required: PDF has no audio card' : 'PDF has an audio card, but audio is marked not required'));
   (c.flags || []).filter(f => !/^short_/.test(f.code)).forEach(f => box.append(el('div', 'chip ' + (FLAG_CLS[f.code] || 'warn'), (FLAG_TEXT[f.code] || (() => f.code))(f))));
@@ -2252,7 +2285,7 @@ function drawSummary() {
   const s = el('div', 'sub');
   [['Project', $('eProject').value.trim() || 'missing'], ['Partner', $('ePartner').value.trim() || 'missing'], ['Required', (ED.req ? (PROC === 'corio' ? `${ED.req.out} out · ${ED.req.in60} in 4K · ${ED.req.in30} in Full HD` : `${ED.req.out} out · ${ED.req.in60} in 4K@60 · ${ED.req.in30} in 4K@30`) : '-')]]
     .concat(PROC === 'corio' ? [['Audio ports', AUD ? 'Required · S/PDIF out in slot 4' : 'Not required'], ['Processor', corioInfo(CSEL).cards ? corioDesc(corioInfo(CSEL)) : 'no cards picked']]
-                             : [['Audio ports', AUD ? 'Required (slot 11)' : 'Not required'], ['Calico PDF', ED.cfg ? ED.cfg.product_code : 'not uploaded']])
+                             : [['Audio ports', AUD ? 'Required (slot 11)' : 'Not required'], ['Processor', ED.cfg && !isReco(ED.cfg) ? ED.cfg.product_code + ' (from your PDF)' : (calicoReco(ED.req) ? calicoReco(ED.req).product_code + ' (recommended, no PDF)' : 'needs the 4U: contact the product lead')]])
     .forEach(([k, v]) => { const d = el('div', 'kv'); d.append(el('span', null, k), el('span', null, v)); s.append(d); });
   box.append(s);
   const probs = cfgProblems();
@@ -2268,6 +2301,7 @@ function cfgProblems() {
   if (ED && ED.req && PROC === 'corio') { const i = corioInfo(CSEL); return i.cards ? corioShort(i, corioReq()) : []; }
   const c = ED && ED.cfg; if (!c || !ED.req) return [];
   const p = [];
+  if (isReco(c)) { const r = calicoReco(ED.req); return r && r.product_code === c.product_code && r.out_4k60 === c.out_4k60 && r.in_4k60 === c.in_4k60 && hasAudio(r) === hasAudio(c) ? [] : ['The ports changed since the recommendation; send again to refresh it.']; }
   if (c.out_4k60 < ED.req.out) p.push(`Outputs: need ${ED.req.out}, PDF has ${c.out_4k60}`);
   if (c.in_4k60 < ED.req.in60) p.push(`4K@60 inputs: need ${ED.req.in60}, PDF has ${c.in_4k60}`);
   if (c.in_4k30 < ED.req.in30) p.push(`4K@30 inputs: need ${ED.req.in30}, PDF has ${c.in_4k30}`);
@@ -2970,7 +3004,7 @@ const today = () => new Date().toLocaleDateString('en-IN', { day: '2-digit', mon
 const fdate = d => d ? new Date(d).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '-';
 const safe = s => String(s || '').replace(/[^\w\-]+/g, '_').slice(0, 40);
 // Documents on the presales editor follow the processor picked: the Calico PDF, or the CORIO cards.
-function edDocs() { if (!ED) return; if ($('eXlines') && ME.role === 'presales') $('eXlines').replaceChildren(...[extrasCard(ED, () => openEditor(ED.id))].filter(Boolean)); const i = PROC === 'corio' ? corioInfo(CSEL) : null; drawDocs($('eDocs'), { c: ED, cfg: i ? (i.cards ? corioCfg(i, ED) : null) : ED.cfg, cq: ED.cq, presales: ED.presales_name || ME.full_name, phone: ED.presales_phone || (!ED.presales_name || ED.presales_name === ME.full_name ? ME.phone : null), need: i ? 'Pick the CORIOmaster micro cards to enable the tender spec.' : '' }); }
+function edDocs() { if (!ED) return; if ($('eXlines') && ME.role === 'presales') $('eXlines').replaceChildren(...[extrasCard(ED, () => openEditor(ED.id))].filter(Boolean)); const i = PROC === 'corio' ? corioInfo(CSEL) : null; drawDocs($('eDocs'), { c: ED, cfg: i ? (i.cards ? corioCfg(i, ED) : null) : (ED.cfg || calicoReco(ED.req)), cq: ED.cq, presales: ED.presales_name || ME.full_name, phone: ED.presales_phone || (!ED.presales_name || ED.presales_name === ME.full_name ? ME.phone : null), need: i ? 'Pick the CORIOmaster micro cards to enable the tender spec.' : 'Enter the ports to enable the tender spec.' }); }
 function drawDocs(box, ctx) {
   box.replaceChildren();
   if (!ctx.cfg) { box.append(el('p', 'note', ctx.need || 'Upload the Calico PDF to enable the tender spec.')); return; }
@@ -3973,7 +4007,7 @@ function stepMarks() {
     const named = !!$('eProject').value.trim() && !!ED.partner_id && !!$('eState').value;
     const ports = [...document.querySelectorAll('[data-pane="ports"] input')].some(i => +i.value > 0);
     const sent = !['draft', 'returned'].includes(ED.status);
-    mark('#vEdit .seg button', [named ? 1 : -1, ports ? 1 : 0, (PROC === 'corio' ? corioInfo(CSEL).cards > 0 : !!ED.cfg) ? (cfgProblems().length ? -1 : 1) : (ports ? -1 : 0), sent ? 1 : 0]);
+    mark('#vEdit .seg button', [named ? 1 : -1, ports ? 1 : 0, (PROC === 'corio' ? corioInfo(CSEL).cards > 0 : !!ED.cfg && !isReco(ED.cfg)) ? (cfgProblems().length ? -1 : 1) : (ports ? (PROC !== 'corio' && calicoReco(ED.req) ? 1 : -1) : 0), sent ? 1 : 0]);
   }
   if (!$('vBs').hidden && BS) {
     const named = !!$('bProject').value.trim() && !!BS.partner_id && !!$('bState').value, n = parseInt(($('bCount').textContent || '0'), 10) || 0;
