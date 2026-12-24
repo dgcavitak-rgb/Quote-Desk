@@ -1030,7 +1030,7 @@ nav.tabs #tabNew{border-radius:14px;box-shadow:none}
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v3.3.8';
+const APP_VERSION = 'v3.3.9';
 const CMS_CLOUD_ONLY = ['brightsign'];   // CMS vendors not offered on-premise
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
@@ -2066,7 +2066,7 @@ function calcTotals() {
   if (PROC === 'corio') { /* not a Calico */ }
   else if (x60 > 1) msgs.push(`${ED.req.in60} inputs at 4K@60 is more than the 2U maximum of 12.`);
   else if (x60 + x30 > inSlots) msgs.push(AUD ? 'With the audio card in slot 11, only slot 12 is left for an extra input card (4 × 4K@60 or 2 × 4K@30). These sources need more.' : 'These sources need more input cards than the 2U has slots for.');
-  $('eFit').hidden = !msgs.length; $('eFit').textContent = msgs.length ? msgs.join(' ') + ' Consider the 4U.' : '';
+  $('eFit').hidden = !msgs.length; $('eFit').textContent = msgs.length ? msgs.join(' ') + ' This needs the Calico 4U. Please contact Dipenkumar Gajjar directly: +91 81607 56906, dipen.g@cavitak.com.' : '';
   drawChecks(); corioChecks(); drawSummary();
 }
 function drawCorio() {
