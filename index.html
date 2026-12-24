@@ -1030,7 +1030,7 @@ nav.tabs #tabNew{border-radius:14px;box-shadow:none}
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v3.3.5';
+const APP_VERSION = 'v3.3.6';
 const CMS_CLOUD_ONLY = ['brightsign'];   // CMS vendors not offered on-premise
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
@@ -1361,6 +1361,7 @@ const HSN = () => Object.assign({ player: '8521 90 90', storage: '8523 51 00', p
 function hsnFor(l, brand) {
   const h = HSN(), g = String((l && l.group) || '').toUpperCase(), t = `${(l && l.sku) || ''} ${(l && l.model) || ''} ${(l && l.desc) || ''}`;
   if (g === 'EXTRA') return (l && l.hsn) || '';
+  if (g === 'CMS') return '';   // CMS licences: HSN/SAC left blank until the lead confirms it
   if (brand === 'tvone') return h.processor;
   if (brand === 'greenhippo') return /fx4|datapath/i.test(t) ? h.processor : h.server;
   if (['AU', 'LS', 'HD', 'XD', 'XT', 'XC'].includes(g)) return h.player;   // players first: their descriptions mention microSD/SSD slots
