@@ -1,4 +1,6 @@
-# Quote Desk — PROJECT.md (v3.3.5, 14 Dec 2026)
+# Quote Desk — PROJECT.md (v3.4.0, 25 Dec 2026)
+
+This public copy holds no prices, costs, conversion factors, margins or floors. Those live only in the database and in the lead's private notes.
 
 ## Aim
 When a partner sends a requirement for tvONE, BrightSign or Green Hippo, every Cavitak user wants to produce the right quote from that requirement on their own, in one app, so that presales are independent and the product lead only steps in to set or adjust prices, approve discounts and read how cases are going.
@@ -50,9 +52,9 @@ Navigation — phone: bottom tabs Cases · Library · Dashboard · + (New case),
 - **End customer** — who uses the equipment, e.g. Indian Air Force, Prayagraj.
 - **Landing** — our cost in rupees: USD × CF, or INR as bought (not cost price, buy price on screen).
 - **CF** — conversion factor: landed rupees per US dollar of list price, including duty and freight.
-- **Margin** — the % the lead applies: price = landing ÷ (1 − margin). 20% means ÷ 0.80 (not markup).
+- **Margin** — the % the lead applies: price = landing ÷ (1 − margin). (not markup).
 - **Net margin** — margin left after discount, fixed prices and extra lines; the one name on every screen (not "margin after discount", "after disc.").
-- **Floor** — lowest net margin allowed per brand (15%); below it the lead must confirm.
+- **Floor** — lowest net margin allowed (set by the lead); below it the lead must confirm.
 - **Discount** — % off the standard price, always approved by the lead.
 - **Build** — one BrightSign line set: player + storage + Wi-Fi, shown as one line ("XT2145 with 128 GB microSD").
 - **Extra line** — a custom item (installation, cable kit, freight) with typed price and its own GST rate.
@@ -67,25 +69,23 @@ Navigation — phone: bottom tabs Cases · Library · Dashboard · + (New case),
 - People and system: `members` (role lead/presales/finance/viewer, scope), `presales_territories`, `partner_info`, `settings` (GST, valid_days, terms, branches, warranty, HSN, floors, lead_signature), `audit`, `alerts`, `push_subs`, `resources`, `client_errors`.
 
 ## Business rules and formulas
-1. Landing per unit = USD × CF (hardware) or INR as bought (local storage, Korbyt, Pickcel). BrightSign-fitted storage adds the fitting charge (SD $5.25, SSD $12) to the player's USD.
-2. Unit price = round(landing ÷ (1 − margin) × (1 − discount)) to the rupee. An item with a standard selling price uses round(that price × (1 − discount)) instead (local 64 GB microSD ₹4,999; BrightSign 64 GB microSD ₹9,999; local 256 GB SSD ₹18,000 (cost ₹3,747); BrightSign 256 GB SSD ₹25,000; BrightSign fitting included); its landing still sets net margin. A fixed line keeps its typed price. An extra line uses its typed price.
+1. Landing per unit = USD × CF (hardware) or INR as bought (local storage, Korbyt, Pickcel). BrightSign-fitted storage adds a fitting charge to the player's USD.
+2. Unit price = round(landing ÷ (1 − margin) × (1 − discount)) to the rupee. An item with a standard selling price uses round(that price × (1 − discount)) instead; its landing still sets net margin. A fixed line keeps its typed price. An extra line uses its typed price.
 3. Quote total = Σ unit price × qty (+ extra lines). Net margin = 1 − landing ÷ (quote total − extras).
 4. Target price: the lead types a target and the app solves the discount that reaches it.
 5. GST 18% on everything; an extra line may carry any rate (5/12/18/28/40). CGST + SGST when partner state = billing branch state, else IGST; split by rate. Billing branch: BrightSign → Ahmedabad (GJ); tvONE, Green Hippo → Bengaluru (KA); Korbyt → Mumbai (later).
 6. Validity: each new revision is valid 15 days from its issue date unless the lead sets a date. The issue date never changes on re-download.
 7. Admin changes (CF, buy price, margin, floor) apply to new revisions only; issued quotes keep their prices.
 8. Presales quote BrightSign instantly at the brand's default margin and CF; tvONE/Green Hippo are priced by the lead. Every presales discount needs the lead's approval.
-9. BrightSign CMS: below 25 players no CMS (players run locally). At 25 or more, AP (Author Plus, cloud subscription) and CP (Control Plus, licences, e.g. 3–4) may be quoted. Both are per licence per year, priced from the BrightSign Tier 3 sheet (12 Aug 2026): AP $90.35 (1 yr) to $383.50 (5 yr); CP $38.35 to $162.50. The old BSN.cloud subscription (SB) was retired on 12 Dec 2026, and the current BSN.cloud option now prices from AP. A 25+ project can be "No CMS" when the customer has its own. BrightSign CMS is cloud only: no on-premise option.
+9. BrightSign CMS: below 25 players no CMS (players run locally). At 25 or more, AP (Author Plus, cloud subscription) and CP (Control Plus, licences, e.g. 3–4) may be quoted. Both are per licence per year, priced from the BrightSign price sheet. The old BSN.cloud subscription (SB) was retired on 12 Dec 2026, and the current BSN.cloud option now prices from AP. A 25+ project can be "No CMS" when the customer has its own. BrightSign CMS is cloud only: no on-premise option.
 10. Every quote states: "Prices are for supply only. Installation, configuration and other services are not included unless listed as a separate line."
 11. Won needs PO number, date and value. Lost needs a reason; price/competitor reasons need the competitor.
 12. Cost, CF and margin are returned only to the lead (and finance). The lead's signature prints on every quote PDF, whoever downloads it (since 14 Dec 2026).
+13. CMS lines have their own margin and their own CF, set by the lead, instead of the quote margin.
+14. Each quote saves its floor, weighted by landing cost: CMS lines at the CMS floor, everything else at the brand floor.
 
-### Worked example (NAB, BS-NATIONAL-2026-0003, R0, 10 Dec 2026)
-15 × XD1036 with 256 GB SSD, CF 120, margin 28.295455%, no discount, partner Mm9 Information (Haryana).
-- Landing: XD1036 $523.25 × 120 = ₹62,790; SSD $153.40 × 120 = ₹18,408 → ₹81,198 per set.
-- Price: 62,790 ÷ 0.71704545 = ₹87,568; 18,408 ÷ 0.71704545 = ₹25,672 → ₹1,13,240 per set (one line).
-- Quote total 15 × 1,13,240 = ₹16,98,600. Landing ₹12,17,970. Net margin 1 − 12,17,970 ÷ 16,98,600 = 28.3%.
-- GST: Haryana ≠ Gujarat → IGST 18% = ₹3,05,748. Total with GST ₹20,04,348. Valid till 20 Dec 2026 (set by the lead).
+### Worked example
+The worked example with real figures is kept in the lead's private notes, not in this public file. Shape of the sum: landing per unit → unit price = round(landing ÷ (1 − margin) × (1 − discount)) → quote total = Σ unit price × qty → net margin = 1 − landing ÷ (total − extras) → GST by branch and partner state.
 
 ### Calico chassis facts (for the processor recommendation)
 - 1U C7-PRO-1200: 6 × 4K@60 inputs and 2 × 4K@60 outputs built in (lead, 25 Dec 2026). Card slots: to be confirmed.
@@ -104,10 +104,10 @@ Not yet: BrightSign CMS CP option and the 25-player rule on screen; linked cases
 - Logic is protected; the interface is redesigned as a whole when it changes.
 
 ## Known limitations
-- Automated tests: 28 checks (worked example first, GST, target and fixed prices, approval, extra lines, branch guard) in the workspace `qd-test/unit.js`, with a private copy in the Project (`claude/tests/`). Not in the public repo because the test data holds partner names and prices.
+- Automated tests: 28 checks (worked example first, GST, target and fixed prices, approval, extra lines, branch guard) in the workspace `qd-test/unit.js`, with a private copy in the Project (`claude/tests/`). Not in the public repo.
 - Finance role sees lead screens and costs; no finance user exists yet.
 - Re-downloading an old quote prints today's terms, warranty, HSN and GSTIN (prices stay correct) — fix soon.
-- Prices missing: 24 tvONE, 8 Green Hippo, 28 CMS (Korbyt, Pickcel, on-premise). AP and CP prices are loaded; CP is not yet offered on screen. Pickcel 1-year cloud cost is a stand-in ₹14,092.
+- Prices missing: 24 tvONE, 8 Green Hippo, 28 CMS (Korbyt, Pickcel, on-premise). AP and CP prices are loaded; CP is not yet offered on screen.
 - Old function `qd_quote_create_v3` still callable (lead-only).
 - Date boxes show the device's date format; many alert/confirm pop-ups.
 
@@ -115,6 +115,8 @@ Not yet: BrightSign CMS CP option and the 25-player rule on screen; linked cases
 v3.3.5 live; presales Rahul Jain quoting since 14 Dec; other presales not yet signed in. 15 real cases (BrightSign 9, tvONE 5, Green Hippo 1).
 
 ## Progress log
+- 25 Dec: v3.4.0 CMS lines at their own margin and CF; floor weighted per quote; local storage retired.
+- 25 Dec: v3.3.10 tvONE quote PDF and Excel show the model (C7-PRO-2200), not the Calico build code.
 - 13 Dec: v3.0 Ledger design and section bar.
 - 13 Dec: v3.1 storage per player (local or BrightSign, fitting in cost), AU335 storage.
 - 13 Dec: v3.2 extra lines with own GST; real margin per revision; GST split by rate on files.
@@ -122,9 +124,9 @@ v3.3.5 live; presales Rahul Jain quoting since 14 Dec; other presales not yet si
 - 13 Dec: v3.3 discount requests on every brand and for BU heads; full code and database audit.
 - 14 Dec: v3.3.5 BrightSign CMS cloud only (no on-premise choice in cases or CMS rates).
 - 14 Dec: v3.3.4 supply-only term on every quote; selected options keep readable helper text.
-- 14 Dec: local 256 GB SSD switched on (₹18,000); BrightSign 256 GB SSD fixed at ₹25,000.
+- 14 Dec: local 256 GB SSD switched on; BrightSign 256 GB SSD given a standard selling price.
 - 14 Dec: v3.3.3 the lead's signature prints on every quote PDF, including presales and BU head downloads.
-- 14 Dec: v3.3.2 players sharing one storage item now print as one line each (on screen, PDF, Excel); standard selling price per item (64 GB cards ₹4,999 local, ₹9,999 BrightSign); Rahul's BS-WEST-2026-0006 re-issued as R3, ₹1,98,398.
+- 14 Dec: v3.3.2 players sharing one storage item now print as one line each (on screen, PDF, Excel); standard selling price per item; one BrightSign case re-issued.
 - 13 Dec: v3.3.1 tests rebuilt; screen GST uses each extra line's rate; "No CMS" kept on save; discount approval keeps fixed prices; quote files refuse an unknown billing branch; extra lines checked before saving; one name per figure (Net margin, Quote).
 
 ## Next steps

@@ -64,4 +64,4 @@ Phone first at 375px; laptop is its own layout (list + case side by side; 1040px
 - Record header: mono reference as title, issue date under it, actions top right.
 
 ## Wording rules
-One term per thing (see PROJECT.md glossary). Buttons are verb + object. Money as ₹12,45,000; dates as 13 Dec 2026. Today mixed: "Net margin" / "Margin after discount" / "After disc."; "Customer quote" / "Your quote" / "Ready to send" — to be unified.
+One term per thing (see PROJECT.md glossary). Buttons are verb + object. Money in rupees with Indian digit grouping (lakh, crore); dates as 13 Dec 2026. Today mixed: "Net margin" / "Margin after discount" / "After disc."; "Customer quote" / "Your quote" / "Ready to send" — to be unified.
