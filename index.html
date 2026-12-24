@@ -1030,7 +1030,7 @@ nav.tabs #tabNew{border-radius:14px;box-shadow:none}
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v3.3.10';
+const APP_VERSION = 'v3.4.0';
 const CMS_CLOUD_ONLY = ['brightsign'];   // CMS vendors not offered on-premise
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
@@ -1937,7 +1937,7 @@ function caseStats(c, lead) {
   if (lead) {
     if (c.margin_pct != null) {
       const eff = c.net_margin_pct != null ? Number(c.net_margin_pct) : (1 - (1 - Number(c.margin_pct) / 100) / (1 - Number(c.discount_pct || 0) / 100)) * 100;
-      const floor = Number(SET[{ brightsign: 'margin_floor_bs', greenhippo: 'margin_floor_gh' }[c.brand] || 'margin_floor_tvone'] || 0);
+      const floor = c.floor_pct != null ? Number(c.floor_pct) : brandFloor(c.brand);
       cell('Net margin', eff.toFixed(1) + '%', floor > 0 ? (eff < floor ? 'bad' : eff < floor + 3 ? 'warn' : 'ok') : null);
     } else cell('Net margin', '—');
   } else {
@@ -2321,7 +2321,7 @@ function wireQuote(o) {
     });
     hint.before(box);
     // total for a margin and discount, with fixed lines kept at their price
-    const totalAt = (m, d) => o.items(+ci.value || 0).reduce((t, it) => t + it.qty * (it.extra ? it.fixed : FX[it.id] != null ? FX[it.id] : it.parts.reduce((u, pt) => u + Math.round((pt.list != null ? pt.list : pt.cost / (1 - m / 100)) * (1 - d / 100)), 0)), 0);
+    const totalAt = (m, d) => o.items(+ci.value || 0).reduce((t, it) => t + it.qty * (it.extra ? it.fixed : FX[it.id] != null ? FX[it.id] : it.parts.reduce((u, pt) => u + Math.round((pt.list != null ? pt.list : pt.cost / (1 - (pt.m ?? m) / 100)) * (1 - d / 100)), 0)), 0);
     tb.onclick = () => {
       const its = o.items(+ci.value || 0), want = Math.round(+tin.value) * (single && its[0].qty > 1 ? its[0].qty : 1);
       tnote.hidden = false; tnote.className = 'qhint';
@@ -2345,7 +2345,7 @@ function wireQuote(o) {
     o.calc = () => {
       const m = mval(mi) || 0, d = +di.value || 0, y = +ci.value || 0, its = o.items(y); let tot = 0, cost = 0;
       let xt = 0;
-      its.forEach((it, i) => { const each = it.extra ? it.fixed : FX[it.id] != null ? FX[it.id] : it.parts.reduce((u, pt) => u + Math.round((pt.list != null ? pt.list : pt.cost / (1 - m / 100)) * (1 - d / 100)), 0); if (it.extra) xt += each * it.qty;
+      its.forEach((it, i) => { const each = it.extra ? it.fixed : FX[it.id] != null ? FX[it.id] : it.parts.reduce((u, pt) => u + Math.round((pt.list != null ? pt.list : pt.cost / (1 - (pt.m ?? m) / 100)) * (1 - d / 100)), 0); if (it.extra) xt += each * it.qty;
         if (rows[i]) { rows[i].each.textContent = '₹' + inr(each) + ' each'; rows[i].each.classList.toggle('fx', FX[it.id] != null); }
         tot += each * it.qty; cost += it.parts.reduce((u, pt) => u + pt.cost, 0) * it.qty; });
       return { tot, xt, eff: tot - xt > 0 ? (1 - cost / (tot - xt)) * 100 : 0 };
@@ -2356,7 +2356,7 @@ function wireQuote(o) {
     const m = mval(mi) || 0, d = +di.value || 0, out = {};
     o.items(+ci.value || 0).forEach(it => { if (FX[it.id] == null) return;
       // a bundled set: storage keeps its normal price, the player takes the rest
-      const rest = it.parts.slice(1).map(pt => [pt.key, Math.round((pt.list != null ? pt.list : pt.cost / (1 - m / 100)) * (1 - d / 100))]);
+      const rest = it.parts.slice(1).map(pt => [pt.key, Math.round((pt.list != null ? pt.list : pt.cost / (1 - (pt.m ?? m) / 100)) * (1 - d / 100))]);
       const head = FX[it.id] - rest.reduce((t, x) => t + x[1], 0);
       if (head <= 0) throw new Error(`The fixed price for ${it.name} is below its storage price.`);
       out[it.parts[0].key] = head; rest.forEach(([k2, v]) => { out[k2] = v; }); });
@@ -2374,7 +2374,7 @@ function wireQuote(o) {
     const quiet = err && !o.touched && mi.value === '';
     if (quiet) mi.classList.remove('miss');
     const eff = cx ? cx.eff : (1 - (1 - (mval(mi) || 0) / 100) / (1 - (+di.value || 0) / 100)) * 100;
-    const floor = Number(SET[{ brightsign: 'margin_floor_bs', greenhippo: 'margin_floor_gh' }[c.brand] || 'margin_floor_tvone'] || 0);
+    const floor = quoteFloor(c.brand, o.items ? o.items(+ci.value || 0) : []);
     o.low = !err && floor > 0 && eff < floor;
     drawDial(dial, eff, floor, !err);
     hint.textContent = quiet ? 'Enter the margin % to see the quote.' : err || (same ? `Same terms as R${last.revision}. Change a value to issue a new revision.` : '');
@@ -2401,7 +2401,7 @@ function wireQuote(o) {
 const extraItems = c => ((c && c.extra_lines) || []).map((x, i) => ({ id: 'x' + i, name: x.desc, qty: Number(x.qty) || 1, parts: [], fixed: Number(x.price) || 0, extra: true }));
 function quoteItems(c, lines, y) {
   const cost = l => l.inr_each != null ? Number(l.inr_each) : Number(l.usd_each) * y, key = l => l.price_id || l.sku;
-  const part = l => ({ key: key(l), cost: cost(l), list: l.list_inr != null ? Number(l.list_inr) : null });
+  const part = l => ({ key: key(l), cost: cost(l), list: l.list_inr != null ? Number(l.list_inr) : null, m: l.m != null ? Number(l.m) : null, cms: l.group === 'CMS' });   // CMS lines carry their own margin (22%)
   // players sharing one storage item arrive as one merged line (e.g. 2 × 64 GB card): hand it out build by build
   const pool = lines.map(l => ({ l, left: Number(l.qty) || 1 })), out = [];
   if (c && c.bs_bundle) (((c.bs_req || {}).builds) || []).filter(b2 => b2.storage && !b2.no_storage).forEach(b2 => {
@@ -2715,12 +2715,19 @@ let REVSEQ = 0;
 // Lead review building blocks: one price line (item left, each and amount right) and one compact quote revision
 function buildLine(left, each, amount) { const d = el('div', 'bline'); d.append(el('span', 'bq', left), el('b', 'ba', amount || each || ''), each && amount ? el('span', 'bu', each + ' each') : el('span')); return d; }
 // Net margin: what is left after the discount. Price = landing ÷ (1 − margin) × (1 − discount), so net = 1 − (1 − margin) ÷ (1 − discount).
+const brandFloor = brand => Number(SET[{ brightsign: 'margin_floor_bs', greenhippo: 'margin_floor_gh' }[brand] || 'margin_floor_tvone'] || 0);
+// Floor for one quote, weighted by cost: CMS lines use the CMS floor (10%), everything else the brand floor. Same sum as the server's quotes.floor_pct.
+function quoteFloor(brand, items) {
+  const fb = brandFloor(brand), fc = SET.margin_floor_cms != null ? Number(SET.margin_floor_cms) : fb;
+  let w = 0, wf = 0; (items || []).filter(it => !it.extra).forEach(it => (it.parts || []).forEach(pt => { const c2 = pt.cost * it.qty; w += c2; wf += c2 * (pt.cms ? fc : fb); }));
+  return w > 0 ? Math.round(wf / w * 100) / 100 : fb;
+}
 const netMargin = (m, dsc) => (m == null || dsc == null || Number(dsc) >= 100) ? null : (1 - (1 - m / 100) / (1 - dsc / 100)) * 100;
 function revRow(x, i, byPresales, brand) {
   const d = el('div', 'rev'), t = el('div', 'revt');
   t.append(el('b', null, 'R' + x.revision)); if (i === 0) t.append(el('span', 'chip ok', 'Current')); t.append(el('span', 'note', fdate(x.created_at) + (byPresales ? ' · by presales' : '')));
   const facts = el('div', 'revf'), net = x.net_margin_pct != null ? Number(x.net_margin_pct) : netMargin(x.margin_pct != null ? Number(x.margin_pct) : null, Number(x.discount_pct ?? 0));
-  const floor = Number(SET[{ brightsign: 'margin_floor_bs', greenhippo: 'margin_floor_gh' }[brand] || 'margin_floor_tvone'] || 0);
+  const floor = x.floor_pct != null ? Number(x.floor_pct) : brandFloor(brand);
   if (net != null) { const n = el('span', 'net' + (floor > 0 ? (net < floor ? ' bad' : net < floor + 3 ? ' warn' : ' ok') : ''), 'Net margin ' + net.toFixed(1) + '%'); n.title = floor > 0 ? 'Floor ' + floor + '%' : ''; facts.append(n); }
   [['Margin', x.margin_pct != null ? +Number(x.margin_pct).toFixed(2) + '%' : '–'], ['Discount', +Number(x.discount_pct ?? 0).toFixed(2) + '%'], ['CF', x.cf ?? '–']].forEach(([k, v]) => facts.append(el('span', null, k + ' ' + v)));
   d.append(t, el('b', 'reva', 'INR ' + inr(x.quote_inr != null ? x.quote_inr : x.landing_inr)), facts); return d;
@@ -4432,7 +4439,7 @@ function reviewBs(r, pane, host) {
   const tot = el('div', 'total qtotal'), tv = el('b'); tot.append(el('span', null, 'Quote, INR'), tv); qp.append(tot);
   const go = el('button', 'btn');
   const preview = (ok, F) => {
-    const y = +ci.value || 0, z = mval(mi) || 0, d = +di.value || 0, x = Number(b.list_usd), land = x * y + Number(b.list_inr || 0), unit = l => l.list_inr != null ? Number(l.list_inr) : (l.inr_each != null ? Number(l.inr_each) : Number(l.usd_each) * y) / (1 - z / 100), pre = (b.lines || []).reduce((s3, l) => s3 + Math.round(unit(l)) * l.qty, 0);   // standard price (fixed selling price or cost with margin), rounded per unit like the quote
+    const y = +ci.value || 0, z = mval(mi) || 0, d = +di.value || 0, x = Number(b.list_usd), land = x * y + Number(b.list_inr || 0), unit = l => l.list_inr != null ? Number(l.list_inr) : (l.inr_each != null ? Number(l.inr_each) : Number(l.usd_each) * y) / (1 - (l.m ?? z) / 100), pre = (b.lines || []).reduce((s3, l) => s3 + Math.round(unit(l)) * l.qty, 0);   // standard price (fixed selling price or cost with margin), rounded per unit like the quote
     // same rounding as the server: each unit price rounded to the rupee, then times quantity; INR (CMS) lines take no CF
     const fin = F != null ? F : (b.lines || []).reduce((s, l) => s + Math.round(unit(l) * (1 - d / 100)) * l.qty, 0);
     sx.textContent = usd(x); sl.textContent = inr(land); sm.textContent = ok ? inr(pre) : '-'; { const X = +(window.__qx || 0), dd = pre - (fin - X); sd.textContent = ok ? (dd >= 0 ? '− ' + inr(dd) : '+ ' + inr(-dd)) + ' (' + +d.toFixed(2) + '%)' + (X ? ' · extra lines + ' + inr(X) : '') : '-'; } tv.textContent = ok ? inr(fin) : '-';
