@@ -863,6 +863,12 @@ nav.tabs #tabNew{border-radius:14px;box-shadow:none}
         <div class="ghead" role="presentation">BrightSign instant quotes</div>
         <div class="adm three"><label>CF<input type="number" id="sCf" min="50" max="250" step="1"></label>
         <label>Margin %<input type="number" id="sMargin" min="0" max="99" step="0.5"></label></div>
+        <div class="ghead" role="presentation">tvONE</div>
+        <div class="adm three"><label>CF, every tvONE item<input type="number" id="sTvCf" min="50" max="250" step="1"></label></div>
+        <div class="ghead" role="presentation">CMS licences (BSN.cloud, Pickcel, Korbyt)</div>
+        <div class="adm three"><label>Margin %<input type="number" id="sCmsM" min="0" max="99" step="0.5"></label>
+        <label>CF, USD licences<input type="number" id="sCmsCf" min="50" max="250" step="1"></label>
+        <label>Floor %<input type="number" id="sFloorCms" min="0" max="90" step="0.5"></label></div>
         <div class="ghead" role="presentation">Net margin floor</div>
         <div class="adm three"><label>tvONE %<input type="number" id="sFloorTv" min="0" max="90" step="0.5"></label>
         <label>BrightSign %<input type="number" id="sFloorBs" min="0" max="90" step="0.5"></label>
@@ -1031,7 +1037,7 @@ nav.tabs #tabNew{border-radius:14px;box-shadow:none}
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v3.5.0';
+const APP_VERSION = 'v3.6.0';
 const CMS_CLOUD_ONLY = ['brightsign'];   // CMS vendors not offered on-premise
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
@@ -1261,6 +1267,7 @@ async function rpc(name, args, _try = 0) {
       : 'The connection dropped while saving. Your entries are still on screen. Check your connection, then tap the button again.');
   }
   if (/^(5\d\d|internal)/i.test(error.code || '') || /internal server error/i.test(m)) reportError('server: ' + m, name);
+  else { const cid = args && (args.p_case || (args.p && args.p.id)); reportError('refused: ' + m, name + (cid ? ' · case ' + cid : '')); }   // every refusal a user sees lands in Admin → App errors (lead, 25 Dec 2026)
   throw new Error(m || 'Something went wrong. Try again.');
 }
 // App errors go to the lead's Admin page (at most a few per minute from one phone).
@@ -1898,6 +1905,10 @@ function drawNotice(lead) {
   } else if (due) txt.append(el('div', 'note', `${due} follow-up${due > 1 ? 's' : ''} due today, listed below`));
   if (!ME.phone) { n.hidden = false; const b = el('button', 'btn sec sm', 'Add your mobile number'); b.onclick = () => myDetails(); const w = el('div', 'note'); w.append('Add your mobile so partners can call you from the quote. ', b); txt.append(w); if (!txt.isConnected) n.append(txt); }
 }
+// Two-brand projects are two cases (one can be won, the other lost); each card names the other (lead, 25 Dec 2026).
+const BRAND_NAMES = { tvone: 'tvONE', brightsign: 'BrightSign', greenhippo: 'Green Hippo' };
+const projKey = x => [String(x.project_name || '').trim().toLowerCase(), x.partner_id || String(x.partner_name || '').trim().toLowerCase()].join('|');
+const linkedCases = c => (CASES || []).filter(x => x.id !== c.id && x.brand !== c.brand && projKey(x) === projKey(c) && String(c.project_name || '').trim());
 function caseRow(c, lead) {
   const b = el('button', 'case' + (CUR === c.id ? ' sel' : ''));
   const stc = c.status === 'submitted' ? (!lead && c.disc_request_pct != null ? el('span', 'chip info', 'Discount requested') : ageChip(ageDays(waitT(c)))) : chip(c.status);
@@ -1908,6 +1919,7 @@ function caseRow(c, lead) {
   const bsc = c.brand === 'brightsign', lt = el('span', 'note'); lt.append(brandChip(c.brand), document.createTextNode(' ' + c.case_no + (lead ? ' · ' + ini : '') + ' · ' + c.territory)); l2.append(lt);
   l2.append(stc);
   b.append(l1, l2, caseStats(c, lead));
+  { const lk = linkedCases(c); if (lk.length) b.append(el('span', 'note ellip', 'Same project: ' + lk.map(x => x.case_no + ' (' + (BRAND_NAMES[x.brand] || x.brand) + ')').join(', '))); }
   if ((c.flags || []).some(x => FLAG_CLS[x.code] === 'bad')) b.append(el('span', 'chip bad', 'Short on ports'));
   if (c.status === 'returned' && c.return_note) b.append(el('span', 'note ellip', 'Note: ' + c.return_note));
   if (c.brand === 'brightsign' && ['quoted', 'revised'].includes(c.status) && c.return_note) b.append(el('span', 'chip warn', 'Discount declined'));
@@ -2241,6 +2253,26 @@ function calicoReco(req) {
   if (!aud && out <= 2 && nIn <= 6) return { ...base, model: 'C7-PRO-1200', product_code: 'C7-PRO-1200', out_4k60: 2, in_4k60: 6, fan_filter: false, other_lines: [] };
   if (out <= 8 && nIn <= 12) return { ...base, model: 'C7-PRO-2200', product_code: 'C7-PRO-2200', out_4k60: out <= 4 ? 4 : 8, in_4k60: nIn <= 8 ? 8 : 12, fan_filter: true, other_lines: aud ? ['S/PDIF and analog audio card'] : [] };
   return null;
+}
+// Lead changes the chassis and cards of a no-PDF build; the case is priced from it at once (lead, 25 Dec 2026).
+function buildEditor(c, cfg) {
+  const w = el('div', 'sub'); w.append(el('h3', null, 'Change build'));
+  const sel = (label, vals, v) => { const l = el('label', null, label), s2 = el('select'); vals.forEach(([k, t]) => { const o = el('option', null, t); o.value = k; s2.append(o); }); s2.value = String(v); l.append(s2); return [l, s2]; };
+  const [lm, sm] = sel('Chassis', [['C7-PRO-1200', 'Calico Pro 1U (6 in, 2 out)'], ['C7-PRO-2200', 'Calico Pro 2U']], cfg.model);
+  const [lo, so] = sel('Outputs 4K@60', [['4', '4 (built in)'], ['8', '8 (output card in slot 10)']], cfg.out_4k60 > 4 ? 8 : 4);
+  const [li, si] = sel('Inputs 4K@60', [['8', '8 (built in)'], ['12', '12 (input card in slot 12)']], cfg.in_4k60 > 8 ? 12 : 8);
+  const la = el('label', 'chk'), ca = el('input'); ca.type = 'checkbox'; ca.checked = hasAudio(cfg); la.append(ca, ' Audio card (slot 11)');
+  const row = el('div', 'qfields'); row.append(lm, lo, li); w.append(row, la);
+  const sync = () => { const two = sm.value === 'C7-PRO-2200'; [lo, li, la].forEach(x => x.hidden = !two); }; sm.onchange = sync; sync();
+  const go = el('button', 'btn', 'Save build and re-price'), er = el('div', 'err'); er.hidden = true;
+  go.onclick = async () => {
+    const two = sm.value === 'C7-PRO-2200';
+    const p = { model: sm.value, product_code: sm.value, out_4k60: two ? +so.value : 2, in_4k60: two ? +si.value : 6, in_4k30: 0, fan_filter: two, reflock: 0, psu: '', redundant_psu: '',
+      other_lines: two && ca.checked ? ['S/PDIF and analog audio card'] : [], file_name: RECO_FILE, config_name: c.project_name, raw_text: 'Build set by the product lead on the review screen' };
+    go.disabled = true; er.hidden = true;
+    try { await rpc('qd_config_save', { p_case: c.id, p }); toast('Build saved'); await refreshAfter(c.id); } catch (e) { er.hidden = false; er.textContent = e.message; go.disabled = false; }
+  };
+  w.append(go, er); return w;
 }
 function recoWords(r) {
   if (r.model === 'C7-PRO-1200') return 'Calico Pro 1U (C7-PRO-1200): 6 inputs and 2 outputs at 4K@60, no cards needed.';
@@ -2856,6 +2888,7 @@ async function openReview(id) {
     });
     pc.append(pg);
     (cfg.flags || []).forEach(f => pc.append(el('div', 'chip ' + (FLAG_CLS[f.code] || 'warn'), (FLAG_TEXT[f.code] || (() => f.code))(f))));
+    if (isReco(cfg)) { pc.append(el('p', 'note', 'No Calico PDF: the build was recommended from the ports. Required: ' + c.req_out + ' out · ' + (c.req_in_4k60 + c.req_in_4k30) + ' in' + (c.audio_required ? ' · audio' : '') + '.')); if (LEADISH() && !['won', 'lost'].includes(c.status)) pc.append(buildEditor(c, cfg)); }
     B.append(pc);
   } else B.append(el('div', 'card note', 'No Calico PDF uploaded yet.'));
 
@@ -3182,6 +3215,8 @@ function pdfSign(d, y, newPage) {
 }
 function xlSign(ws, r, c1, c2) {
   r += 2; ws.mergeCells(r, c1, r, c2); const a = ws.getCell(r, c1); a.value = 'For ' + COMPANY().name; a.font = { bold: true, size: 10 }; a.alignment = { horizontal: 'right' };
+  // the lead's signature, as on the PDF (lead, 25 Dec 2026); the sheet prints unsigned if the image cannot be added
+  if (SIG) { try { const wb = ws.workbook || ws._workbook, id = wb.addImage({ base64: SIG, extension: 'png' }); ws.addImage(id, { tl: { col: c2 - 1.7, row: r + 0.15 }, ext: { width: 140, height: 54 }, editAs: 'oneCell' }); } catch (e) { /* unsigned */ } }
   r += 4; ws.mergeCells(r, c1, r, c2); const b = ws.getCell(r, c1); b.value = 'Authorised Signatory'; b.font = { size: 9, color: { argb: XL.mute } }; b.alignment = { horizontal: 'right' }; b.border = { top: { style: 'thin', color: { argb: 'FFBFBFBF' } } };
   return r;
 }
@@ -3313,6 +3348,7 @@ function bsLines() {
   (CAT || []).filter(x => x.group === 'STORAGE').forEach(x => add(x.price_id, bl.filter(b => b.storage === x.price_id).reduce((t, b) => t + b.qty, 0)));
   const w = wifiItem(); if (w) add(w.price_id, bl.filter(b => b.wifi && canWifi(catById(b.player))).reduce((t, b) => t + b.qty, 0));
   Object.entries(BS.qty).forEach(([k, v]) => { const p = catById(k); if (p && pickable(p) && !isPlayer(p)) add(k, v); });
+  (BS.kept || []).forEach(l => { if (!m.has(l.price_id) && l.qty > 0) m.set(l.price_id, l.qty); });
   return [...m].map(([price_id, qty]) => ({ price_id, qty }));
 }
 const bsSig = () => JSON.stringify([bsLines(), BS.cms || null, !!BS.cmsNone, BS.builds.map(b => b.storage === 'none')]);
@@ -3334,7 +3370,9 @@ async function openBsEditor(id, pane) {
       (r.bs_lines || []).forEach(l => { const p = catById(l.price_id); if (!p) return;
         if (isPlayer(p)) { if (!Array.isArray(saved)) BS.builds.push({ player: p.price_id, qty: Number(l.qty), storage: '', wifi: false }); }
         else if (pickable(p)) BS.qty[l.price_id] = (BS.qty[l.price_id] || 0) + Number(l.qty); });
-    } else BS = { id: null, case_no: null, status: 'draft', brand: 'brightsign', project_name: '', partner_name: '', partner_id: null, partner_state: '', end_customer: '', consultant: '', territory: ME.territory, bs_req: {}, qty: {}, builds: [] };
+      // Lines the picker cannot show (set by the lead, e.g. a case-only licence) are kept on save; a player's retired storage is not, so it must be picked again
+      BS.kept = (r.bs_lines || []).filter(l => !catById(l.price_id) && !(saved || []).some(b => b.storage === l.price_id || b.player === l.price_id)).map(l => ({ price_id: l.price_id, qty: Number(l.qty) }));
+    } else BS = { id: null, case_no: null, status: 'draft', brand: 'brightsign', project_name: '', partner_name: '', partner_id: null, partner_state: '', end_customer: '', consultant: '', territory: ME.territory, bs_req: {}, qty: {}, builds: [], kept: [] };
   } catch (e) { alert(e.message); return; }
   BS.cms = (BS.bs_req || {}).cms || null; BS.cmsNone = !BS.cms && !!(BS.bs_req || {}).cms_none; BS.saved = bsSig();
   showPc('vBs', BS.pc, ME.role === 'presales' ? { msg: 'Update the quote to use today\'s prices before sending it again.', actionLabel: 'Update quote', action: async e => { e.target.disabled = true; try { const q = await rpc('qd_bs_quote_self', { p_case: BS.id }); toast('Quote R' + q.revision + ' issued at today\'s prices: ₹' + inr(q.quote_inr)); await openBsEditor(BS.id, 'quote'); } catch (x) { alert(x.message); e.target.disabled = false; } } } : null); BS.saved_pid = BS.partner_id || null;
@@ -3579,6 +3617,7 @@ $('backFromBs').onclick = guarded(loadCases);
 /* ---------- CMS tab (BrightSign case) ----------
    One CMS per case: BrightSign, Korbyt or Pickcel; cloud or on-premise; 1 to 5 years. Licences = players.
    Cloud quotes one licence line; on-premise adds a one-time installation and setup line. */
+const CMS_MIN_PLAYERS = 25;
 const CMS_NAMES = { brightsign: 'BrightSign CMS', korbyt: 'Korbyt CMS', pickcel: 'Pickcel CMS' };
 const nPlayers = () => BS.builds.reduce((t, b) => t + (b.qty > 0 ? b.qty : 0), 0);
 function cmsRate(v, m, item, y) { return ((CMSR || {}).rates || []).find(r => r.vendor === v && r.mode === m && r.item === item && r.term_years === (item === 'install' ? 0 : y)); }
@@ -3597,14 +3636,18 @@ function cmsItems() {
 function setCms(next) { BS.cms = next; BS.cmsNone = !next; BS.cmsLast = null; touched('bs'); drawBsCms(); drawBsState(); bsCount(); }
 function drawBsCms() {
   const box = $('bCms'); if (!box || !BS) return; box.replaceChildren();
-  const editable = bsEditable(), n = nPlayers(), c = BS.cms;
+  const editable = bsEditable(), n = nPlayers(), small = n > 0 && n < CMS_MIN_PLAYERS;
+  // Below 25 players no CMS is offered: the players run their content locally (lead, 25 Dec 2026)
+  if (small && editable && (BS.cms || !BS.cmsNone)) { BS.cms = null; BS.cmsNone = true; }
+  const c = BS.cms;
   box.append(artRow('cms', [el('h2', null, 'Content management (CMS)'), 'Cloud or on-premise, one licence per player'], 'sm'));
   if (!n) { box.append(el('p', 'note', 'Add players on the Products tab first. CMS licences are one per player.')); return; }
-  box.append(el('p', 'note', `Licences are one per player: ${n} licence${n > 1 ? 's' : ''}. Pick a CMS, or No CMS, before generating the quote.`));
+  box.append(el('p', 'note', small ? `${n} player${n > 1 ? 's' : ''}: below ${CMS_MIN_PLAYERS} players no CMS is needed, the players run their content locally. CMS options open at ${CMS_MIN_PLAYERS} players or more.`
+    : `Licences are one per player: ${n} licences. Pick BrightSign CMS (AP), another CMS, or No CMS before generating the quote.`));
   const grp = (title, items) => { const w = el('div', 'list'); w.style.gap = '6px'; w.append(el('h3', null, title)); const o = el('div', 'opts'); items.forEach(x => o.append(x)); w.append(o); box.append(w); };
   const opt = (label, sub, on, enabled, fn) => { const b = el('button', 'opt', label); b.type = 'button'; if (sub) b.append(el('small', null, sub)); b.setAttribute('aria-pressed', !!on); b.disabled = !editable || !enabled; b.onclick = fn; return b; };
   const anyPriced = v => (CMS_CLOUD_ONLY.includes(v) ? ['cloud'] : ['cloud', 'onprem']).some(m => [1, 2, 3, 4, 5].some(y => cmsPriced(v, m, y)));
-  grp('CMS', [opt('No CMS', 'Customer manages content another way', !c && BS.cmsNone, true, () => setCms(null))].concat(Object.keys(CMS_NAMES).map(v => opt(CMS_NAMES[v], anyPriced(v) ? null : 'Rates not set yet', c && c.vendor === v, anyPriced(v), () => {
+  grp('CMS', [opt('No CMS', 'Customer manages content another way', !c && BS.cmsNone, true, () => setCms(null))].concat(Object.keys(CMS_NAMES).map(v => opt(CMS_NAMES[v], small ? `From ${CMS_MIN_PLAYERS} players` : anyPriced(v) ? null : 'Rates not set yet', c && c.vendor === v, !small && anyPriced(v), () => {
     const m = c && c.vendor === v && cmsPriced(v, c.mode, c.years) ? c.mode : (CMS_CLOUD_ONLY.includes(v) ? ['cloud'] : ['cloud', 'onprem']).find(mm => [1, 2, 3, 4, 5].some(y => cmsPriced(v, mm, y)));
     const y = c && cmsPriced(v, m, c.years) ? c.years : [1, 2, 3, 4, 5].find(yy => cmsPriced(v, m, yy));
     setCms({ vendor: v, mode: m, years: y });
@@ -3665,7 +3708,7 @@ async function openAdmin() {
   errBox('sErr', null); DIRTY.admin = false;
   try { SET = await rpc('qd_settings'); } catch (e) { alert(e.message); return; }
   $('sGst').value = SET.gst_rate; $('sState').value = SET.billing_state; $('sValid').value = SET.valid_days; $('sCf').value = SET.bs_cf; $('sMargin').value = SET.bs_margin;
-  $('sPay').value = SET.payment_terms || ''; $('sDel').value = SET.delivery_terms || ''; $('sFloorTv').value = SET.margin_floor_tvone ?? 0; $('sFloorBs').value = SET.margin_floor_bs ?? 0; $('sFloorGh').value = SET.margin_floor_gh ?? 0;
+  $('sPay').value = SET.payment_terms || ''; $('sDel').value = SET.delivery_terms || ''; $('sFloorTv').value = SET.margin_floor_tvone ?? 0; $('sFloorBs').value = SET.margin_floor_bs ?? 0; $('sFloorGh').value = SET.margin_floor_gh ?? 0; $('sTvCf').value = SET.tvone_cf ?? ''; $('sCmsM').value = SET.cms_margin ?? ''; $('sCmsCf').value = SET.cms_cf ?? ''; $('sFloorCms').value = SET.margin_floor_cms ?? '';
   show('vAdmin'); setTab('none'); route('admin'); LASTHASH = location.hash;
   drawMissing(); drawPeople(); drawMargins(); drawGhPrices(); drawErrors(); drawEos(); drawPartners(); drawTerms(); adminIndex();
 }
@@ -3789,14 +3832,15 @@ async function drawMissing() {
   if (m.brightsign.length) box.append(el('p', 'note', 'BrightSign items in the range without a price: ' + m.brightsign.join(', ')));
   if (!n) box.append(el('p', 'note', 'Every item in the range has a price.'));
 }
-['sGst', 'sState', 'sValid', 'sCf', 'sMargin', 'sPay', 'sDel', 'sFloorTv', 'sFloorBs', 'sFloorGh'].forEach(i => $(i).addEventListener('input', () => { DIRTY.admin = true; }));
+['sGst', 'sState', 'sValid', 'sCf', 'sMargin', 'sPay', 'sDel', 'sFloorTv', 'sFloorBs', 'sFloorGh', 'sTvCf', 'sCmsM', 'sCmsCf', 'sFloorCms'].forEach(i => $(i).addEventListener('input', () => { DIRTY.admin = true; }));
 $('sSave').onclick = async () => {
   const chk = [['sGst', 0, 40, 'GST must be 0 to 40%.'], ['sValid', 1, 365, 'Validity must be 1 to 365 days.'], ['sCf', 50, 250, 'BrightSign CF must be between 50 and 250.'], ['sMargin', 0, 99, 'BrightSign margin must be 0 to 99%.'],
-    ['sFloorTv', 0, 90, 'Margin floor must be 0 to 90%.'], ['sFloorBs', 0, 90, 'Margin floor must be 0 to 90%.'], ['sFloorGh', 0, 90, 'Margin floor must be 0 to 90%.']];
+    ['sFloorTv', 0, 90, 'Margin floor must be 0 to 90%.'], ['sFloorBs', 0, 90, 'Margin floor must be 0 to 90%.'], ['sFloorGh', 0, 90, 'Margin floor must be 0 to 90%.'],
+    ['sTvCf', 50, 250, 'tvONE CF must be between 50 and 250.'], ['sCmsM', 0, 99, 'CMS margin must be 0 to 99%.'], ['sCmsCf', 50, 250, 'CMS CF must be between 50 and 250.'], ['sFloorCms', 0, 90, 'CMS floor must be 0 to 90%.']];
   for (const [id, lo, hi, msg] of chk) { const v = $(id).value; const bad = v === '' || !(+v >= lo && +v <= hi); $(id).classList.toggle('miss', bad); if (bad) { errBox('sErr', new Error(msg)); $(id).focus(); return; } }
   $('sSave').disabled = true; errBox('sErr', null);
   try {
-    SET = await rpc('qd_settings_save', { p: { gst_rate: +$('sGst').value, billing_state: $('sState').value, valid_days: +$('sValid').value, bs_cf: +$('sCf').value, bs_margin: +$('sMargin').value, margin_floor_tvone: +$('sFloorTv').value, margin_floor_bs: +$('sFloorBs').value, margin_floor_gh: +$('sFloorGh').value, payment_terms: $('sPay').value, delivery_terms: $('sDel').value } });
+    SET = await rpc('qd_settings_save', { p: { gst_rate: +$('sGst').value, billing_state: $('sState').value, valid_days: +$('sValid').value, bs_cf: +$('sCf').value, bs_margin: +$('sMargin').value, margin_floor_tvone: +$('sFloorTv').value, margin_floor_bs: +$('sFloorBs').value, margin_floor_gh: +$('sFloorGh').value, tvone_cf: +$('sTvCf').value, cms_margin: +$('sCmsM').value, cms_cf: +$('sCmsCf').value, margin_floor_cms: +$('sFloorCms').value, payment_terms: $('sPay').value, delivery_terms: $('sDel').value } });
     DIRTY.admin = false; toast('Settings saved');
   } catch (e) { errBox('sErr', e); }
   finally { $('sSave').disabled = false; }
@@ -3829,7 +3873,7 @@ const daysTo = d => Math.round((new Date(d + 'T00:00:00') - new Date(todayISO() 
 /* ---------- Case tools: follow-up, copy, history ---------- */
 const HIST = {
   case_created: x => x.detail && x.detail.copied_from ? 'Created as a copy of ' + x.detail.copied_from : 'Case created',
-  case_edited: () => 'Case edited', pdf_uploaded: x => 'Calico PDF uploaded' + (x.detail && x.detail.product_code ? ' · ' + x.detail.product_code : ''),
+  case_edited: () => 'Case edited', pdf_uploaded: x => (x.detail && x.detail.recommended ? 'Recommended build saved (no PDF)' : 'Calico PDF uploaded') + (x.detail && x.detail.product_code ? ' · ' + x.detail.product_code : ''),
   submitted: x => 'Sent to the product lead' + (x.detail && x.detail.reason ? ' (' + x.detail.reason + ')' : ''),
   quote_created: x => `Quote R${x.detail.revision} issued · INR ${inr(x.detail.quote_inr)}` + (Number(x.detail.discount_pct) > 0 ? ` · ${Number(x.detail.discount_pct)}% discount` : '') + (x.detail.margin_pct != null ? ` · margin ${x.detail.margin_pct}% · CF ${x.detail.cf}` : ''),
   quote_self: x => `Instant quote R${x.detail.revision} · INR ${inr(x.detail.quote_inr)}` + (Number(x.detail.discount_pct) > 0 ? ` · ${Number(x.detail.discount_pct)}% discount kept` : ''),
@@ -4595,6 +4639,14 @@ async function bsQuoteXlsx(ctx) {
   xlFont(wb);
   await saveWb(wb, `Quote_${safe(ctx.c.project_name)}_${Q.no}.xlsx`);
 }
+// A quote file prints the terms, warranty, HSN, GSTIN and billing branch saved on its revision, not today's settings (lead, 25 Dec 2026).
+const snapWrap = fn => async (ctx, ...rest) => {
+  const sn = ctx && ctx.cq && ctx.cq.snap; if (!sn) return fn(ctx, ...rest);
+  const S0 = SET, c0 = ctx.c; SET = { ...SET, ...Object.fromEntries(Object.entries(sn).filter(([, v]) => v != null)) };
+  ctx.c = { ...c0, payment_terms: sn.payment_terms ?? c0.payment_terms, delivery_terms: sn.delivery_terms ?? c0.delivery_terms, bill_from: sn.bill_from ?? c0.bill_from };
+  try { return await fn(ctx, ...rest); } finally { SET = S0; ctx.c = c0; }
+};
+quotePdf = snapWrap(quotePdf); quoteXlsx = snapWrap(quoteXlsx); bsQuotePdf = snapWrap(bsQuotePdf); bsQuoteXlsx = snapWrap(bsQuoteXlsx);
 
 
 boot();
