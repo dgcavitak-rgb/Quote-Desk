@@ -87,6 +87,11 @@ Navigation — phone: bottom tabs Cases · Library · Dashboard · + (New case),
 - Quote total 15 × 1,13,240 = ₹16,98,600. Landing ₹12,17,970. Net margin 1 − 12,17,970 ÷ 16,98,600 = 28.3%.
 - GST: Haryana ≠ Gujarat → IGST 18% = ₹3,05,748. Total with GST ₹20,04,348. Valid till 20 Dec 2026 (set by the lead).
 
+### Calico chassis facts (for the processor recommendation)
+- 1U C7-PRO-1200: 6 × 4K@60 inputs and 2 × 4K@60 outputs built in (lead, 25 Dec 2026). Card slots: to be confirmed.
+- 2U C7-PRO-2200: 8 × 4K@60 inputs and 4 × 4K@60 outputs built in; slot 10 outputs, slot 11 audio or an input card, slot 12 any input card; fan filter always added; up to 12 outputs and 12 inputs at 4K@60.
+- 4U: not in the price list yet; slot rules to be confirmed.
+
 ## Practical scenarios
 Handled: instant BrightSign quote; tvONE via Calico PDF or CORIOmaster micro; Green Hippo sizing; discount request/approve/decline (all brands, BU heads too); return with note; re-quote with fresh validity; expired-quote warning; target and fixed prices; player + storage as one line (local or BrightSign storage); extra lines with own GST; direct quote without partner; per-case terms; GST by branch; tender/GeM fields; won with PO; lost with reason; reopen; copy as new case; reassign a leaver's cases; end-of-sale stock; price-change warning; follow-up alerts.
 Not yet: BrightSign CMS CP option and the 25-player rule on screen; linked cases for two-brand projects and part-won orders; duplicate-project warning; PO value vs last quote check; USD quote for SEZ/export (assumed: USD with margin, no CF, GST 0% with LUT note — unconfirmed); Korbyt via Mumbai.
