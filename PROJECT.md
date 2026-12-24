@@ -89,7 +89,7 @@ Navigation — phone: bottom tabs Cases · Library · Dashboard · + (New case),
 
 ### Calico chassis facts (for the processor recommendation)
 - 1U C7-PRO-1200: 6 × 4K@60 inputs and 2 × 4K@60 outputs built in (lead, 25 Dec 2026). Card slots: to be confirmed.
-- 2U C7-PRO-2200: 8 × 4K@60 inputs and 4 × 4K@60 outputs built in; slot 10 outputs, slot 11 audio or an input card, slot 12 any input card; fan filter always added; up to 12 outputs and 12 inputs at 4K@60.
+- 2U C7-PRO-2200: 8 × 4K@60 inputs and 4 × 4K@60 outputs built in; slot 10 outputs, slot 11 audio or an input card, slot 12 any input card; fan filter always added; at most 8 outputs (4 built in + 4 in slot 10) and 12 inputs at 4K@60 (lead, 25 Dec 2026).
 - 4U: not in the price list yet; slot rules to be confirmed.
 
 ## Practical scenarios
