@@ -1030,7 +1030,7 @@ nav.tabs #tabNew{border-radius:14px;box-shadow:none}
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v3.3.6';
+const APP_VERSION = 'v3.3.7';
 const CMS_CLOUD_ONLY = ['brightsign'];   // CMS vendors not offered on-premise
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
@@ -4307,7 +4307,7 @@ function reviewGh(r, pane, host) {
   const tot = el('div', 'total qtotal'), tv = el('b'); tot.append(el('span', null, 'Quote, INR'), tv); qp.append(tot);
   const go = el('button', 'btn');
   const preview = (ok, F) => {
-    const y = +ci.value || 0, z = mval(mi) || 0, d = +di.value || 0, x = Number(b.list_usd || 0), land = x * y + Number(b.list_inr || 0), pre = (b.lines || []).reduce((s3, l) => s3 + Math.round((l.inr_each != null ? Number(l.inr_each) : Number(l.usd_each) * y) / (1 - z / 100)) * l.qty, 0);   // with margin, rounded per unit like the quote
+    const y = +ci.value || 0, z = mval(mi) || 0, d = +di.value || 0, x = Number(b.list_usd || 0), land = x * y + Number(b.list_inr || 0), unit = l => l.list_inr != null ? Number(l.list_inr) : (l.inr_each != null ? Number(l.inr_each) : Number(l.usd_each) * y) / (1 - z / 100), pre = (b.lines || []).reduce((s3, l) => s3 + Math.round(unit(l)) * l.qty, 0);   // standard price (fixed selling price or cost with margin), rounded per unit like the quote
     const fin = F != null ? F : (b.lines || []).reduce((s2, l) => s2 + Math.round((l.inr_each != null ? Number(l.inr_each) : Number(l.usd_each) * y) / (1 - z / 100) * (1 - d / 100)) * l.qty, 0);
     sx.textContent = usd(x); sl.textContent = inr(land); sm.textContent = ok ? inr(pre) : '-'; { const X = +(window.__qx || 0), dd = pre - (fin - X); sd.textContent = ok ? (dd >= 0 ? '− ' + inr(dd) : '+ ' + inr(-dd)) + ' (' + +d.toFixed(2) + '%)' + (X ? ' · extra lines + ' + inr(X) : '') : '-'; } tv.textContent = ok ? inr(fin) : '-';
   };
@@ -4423,14 +4423,16 @@ function reviewBs(r, pane, host) {
   vi.value = plusDaysISO(SET.valid_days || 15); vl.append(vi);   // every new revision (new qty, model or price) is valid for the standard days again
   const r1 = el('div', 'qfields'); r1.append(ml, dl, cl, vl); qp.append(r1);
   const steps = el('div', 'sub'), line = k => { const d = el('div', 'kv'), v = el('span'); d.append(el('span', null, k), v); steps.append(d); return v; };
-  const sx = line('List price, USD (x)'), sl = line(Number(b.list_inr) > 0 ? 'Landing (x × CF + INR CMS)' : 'Landing (x × CF)'), sm = line('With margin'), sd = line('Discount');
+  const noUsd = !(Number(b.list_usd) > 0);   // e.g. a licences-only case: no USD items, so no USD row and no CF in the label
+  const sx = line('List price, USD (x)'), sl = line(noUsd ? 'Landing' : Number(b.list_inr) > 0 ? 'Landing (x × CF + INR items)' : 'Landing (x × CF)'), sm = line('Standard price'), sd = line('Discount');
+  if (noUsd) sx.parentNode.hidden = true;
   qp.append(steps);
   const tot = el('div', 'total qtotal'), tv = el('b'); tot.append(el('span', null, 'Quote, INR'), tv); qp.append(tot);
   const go = el('button', 'btn');
   const preview = (ok, F) => {
-    const y = +ci.value || 0, z = mval(mi) || 0, d = +di.value || 0, x = Number(b.list_usd), land = x * y + Number(b.list_inr || 0), pre = (b.lines || []).reduce((s3, l) => s3 + Math.round((l.inr_each != null ? Number(l.inr_each) : Number(l.usd_each) * y) / (1 - z / 100)) * l.qty, 0);   // with margin, rounded per unit like the quote
+    const y = +ci.value || 0, z = mval(mi) || 0, d = +di.value || 0, x = Number(b.list_usd), land = x * y + Number(b.list_inr || 0), unit = l => l.list_inr != null ? Number(l.list_inr) : (l.inr_each != null ? Number(l.inr_each) : Number(l.usd_each) * y) / (1 - z / 100), pre = (b.lines || []).reduce((s3, l) => s3 + Math.round(unit(l)) * l.qty, 0);   // standard price (fixed selling price or cost with margin), rounded per unit like the quote
     // same rounding as the server: each unit price rounded to the rupee, then times quantity; INR (CMS) lines take no CF
-    const fin = F != null ? F : (b.lines || []).reduce((s, l) => s + Math.round((l.inr_each != null ? Number(l.inr_each) : Number(l.usd_each) * y) / (1 - z / 100) * (1 - d / 100)) * l.qty, 0);
+    const fin = F != null ? F : (b.lines || []).reduce((s, l) => s + Math.round(unit(l) * (1 - d / 100)) * l.qty, 0);
     sx.textContent = usd(x); sl.textContent = inr(land); sm.textContent = ok ? inr(pre) : '-'; { const X = +(window.__qx || 0), dd = pre - (fin - X); sd.textContent = ok ? (dd >= 0 ? '− ' + inr(dd) : '+ ' + inr(-dd)) + ' (' + +d.toFixed(2) + '%)' + (X ? ' · extra lines + ' + inr(X) : '') : '-'; } tv.textContent = ok ? inr(fin) : '-';
   };
   if (last) qp.append(el('div', 'note', `R${last.revision}: INR ${inr(last.quote_inr)} · margin ${+Number(last.margin_pct).toFixed(2)}% · discount ${+Number(last.discount_pct).toFixed(2)}% · CF ${last.cf}`));
