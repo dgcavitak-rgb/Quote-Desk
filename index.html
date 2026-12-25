@@ -703,10 +703,13 @@ nav.tabs #tabNew{border-radius:14px;box-shadow:none}
 /* Helper text on a selected (accent-filled) option takes the option's text colour, so it stays readable */
 .opt[aria-pressed="true"] small,.wifi[aria-pressed="true"] small,.filters button[aria-pressed="true"] small,.yn button[aria-pressed="true"] small{color:inherit;opacity:.88}
 .opt:disabled{opacity:.6}
+.testbar{position:sticky;top:0;z-index:60;display:flex;gap:12px;align-items:center;justify-content:space-between;background:#fff4d6;color:#5c4300;border:1px solid #e8b339;border-radius:12px;padding:10px 14px;margin:8px 0;font-size:14px}
+.testbar .btn{flex:none}
 </style>
 </head>
 <body>
 <div class="wrap">
+<div class="testbar" id="testBar" role="status" hidden><span><b>Test mode</b> · you are working as presales. New cases get TEST- numbers and stay out of the dashboard and reports.</span><button class="btn sm" id="testOff">Switch off</button></div>
   <header class="top">
     <div class="brandmark"><img class="appicon" src="icon-192.png?v=3" alt="" width="44" height="44"><div><div class="eyebrow"><img id="hdrLogo" alt="Cavitak" height="16" width="67"><span class="eyb-full"><span class="bchip">tvONE</span><span class="bchip">BrightSign</span><span class="bchip">Green Hippo</span></span></div><h1>Quote <span>Desk</span></h1></div></div>
     <div class="row" id="who" hidden><button type="button" class="pill" id="whoPill" title="My details" aria-haspopup="dialog"></button><button class="btn ghost sm" id="signOut" aria-label="Sign out" title="Sign out">Sign out</button></div>
@@ -852,6 +855,11 @@ nav.tabs #tabNew{border-radius:14px;box-shadow:none}
   <section id="vAdmin" class="list" hidden>
     <nav class="navpills secnav" data-on="admin" aria-label="Sections"></nav><button class="btn ghost sm" id="backFromAdmin" hidden>Back to cases</button>
     <div class="card phead"><img class="phart" id="admArt" alt="" width="72" height="72"><div><h2>Admin</h2><p class="note">Quote terms, prices, people and partners. Only you see this page.</p></div><button class="btn sec sm" id="openRates">CMS rates</button></div>
+    <div class="card" id="testCard">
+      <h2>Test mode</h2>
+      <p class="note">Go through the whole journey as a presales person would: create cases, quote BrightSign, send tvONE and Green Hippo to yourself. Test cases are numbered TEST-, never count in the dashboard or margin report, and can be deleted all at once. Switch off to price them as the product lead.</p>
+      <div class="row"><button class="btn" id="testOn">Switch to test presales</button><button class="btn sec" id="testPurge">Delete all test cases</button></div>
+    </div>
     <div class="card">
       <h2>Commercial settings</h2>
       <p class="note">Used on every new quote. BrightSign CF and margin apply to presales' instant quotes.</p>
@@ -1037,7 +1045,7 @@ nav.tabs #tabNew{border-radius:14px;box-shadow:none}
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v3.6.0';
+const APP_VERSION = 'v3.7.0';
 const CMS_CLOUD_ONLY = ['brightsign'];   // CMS vendors not offered on-premise
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
@@ -1612,7 +1620,7 @@ async function boot() {
   $('listSplit').classList.toggle('lead', LEADISH());
   BOOTED = session.user.id;
   pushSync();
-  $('adminBtn').hidden = ME.role !== 'lead'; drawSecNav();
+  $('adminBtn').hidden = ME.role !== 'lead'; drawSecNav(); $('testBar').hidden = !ME.test_mode; document.body.classList.toggle('testing', !!ME.test_mode);
   try { SET = await rpc('qd_settings'); } catch (e) { SET = { gst_rate: 18, billing_state: 'Gujarat', states: [] }; }
   SIG = null; rpc('qd_signature').then(x => { SIG = x || null; }).catch(() => {});
   ['eState', 'bState', 'gState', 'sState'].forEach(id => { const sel = $(id); if (sel.options.length > 1) return; (SET.states || []).forEach(st => { const o = el('option', null, st); o.value = st; sel.append(o); }); });
@@ -3846,6 +3854,19 @@ $('sSave').onclick = async () => {
   finally { $('sSave').disabled = false; }
 };
 $('backFromAdmin').onclick = guarded(loadCases);
+// Test mode: the server treats the lead as presales until switched off (lead, 25 Dec 2026)
+async function setTestMode(on) {
+  try { await rpc('qd_test_mode', { p_on: on }); } catch (e) { alert(e.message); return; }
+  BOOTED = null; ME = null; history.replaceState(null, '', location.pathname); await boot();
+  toast(on ? 'Test mode on: you are working as presales' : 'Test mode off: you are the product lead again');
+}
+$('testOn').onclick = () => { if (confirm('Switch to test presales? You will see the app exactly as presales do. New cases get TEST- numbers. Use the yellow bar at the top to switch back.')) setTestMode(true); };
+$('testOff').onclick = () => setTestMode(false);
+$('testPurge').onclick = async () => {
+  const n = (CASES || []).filter(c => /^TEST/.test(c.case_no)).length;
+  if (!confirm(`Delete all test cases permanently? This removes every case numbered TEST-${n ? ' (' + n + ' in your list, plus archived ones)' : ''}, with their quotes and history. It cannot be undone.`)) return;
+  try { const r = await rpc('qd_test_purge'); toast(r.deleted + ' test case' + (r.deleted === 1 ? '' : 's') + ' deleted'); CASES = await rpc('qd_case_list'); drawList(); } catch (e) { alert(e.message); }
+};
 $('backupBtn').onclick = async () => {
   const b = $('backupBtn'); b.disabled = true;
   try {
