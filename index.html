@@ -1045,7 +1045,7 @@ nav.tabs #tabNew{border-radius:14px;box-shadow:none}
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v3.7.0';
+const APP_VERSION = 'v3.7.1';
 const CMS_CLOUD_ONLY = ['brightsign'];   // CMS vendors not offered on-premise
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
@@ -3374,7 +3374,7 @@ async function openBsEditor(id, pane) {
       const r = await rpc('qd_case_get', { p_case: id });
       BS = r.case; BS.cq = r.customer_quote; BS.presales_name = r.presales_name; BS.presales_phone = r.presales_phone; BS.qty = {}; BS.builds = []; BS.pc = r.price_changes;
       const saved = (BS.bs_req || {}).builds;
-      if (Array.isArray(saved)) BS.builds = saved.filter(b => catById(b.player)).map(b => ({ player: b.player, qty: Number(b.qty), storage: b.storage || (b.no_storage ? 'none' : ''), wifi: !!b.wifi }));
+      if (Array.isArray(saved)) BS.builds = saved.filter(b => catById(b.player)).map(b => ({ player: b.player, qty: Number(b.qty), storage: b.storage && b.storage !== 'none' && !catById(b.storage) ? '' : (b.storage || (b.no_storage ? 'none' : '')), wifi: !!b.wifi }));   // storage no longer sold opens unset, so it must be chosen again
       (r.bs_lines || []).forEach(l => { const p = catById(l.price_id); if (!p) return;
         if (isPlayer(p)) { if (!Array.isArray(saved)) BS.builds.push({ player: p.price_id, qty: Number(l.qty), storage: '', wifi: false }); }
         else if (pickable(p)) BS.qty[l.price_id] = (BS.qty[l.price_id] || 0) + Number(l.qty); });
