@@ -706,6 +706,7 @@ nav.tabs #tabNew{border-radius:14px;box-shadow:none}
 .testbar{position:sticky;top:0;z-index:60;display:flex;gap:12px;align-items:center;justify-content:space-between;background:#fff4d6;color:#5c4300;border:1px solid #e8b339;border-radius:12px;padding:10px 14px;margin:8px 0;font-size:14px}
 .testbar .btn{flex:none}
 .wnote{margin:0;padding:6px 10px;border-radius:10px;font:500 12px/1.45 var(--body);color:var(--warn);background:color-mix(in srgb,var(--warn) 12%,transparent)}
+.btn.danger,.btn.ghost.danger{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 40%,transparent)}
 </style>
 </head>
 <body>
@@ -1045,7 +1046,7 @@ nav.tabs #tabNew{border-radius:14px;box-shadow:none}
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v3.7.3';
+const APP_VERSION = 'v3.7.4';
 const CMS_CLOUD_ONLY = ['brightsign'];   // CMS vendors not offered on-premise
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
@@ -2040,7 +2041,7 @@ async function openEditor(id) {
   $('eSave').textContent = ['draft', 'returned'].includes(ED.status) ? 'Save draft' : 'Save changes';
   ED.ledList = (ED.led || []).map(l => ({ p: Number(l.pixel_pitch), w: l.width_px, h: l.height_px }));
   drawLeds(); drawCorio(); calcTotals(); drawCfg(); drawCorio(); edDocs(); showPc('vEdit', ED.pc);
-  $('eExtra').replaceChildren(); if (ED.id) { if (['quoted', 'revised'].includes(ED.status) ? ME.role === 'presales' : ['draft', 'returned', 'submitted'].includes(ED.status)) $('eExtra').append(closeForm(ED)); if (closedNote(ED)) $('eExtra').append(closedNote(ED)); $('eExtra').append(caseTools(ED)); } setPane('details'); show('vEdit'); setTab(id ? 'cases' : 'new'); navTo(id, 'new/tvone'); LASTHASH = location.hash;
+  $('eExtra').replaceChildren(); if (ED.id) { if (['quoted', 'revised'].includes(ED.status) ? ME.role === 'presales' : ['draft', 'returned', 'submitted'].includes(ED.status)) $('eExtra').append(closeForm(ED)); if (closedNote(ED)) $('eExtra').append(closedNote(ED)); $('eExtra').append(caseTools(ED)); const dd = delDraft(ED); if (dd) $('eExtra').append(dd); } setPane('details'); show('vEdit'); setTab(id ? 'cases' : 'new'); navTo(id, 'new/tvone'); LASTHASH = location.hash;
 }
 const ledOut = l => Math.ceil((l.w || 0) / 3840) * Math.ceil((l.h || 0) / 2160);
 function drawLeds() {
@@ -2335,7 +2336,7 @@ function drawSummary() {
   const s = el('div', 'sub');
   [['Project', $('eProject').value.trim() || 'missing'], ['Partner', $('ePartner').value.trim() || 'missing'], ['Required', (ED.req ? (PROC === 'corio' ? `${ED.req.out} out · ${ED.req.in60} in 4K · ${ED.req.in30} in Full HD` : `${ED.req.out} out · ${ED.req.in60} in 4K@60 · ${ED.req.in30} in 4K@30`) : '-')]]
     .concat(PROC === 'corio' ? [['Audio ports', AUD ? 'Required · S/PDIF out in slot 4' : 'Not required'], ['Processor', corioInfo(CSEL).cards ? corioDesc(corioInfo(CSEL)) : 'no cards picked']]
-                             : [['Audio ports', AUD ? 'Required (slot 11)' : 'Not required'], ['Processor', ED.cfg && !isReco(ED.cfg) ? ED.cfg.product_code + ' (from your PDF)' : (calicoReco(ED.req) ? calicoReco(ED.req).product_code + ' (recommended, no PDF)' : 'needs the 4U: contact the product lead')]])
+                             : [['Audio ports', AUD ? 'Required (slot 11)' : 'Not required'], ['Processor', ED.cfg && !isReco(ED.cfg) ? ED.cfg.product_code + ' (from your PDF)' : (calicoReco(ED.req) ? calicoReco(ED.req).product_code + ' (recommended, no PDF)' : ED.req && (ED.req.out + ED.req.in60 + ED.req.in30) ? 'needs the 4U: contact the product lead' : 'enter the ports first')]])
     .forEach(([k, v]) => { const d = el('div', 'kv'); d.append(el('span', null, k), el('span', null, v)); s.append(d); });
   box.append(s);
   const probs = cfgProblems();
@@ -3551,6 +3552,7 @@ function drawBsQuote() {
   if (ME.role === 'presales' && ['quoted', 'revised'].includes(BS.status) && !bsDirty()) { const s = el('div', 'sub'); s.append(closeForm(BS)); $('bQuote').append(s); }
   else if (BS.id && ['draft', 'returned'].includes(BS.status) && !BS.cq) { const s = el('div', 'sub'); s.append(closeForm(BS)); $('bQuote').append(s); }
   if (closedNote(BS)) $('bQuote').append(closedNote(BS));
+  { const dd = delDraft(BS); if (dd) $('bQuote').append(dd); }
   if (ME.role === 'presales' && BS.id) { const xc = extrasCard(BS, () => drawBsState()); if (xc) $('bQuote').append(xc); }
   if (BS.cq && BS.status !== 'draft') $('bQuote').append(caseTools(BS, () => drawBsState()));
 }
@@ -3966,6 +3968,21 @@ function caseTools(c, after) {
 /* ---------- Close as won or lost: why, and against whom ---------- */
 const WHY = { won: ['Price', 'Spec or features', 'Relationship', 'Brand preference', 'Other'], lost: ['Price', 'Competitor brand preferred', 'Project dropped or postponed', 'Spec changed', 'Partner lost the bid', 'Other'] };
 const RIVALS = { greenhippo: ['disguise', 'Pixera', 'Resolume', 'Watchout', 'Millumin', 'TouchDesigner', 'Other'], tvone: ['Novastar', 'Datapath', 'Barco', 'Christie', 'Analog Way', 'Extron', 'RGB Spectrum', 'Kramer', 'Other'], brightsign: ['Android media box', 'Samsung SoC / MagicInfo', 'LG webOS', 'Mini PC', 'Xibo / Yodeck box', 'Other'] };
+// Delete a draft that was never sent: presales their own, the lead any (lead, 28 Dec 2026). The server refuses anything else.
+function delDraft(c) {
+  if (!c || !c.id || c.status !== 'draft' || VIEWER() || !ME || !['lead', 'presales'].includes(ME.role)) return null;
+  const w = el('div', 'sub'), b = el('button', 'btn ghost sm danger', 'Delete draft');
+  w.append(el('h3', null, 'Delete this draft'), el('p', 'note', 'For a draft that is not needed. It is removed for good and its number is not used again. A case that was sent cannot be deleted; close it as dropped instead.'), b);
+  b.onclick = async () => {
+    if (!confirm(`Delete draft ${c.case_no}${c.project_name ? ' (' + c.project_name + ')' : ''}? This cannot be undone.`)) return;
+    b.disabled = true;
+    try {
+      AUTO.kind = null; AUTO.n = 0; clearTimeout(AUTO.t); UNSAVED = false;   // no autosave into a deleted case
+      const r = await rpc('qd_case_delete_draft', { p_case: c.id }); toast('Draft ' + r.deleted + ' deleted'); await loadCases();
+    } catch (e) { b.disabled = false; alert(e.message); }
+  };
+  return w;
+}
 function closeForm(c) {
   const w = el('div', 'list'); w.style.gap = '8px';
   if (c.brand === 'brightsign' && c.status === 'submitted') { w.hidden = true; w._pick = () => { }; return w; }   // a discount request on a live quote: answer it first
@@ -4354,6 +4371,7 @@ function drawGhState() {
   if (GH.id && ME.role === 'presales' && ['quoted', 'revised'].includes(st) && !UNSAVED) { const sb2 = el('div', 'sub'); sb2.append(closeForm(GH)); qb.append(sb2); }
   else if (GH.id && ['draft', 'returned', 'submitted'].includes(st) && !UNSAVED) { const sb2 = el('div', 'sub'); sb2.append(closeForm(GH)); qb.append(sb2); }
   if (GH.id && closedNote(GH)) qb.append(closedNote(GH));
+  if (!UNSAVED) { const dd = delDraft(GH); if (dd) qb.append(dd); }
   if (GH.id && st !== 'draft') qb.append(caseTools(GH, () => drawGhState()));
   qc.hidden = !qb.childElementCount;
 }
