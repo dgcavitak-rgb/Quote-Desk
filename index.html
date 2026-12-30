@@ -1068,6 +1068,21 @@ button[hidden],.btn[hidden]{display:none!important}
 /* v4.9.0 one font family */
 body,button,input,select,textarea,code,kbd,pre,samp,.mono,svg text{font-family:var(--body)!important}
 body,button,input,select,textarea{font-variant-numeric:tabular-nums lining-nums}   /* every number in the same style: same width digits, same height */
+/* v4.9.1 deal card = option 1 soft tile layout */
+#cases .case.tile1{gap:4px;padding:12px 14px 12px}
+.tile1 .r0{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.tile1 .r0l{display:flex;align-items:center;gap:6px;min-width:0}
+.tile1 .chip.reg{background:var(--panel2);color:var(--fg2);border:1px solid var(--line2);font-weight:600}
+.tile1 .ttl1{display:flex;align-items:center;gap:8px;min-width:0;font-size:16px;font-weight:600;line-height:1.3;margin-top:4px}
+.tile1 .sub1{display:flex;gap:6px;min-width:0;font-size:12.5px;align-items:baseline}
+.tile1 .sub1>span:first-child{min-width:0}
+.tile1 .sub1>span:first-child::after{content:' ·';margin-right:2px}
+.tile1 .sub1 .mono{flex:none;font-size:12px;color:var(--mute)}
+.tile1 .bot1{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-top:6px}
+.tile1 .bot1 .amt{font-size:22px;font-weight:700;line-height:1.1;letter-spacing:-.01em;white-space:nowrap}
+.tile1 .side1{display:grid;justify-items:end;gap:1px;text-align:right;font-size:12.5px}
+.tile1 .side1 small{color:var(--mute);font-size:12px}
+.tile1 .side1 .nx{white-space:nowrap}
 /* ---------- reduced motion ---------- */
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
@@ -1426,7 +1441,7 @@ body,button,input,select,textarea{font-variant-numeric:tabular-nums lining-nums}
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v4.9.0';
+const APP_VERSION = 'v4.9.1';
 const CMS_CLOUD_ONLY = ['brightsign'];   // CMS vendors not offered on-premise
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
@@ -2507,13 +2522,16 @@ function caseRow(c, lead) {
   const b = el('button', 'case' + (CUR === c.id ? ' sel' : ''));
   const stc = c.status === 'submitted' ? (!lead && c.disc_request_pct != null ? el('span', 'chip info', 'Discount requested') : ageChip(ageDays(waitT(c)))) : chip(c.status);
   const dotCls = c.status === 'submitted' ? (stc.className.match(/\b(bad|warn|mut|info)\b/) || [, 'info'])[1] : (STATUS[c.status] || [, 'mut'])[1];
-  const ttl = el('span', 'ttl'); ttl.append(el('span', 'sdot ' + (dotCls === 'mut' && c.status === 'submitted' ? 'info' : dotCls)), el('span', 'ellip', c.project_name + (c.partner_name ? ' · ' + c.partner_name : ' · Direct')));
+  // Deal card, style 1 soft tile (lead, 31 Dec 2026): brand + region pills and status on top; project; partner · case no;
+  // value large at the bottom with margin (lead only) and follow-up on the right
+  b.classList.add('tile1');
   { const cs = caseStats(c, lead), cells = [...cs.children].map(d => [d.querySelector('small').textContent, d.querySelector('b')]);
-    const r0 = el('div', 'r0'), rl = el('span', 'r0l'); rl.append(brandChip(c.brand), el('span', 'mono', c.case_no)); r0.append(rl, stc);
-    const rt = el('div', 'r1'), amt = cells[0] && cells[0][1]; rt.append(ttl); if (amt) { amt.className = 'amt'; rt.append(amt); }
-    const rw = el('div', 'r2'), who = el('span', 'note ellip', regionOf(c)); rw.append(who);
-    cells.slice(1).forEach(([k, v]) => { const sp = el('span', 'nx'); sp.append(el('small', null, k + ' '), v); rw.append(sp); });
-    b.append(r0, rt, rw); }
+    const r0 = el('div', 'r0'), rl = el('span', 'r0l'); rl.append(brandChip(c.brand), el('span', 'chip reg', regionOf(c))); r0.append(rl, stc);
+    const t1 = el('div', 'ttl1'); t1.append(el('span', 'sdot ' + (dotCls === 'mut' && c.status === 'submitted' ? 'info' : dotCls)), el('span', 'ellip', c.project_name));
+    const t2 = el('div', 'sub1 note'); t2.append(el('span', 'ellip', c.partner_name || 'Direct'), el('span', 'mono', c.case_no));
+    const bot = el('div', 'bot1'), amt = cells[0] && cells[0][1]; if (amt) { amt.className = 'amt'; bot.append(amt); } else bot.append(el('span'));
+    const side = el('div', 'side1'); cells.slice(1).forEach(([k, v]) => { const sp = el('span', 'nx'); sp.append(el('small', null, k + ' '), v); side.append(sp); }); bot.append(side);
+    b.append(r0, t1, t2, bot); }
   { const lk = linkedCases(c); if (lk.length) b.append(el('span', 'note ellip', 'Same project: ' + lk.map(x => x.case_no + ' (' + (BRAND_NAMES[x.brand] || x.brand) + ')').join(', '))); }
   if ((c.flags || []).some(x => FLAG_CLS[x.code] === 'bad')) b.append(el('span', 'chip bad', 'Short on ports'));
   if (c.status === 'returned' && c.return_note) b.append(el('span', 'note ellip', 'Note: ' + c.return_note));
@@ -2822,7 +2840,14 @@ $('bellBtn').prepend(icon('bell'));
   new MutationObserver(sync).observe($('eAudYes'), { attributes: true, attributeFilter: ['aria-pressed', 'disabled'] }); sync();
   new MutationObserver(() => { t.disabled = $('eAudYes').disabled; }).observe($('eAudYes'), { attributes: true, attributeFilter: ['disabled'] }); }
 // Region of a case, as the team says it: West region, South region; National for the lead's own cases
-function regionOf(c) { const z = (c.zone || '').trim(), t = (c.territory || '').trim(); return z && !/^national$/i.test(z) ? z + ' region' : t && !/^national$/i.test(t) ? t : 'National'; }
+// Region of a case: the presales zone (West, South...), else the partner's state mapped to its region (lead, 31 Dec 2026)
+const REGION_OF_STATE = (() => { const m = {}, add = (r, xs) => xs.forEach(x => m[x.toLowerCase()] = r);
+  add('West', ['Gujarat', 'Maharashtra', 'Goa', 'Madhya Pradesh', 'Chhattisgarh', 'Rajasthan', 'Dadra and Nagar Haveli and Daman and Diu', 'Daman and Diu', 'Dadra and Nagar Haveli']);
+  add('North', ['Delhi', 'Haryana', 'Punjab', 'Uttar Pradesh', 'Uttarakhand', 'Himachal Pradesh', 'Jammu and Kashmir', 'Ladakh', 'Chandigarh']);
+  add('South', ['Karnataka', 'Tamil Nadu', 'Kerala', 'Telangana', 'Andhra Pradesh', 'Puducherry', 'Lakshadweep', 'Andaman and Nicobar Islands']);
+  add('East', ['West Bengal', 'Odisha', 'Bihar', 'Jharkhand', 'Assam', 'Sikkim', 'Meghalaya', 'Tripura', 'Mizoram', 'Manipur', 'Nagaland', 'Arunachal Pradesh']); return m; })();
+function regionOf(c) { const z = (c.zone || '').trim(); if (z && !/^national$/i.test(z)) return z.replace(/\s*region$/i, '') + ' region';
+  const r = REGION_OF_STATE[(c.partner_state || '').trim().toLowerCase()]; return r ? r + ' region' : 'National'; }
 
 /* ---------- Hide money (lead only; as in Cavitak One) ----------
    Margin, ORC, CF, landing, floor, buy prices and USD figures are masked on screen ("₹ ••••", "••%"), in place so nothing jumps.
