@@ -15,7 +15,7 @@
 <meta property="og:image" content="https://dgcavitak-rgb.github.io/Quote-Desk/og.png">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
 <meta property="og:type" content="website">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Instrument+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap">
 <style>
 /* ==========================================================================
    Quote Desk design v4 (approved 30 Dec 2026)
@@ -30,7 +30,7 @@
   --accent:#1846c7; --accent-ink:#ffffff; --accent-soft:#eaf0fd; --accent-line:#b9c8f2;
   --ok:#1d7446; --ok-soft:#e8f3ec; --warn:#8a6100; --warn-soft:#fbf3e2; --bad:#a8201a; --bad-soft:#fbeceb; --info:#1846c7;
   --tv:#b04e00; --tv-soft:#fbefe5; --bs:#5a3fc4; --bs-soft:#f0ecfb; --gh:#1e7a35; --gh-soft:#e7f3ea;
-  --body:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif; --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace; --disp:var(--body);
+  --body:"Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif; --mono:var(--body);   /* one family everywhere (lead, 31 Dec 2026): codes and figures use tabular numerals, not a second font */ --disp:var(--body);
   --r-lg:14px; --r:10px; --r-sm:8px;
   --e1:0 1px 2px rgb(20 22 26/.04); --e2:0 1px 2px rgb(0 0 0/.06),0 12px 32px rgb(20 22 26/.14);
   --ease:cubic-bezier(.2,.8,.2,1); --spring:cubic-bezier(.34,1.56,.64,1);
@@ -55,7 +55,7 @@ p{margin:0}
 a{color:var(--accent)}
 .note,.qhint{font-size:13px;line-height:1.45;color:var(--mute)} .qhint.bad{color:var(--bad)}
 .eyebrow{font:600 12px/1 var(--body);letter-spacing:.04em;color:var(--mute)}
-.mono{font-family:var(--mono);font-size:12px;font-variant-numeric:tabular-nums}
+.mono{font-family:var(--body);font-size:12px;font-variant-numeric:tabular-nums slashed-zero;letter-spacing:.01em}
 .num{font-variant-numeric:tabular-nums}
 .ok{color:var(--ok)} .warn{color:var(--warn)} .bad{color:var(--bad)} .info{color:var(--info)} .mut{color:var(--mute)}
 .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
@@ -963,6 +963,7 @@ nav.tabs #tabNew{width:46px;height:46px;min-height:46px;border-radius:14px}
 #bfilters .bpill .pn{flex:none;font-size:11.5px}
 @media (max-width:420px){#bfilters .bpill img{height:13px}}
 /* v4.8.0 hide money */
+body:not(.owner) .ownonly{display:none!important}
 #moneyBtn[aria-pressed=true]{color:var(--warn);background:color-mix(in srgb,var(--warn) 12%,transparent)}
 body.moneyhide [data-own] .bar,body.moneyhide [data-own] .gwrap svg{visibility:hidden}
 body.moneyhide input[data-pv]:not(:focus){color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:0 0 8px rgba(100,116,139,.55)}
@@ -993,6 +994,80 @@ button[hidden],.btn[hidden]{display:none!important}
 .fupick input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;min-height:0;padding:0;border:0}
 .cfoot{justify-content:flex-start;gap:4px;border-top:1px solid var(--line2);padding-top:6px;margin-top:2px}
 .cfoot .btn.ghost.sm{padding-left:6px;padding-right:6px}
+/* v4.9.0 payment and delivery chips */
+.terms .tlab{font-size:12px;font-weight:600;color:var(--mute);margin-top:2px}
+.tchips{display:flex;flex-wrap:wrap;gap:6px}
+.tchip{min-height:36px;padding:6px 11px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--fg);font:600 13px/1 var(--body);font-variant-numeric:tabular-nums;cursor:pointer;transition:background var(--dur-micro) var(--ease-spring),border-color var(--dur-micro),transform var(--dur-micro) var(--ease-bounce)}
+.tchip:active{transform:scale(.96)}
+.tchip[aria-pressed=true]{background:color-mix(in srgb,var(--accent) 12%,transparent);border-color:var(--accent);color:var(--accent)}
+.tcust{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+.terms .tprev{font-size:12px;margin:2px 0 0}
+@media (pointer:coarse){.tchip{min-height:40px}}
+/* v4.9.0 pricing panel */
+.pricing .phero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 12px;border-radius:14px;background:var(--panel2);border:1px solid var(--line2);margin:6px 0 10px}
+.pricing .phero .qtotal{margin:0;padding:0;border:0;display:grid;gap:0}
+.pricing .phero .qtotal span{font-size:12px;color:var(--mute)}
+.pricing .phero .qtotal b{font-size:24px;line-height:1.15;font-variant-numeric:tabular-nums;min-width:9ch;display:inline-block}
+.pricing .pprev{font-size:11.5px;margin-top:2px}
+.pricing .phero .dial{margin:0;padding:0;background:none;border:0;min-width:120px}
+.pricing .phero .dial .gwrap{width:104px}
+.pricing .phero .dial .dtxt{display:none}
+.pricing .qfields{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px;align-items:end}
+.pricing .qfields label{min-width:0}
+.pricing .qfields input[type=date]{height:40px;min-height:40px}
+.pstp{display:grid;grid-template-columns:36px minmax(0,1fr) 36px;align-items:stretch;box-sizing:border-box;padding:0!important;margin:0;border:1px solid var(--line);border-radius:10px;background:var(--panel);overflow:hidden;height:40px}
+.pstp input{line-height:38px!important;padding:0!important;margin:0!important;align-self:stretch;width:100%!important;min-width:0!important;max-width:none!important;font-size:15px!important;font-weight:600;border:0!important;border-radius:0!important;background:transparent!important;text-align:center;min-height:38px!important;height:38px;padding:0 2px!important;font-variant-numeric:tabular-nums;-moz-appearance:textfield;box-shadow:none!important}
+.pstp input::-webkit-inner-spin-button,.pstp input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.pstp .stb{height:38px!important;min-height:0!important;width:36px;min-width:0!important;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:none;display:flex;align-items:center;justify-content:center;color:var(--fg2);font:600 17px/1 var(--body);cursor:pointer;touch-action:manipulation;transition:background var(--dur-micro),transform var(--dur-micro) var(--ease-bounce)}
+.pstp .stb:hover{background:var(--panel2)!important}.pstp .stb:active{transform:scale(.92)}.pstp .stb:disabled{opacity:.35;cursor:default}
+.pstp:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent)}
+.pricing .ptarget{margin:8px 0 2px}
+.pfold{border-top:1px solid var(--line2);margin-top:8px}
+.pfold>summary{display:flex;justify-content:space-between;align-items:center;min-height:42px;font-size:13px;font-weight:600;cursor:pointer;list-style:none}
+.pfold>summary::-webkit-details-marker{display:none}
+.pfold>summary::after{content:'';width:7px;height:7px;border-right:1.6px solid var(--mute);border-bottom:1.6px solid var(--mute);transform:rotate(-45deg);transition:transform var(--dur-micro) var(--ease-spring)}
+.pfold[open]>summary::after{transform:rotate(45deg)}
+.pricing>.btn:last-child{width:100%;margin-top:10px}
+/* v4.9.0 audio switch tile */
+.audold,#eAudNote{display:none!important}
+.audtile{display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;min-height:56px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--panel);color:var(--fg);font:inherit;text-align:left;cursor:pointer;transition:border-color var(--dur-micro),background var(--dur-micro),transform var(--dur-micro) var(--ease-bounce)}
+.audtile:active{transform:scale(.98)}
+.audtile[aria-checked=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 7%,var(--panel))}
+.audic{width:36px;height:36px;border-radius:10px;background:var(--panel2);display:grid;place-items:center}
+.audic::before{content:'';width:18px;height:18px;background:var(--fg2);-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M11 5 6 9H3v6h3l5 4z'/%3E%3Cpath d='M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M11 5 6 9H3v6h3l5 4z'/%3E%3Cpath d='M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13'/%3E%3C/svg%3E") center/contain no-repeat}
+.audtile[aria-checked=true] .audic::before{background:var(--accent)}
+.audt{display:grid;gap:1px;min-width:0}.audt b{font-size:14px}.audt small{font-size:12px;color:var(--mute)}
+.sw{width:42px;height:24px;border-radius:999px;background:var(--line);position:relative;transition:background var(--dur-micro)}
+.sw i{position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(15,23,42,.25);transition:transform var(--dur-slide) var(--ease-bounce)}
+.audtile[aria-checked=true] .sw{background:var(--accent)}.audtile[aria-checked=true] .sw i{transform:translateX(18px)}
+/* v4.9.0 deal card, style 1 soft tile (same for tvONE, BrightSign, Green Hippo) */
+#cases{display:flex;flex-direction:column;gap:10px;background:none!important;border:0!important;overflow:visible!important;border-radius:0}
+#cases>.ghead{border:1px solid var(--line);border-radius:12px;background:var(--panel2);margin-top:4px}
+#cases .case{border:1px solid var(--line);border-radius:16px;padding:12px 14px;gap:5px;background:var(--panel);box-shadow:0 1px 2px rgba(15,23,42,.04);transition:transform var(--dur-micro) var(--ease-spring),border-color var(--dur-micro),box-shadow var(--dur-micro)}
+#cases .case::before{display:none}
+@media (hover:hover){#cases .case:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--accent) 45%,var(--line));box-shadow:0 1px 2px rgba(15,23,42,.05),0 8px 20px rgba(24,70,199,.10);background:var(--panel)}}
+#cases .case:active{transform:scale(.99)}
+#cases .cwrap{border:1px solid var(--line);border-radius:16px;background:var(--panel);box-shadow:0 1px 2px rgba(15,23,42,.04);transition:transform var(--dur-micro) var(--ease-spring),border-color var(--dur-micro),box-shadow var(--dur-micro)}
+#cases .cwrap>.case{border:0!important;box-shadow:none!important;border-radius:16px 16px 0 0;transform:none!important;padding-bottom:6px}
+@media (hover:hover){#cases .cwrap:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--accent) 45%,var(--line));box-shadow:0 1px 2px rgba(15,23,42,.05),0 8px 20px rgba(24,70,199,.10)}}
+#cases .cwrap:has(.case.sel){border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 16%,transparent)}
+#cases .cwrap .qact{padding:2px 14px 12px;margin:0;border:0;background:none;display:flex;gap:8px;flex-wrap:wrap}
+#cases .cwrap .qact .btn{border-radius:999px;min-height:36px}
+#cases .case.sel{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 16%,transparent);background:var(--panel)}
+#cases .case .ttl{font-size:15px}
+#cases .case .r1 b,#cases .case .r1 .amt{font-variant-numeric:tabular-nums}
+#cases .case .cacts button,#cases .case .row .btn{border-radius:999px}
+/* v4.9.0 sources and audio as count tiles */
+.counts.srcs{margin-top:10px}
+.audmini{border-color:transparent!important;display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;font:inherit;color:inherit;cursor:pointer;border:1px solid var(--line)}
+.audmini .audrow{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:36px}
+.audsub:not(:has(#eFit:not([hidden]))){display:none}
+.audmini small{font-size:11.5px;color:var(--mute)}
+.audmini[aria-checked=true]{border-color:var(--accent)!important;background:color-mix(in srgb,var(--accent) 7%,var(--panel))}
+.audmini[aria-checked=true] .sw{background:var(--accent)}.audmini[aria-checked=true] .sw i{transform:translateX(18px)}
+/* v4.9.0 one font family */
+body,button,input,select,textarea,code,kbd,pre,samp,.mono,svg text{font-family:var(--body)!important}
+body,button,input,select,textarea{font-variant-numeric:tabular-nums lining-nums}   /* every number in the same style: same width digits, same height */
 /* ---------- reduced motion ---------- */
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
@@ -1089,7 +1164,7 @@ button[hidden],.btn[hidden]{display:none!important}
         </div>
         <div class="row"><label class="chk"><input type="checkbox" id="eGem"> GeM bid</label><label class="chk"><input type="checkbox" id="eMaf"> Authorisation letter (MAF) needed</label></div>
       </details>
-      <p class="note">Type the same project name into the Configuration Name box in the Calico software, so the PDF can be matched to this case.</p>
+      <p class="note">Use the same project name in the Calico software.</p>
     </div>
 
     <div class="card" data-pane="ports" hidden>
@@ -1102,12 +1177,13 @@ button[hidden],.btn[hidden]{display:none!important}
         <div class="stp"><span>Projectors</span><div><button type="button" data-step="-1" data-for="eProj" aria-label="Fewer projectors">&minus;</button><input type="number" id="eProj" min="0" max="200" value="0" aria-label="Projectors"><button type="button" data-step="1" data-for="eProj" aria-label="More projectors">+</button></div></div>
       </div>
       <div class="list" id="eLeds"></div>
-      <div class="row">
-        <label><span id="eIn60L">Sources at 4K@60</span><input type="number" id="eIn60" min="0" max="200" value="0"></label>
-        <label><span id="eIn30L">Sources at 4K@30</span><input type="number" id="eIn30" min="0" max="200" value="0"></label>
+      <div class="counts srcs">
+        <div class="stp"><span id="eIn60L">4K@60 sources</span><div><button type="button" data-step="-1" data-for="eIn60" aria-label="Fewer 4K@60 sources">&minus;</button><input type="number" id="eIn60" min="0" max="200" value="0" aria-label="Sources at 4K@60"><button type="button" data-step="1" data-for="eIn60" aria-label="More 4K@60 sources">+</button></div></div>
+        <div class="stp"><span id="eIn30L">4K@30 sources</span><div><button type="button" data-step="-1" data-for="eIn30" aria-label="Fewer 4K@30 sources">&minus;</button><input type="number" id="eIn30" min="0" max="200" value="0" aria-label="Sources at 4K@30"><button type="button" data-step="1" data-for="eIn30" aria-label="More 4K@30 sources">+</button></div></div>
+        <button type="button" class="stp audmini" id="eAudTile" role="switch" aria-checked="false"><span>Audio</span><div class="audrow"><span class="sw" aria-hidden="true"><i></i></span><small id="eAudSub">Slot 11 card</small></div></button>
       </div>
-      <div class="sub">
-        <div class="row between"><h3>Audio ports required?</h3>
+      <div class="sub audsub">
+        <div class="row between audold"><h3>Audio ports required?</h3>
           <div class="yn" role="group" aria-label="Audio ports required"><button type="button" id="eAudNo" aria-pressed="true">No</button><button type="button" id="eAudYes" aria-pressed="false">Yes</button></div></div>
         <p class="note" id="eAudNote">If yes, add the AUDIO 2-IN 4-OUT card in slot 11 in the Calico software (S/PDIF and analogue audio).</p>
         <div class="err" id="eFit" hidden></div>
@@ -1118,7 +1194,7 @@ button[hidden],.btn[hidden]{display:none!important}
         <div class="kpi"><b id="tIn60">0</b><span id="tIn60L">Inputs 4K@60</span></div>
         <div class="kpi"><b id="tIn30">0</b><span id="tIn30L">Inputs 4K@30</span></div>
       </div>
-      <p class="note">One 4K@60 output drives up to 3840 × 2160 pixels of an LED screen; each display or projector takes one output.</p>
+      <p class="note" title="One 4K@60 output drives up to 3840 × 2160 pixels of an LED screen; each display or projector takes one output." hidden></p>
     </div>
 
     <div class="card" data-pane="ports" id="eBuildCard" hidden>   <!-- processor build sits under the ports: one step (lead, 28 Dec 2026) -->
@@ -1350,7 +1426,7 @@ button[hidden],.btn[hidden]{display:none!important}
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v4.8.3';
+const APP_VERSION = 'v4.9.0';
 const CMS_CLOUD_ONLY = ['brightsign'];   // CMS vendors not offered on-premise
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
@@ -1560,6 +1636,7 @@ function corioShort(i, r) {
 let ME = null, CASES = [], FILTER = 'all', ED = null;
 // Who sees what: the lead prices; presales work their own cases; a BU head (viewer) reads their region, no margins
 const scopeText = sc => [...((sc && sc.zones) || []).map(z => z + ' zone'), ...((sc && sc.states) || [])].join(', ');
+const OWNER = () => !!ME && ME.role === 'lead';   // margin, CF, landing, ORC: the product lead only, never presales, BU heads or finance (lead, 31 Dec 2026)
 const LEADISH = () => !!ME && ['lead', 'finance'].includes(ME.role), VIEWER = () => !!ME && ME.role === 'viewer';
 
 const DEPTH = { vAuth: 0, vNoAccess: 0, vList: 1, vLib: 2, vDash: 3, vBrand: 4, vRates: 4, vAdmin: 4, vEdit: 5, vBs: 5, vGh: 5 };
@@ -1805,16 +1882,39 @@ function extrasCard(c, after) {
   return card;
 }
 function termsCard(c) {
+  // Payment and delivery (lead, 31 Dec 2026): advance 100 / 80 / 50 / 25 / 10 %; below 100% the balance on 15 / 30 / 45 / 60 days credit.
+  // 100% advance is the usual ask and shows no credit choice. Every tap saves at once; Custom opens a box for anything else.
   if (!ME || ME.role !== 'lead' || ['won', 'lost'].includes(c.status)) return null;
-  const d = el('details', 'tdet qset'), sm = el('summary'), chip = el('span', 'chip mut');
-  const title = x => { chip.textContent = x.payment_terms || x.delivery_terms ? 'Custom' : 'Standard'; chip.className = 'chip ' + (x.payment_terms || x.delivery_terms ? 'info' : 'mut'); };
-  sm.append(el('span', null, 'Payment and delivery'), chip); title(c); d.append(sm);
-  const box = el('div', 'tbox'), mk = (lab, v, ph) => { const l = el('label', null, lab), i = el('input'); i.maxLength = 200; i.value = v || ''; i.placeholder = ph ? 'Standard: ' + ph : 'Standard terms'; l.append(i); box.append(l); return i; };
-  const pay = mk('Payment', c.payment_terms, SET.payment_terms), del = mk('Delivery', c.delivery_terms, SET.delivery_terms);
-  const b = el('button', 'btn sm', 'Save terms'), ft = el('div', 'row tfoot'); ft.append(el('span', 'note', 'Blank = standard'), b); box.append(ft); d.append(box);
-  b.hidden = true; [pay, del].forEach(i => i.addEventListener('input', () => { b.hidden = pay.value.trim() === (c.payment_terms || '') && del.value.trim() === (c.delivery_terms || ''); }));
-  b.onclick = async () => { b.disabled = true; try { const r = await rpc('qd_case_terms', { p_case: c.id, p_payment: pay.value.trim(), p_delivery: del.value.trim() }); c.payment_terms = r.payment_terms; c.delivery_terms = r.delivery_terms; title(r); b.hidden = true; toast('Terms saved for this case'); } catch (e) { alert(e.message); } b.disabled = false; };
-  return d;
+  const ADV = [100, 80, 50, 25, 10], DAYS = [15, 30, 45, 60];
+  const payText = (a, d) => a === 100 ? '100% advance along with PO' : `${a}% advance along with PO, balance ${100 - a}% within ${d} days of invoice`;
+  const parse = t => { t = String(t || '').trim(); if (!t) return { a: 100, d: 30 }; const m = /^(\d+)% advance along with PO(?:, balance \d+% within (\d+) days of invoice)?$/.exec(t);
+    return m && ADV.includes(+m[1]) && (+m[1] === 100 || DAYS.includes(+m[2])) ? { a: +m[1], d: +m[2] || 30 } : { custom: t }; };
+  const d = el('details', 'tdet qset terms'), sm = el('summary'), chip = el('span', 'chip mut'), box = el('div', 'tbox');
+  sm.append(el('span', null, 'Payment and delivery'), chip); d.append(sm, box);
+  let P = parse(c.payment_terms), D = c.delivery_terms ? { custom: c.delivery_terms } : {};
+  const save = async (pay, del) => {
+    const p0 = pay === SET.payment_terms ? '' : pay, d0 = del === SET.delivery_terms ? '' : del;
+    try { const r = await rpc('qd_case_terms', { p_case: c.id, p_payment: p0, p_delivery: d0 }); c.payment_terms = r.payment_terms; c.delivery_terms = r.delivery_terms; draw(); toast('Terms saved'); }
+    catch (e) { alert(e.message); draw(); }
+  };
+  const curPay = () => P.custom != null ? P.custom : payText(P.a, P.d), curDel = () => D.custom != null ? D.custom : (SET.delivery_terms || '');
+  const chips = (items, on, pick) => { const w = el('div', 'tchips'); items.forEach(([k, t]) => { const b = el('button', 'tchip', t); b.type = 'button'; b.setAttribute('aria-pressed', String(on === k)); b.onclick = () => pick(k); w.append(b); }); return w; };
+  const custom = (val, onSave, ph) => { const r = el('div', 'tcust'), i = el('input'), b = el('button', 'btn sm', 'Save'); i.maxLength = 200; i.value = val || ''; i.placeholder = ph; b.type = 'button';
+    b.onclick = () => { if (!i.value.trim()) { i.classList.add('miss'); i.focus(); return; } onSave(i.value.trim()); }; i.onkeydown = e => { if (e.key === 'Enter') b.click(); }; r.append(i, b); return r; };
+  const draw = () => {
+    const custP = !!(c.payment_terms || c.delivery_terms); chip.textContent = P.custom != null ? 'Custom' : P.a === 100 ? '100% advance' : P.a + '% advance · ' + P.d + ' days'; chip.className = 'chip ' + (custP ? 'info' : 'mut');
+    box.replaceChildren();
+    box.append(el('span', 'tlab', 'Advance with PO'), chips(ADV.map(a => [a, a + '%']).concat([['c', 'Custom']]), P.custom != null ? 'c' : P.a, k => {
+      if (k === 'c') { P = { custom: P.custom != null ? P.custom : '' }; draw(); const i = box.querySelector('.tcust input'); if (i) i.focus(); return; }
+      P = { a: k, d: P.d || 30 }; draw(); save(curPay(), curDel()); }));
+    if (P.custom == null && P.a < 100) box.append(el('span', 'tlab', `Balance ${100 - P.a}%: credit days`), chips(DAYS.map(x => [x, x + ' days']), P.d, k => { P = { a: P.a, d: k }; draw(); save(curPay(), curDel()); }));
+    if (P.custom != null) box.append(custom(P.custom, v => { P = { custom: v }; save(v, curDel()); }, 'Payment terms as they should print'));
+    box.append(el('span', 'tlab', 'Delivery'), chips([['s', SET.delivery_terms ? 'Standard · ' + SET.delivery_terms : 'Standard'], ['c', 'Custom']], D.custom != null ? 'c' : 's', k => {
+      if (k === 's') { D = {}; draw(); save(curPay(), SET.delivery_terms || ''); return; } D = { custom: D.custom || '' }; draw(); const i = box.querySelectorAll('.tcust input'); if (i.length) i[i.length - 1].focus(); }));
+    if (D.custom != null) box.append(custom(D.custom, v => { D = { custom: v }; save(curPay(), v); }, 'e.g. 2-3 weeks from PO'));
+    box.append(el('p', 'note tprev', 'Prints: ' + curPay() + (curDel() ? ' · ' + curDel() : '')));
+  };
+  draw(); return d;
 }
 function gstTerms(c, rate) {
   const g = Number(rate ?? SET.gst_rate ?? 18), k = gstKind(c && c.partner_state, c && billOf(c)), br = branchOf(c && billOf(c));
@@ -2442,7 +2542,7 @@ function caseStats(c, lead) {
   const box = el('div', 'cstats'), cell = (lab, val, cls) => { const d = el('div'), sm = el('small', null, lab), ic = lblIcon(lab); if (ic) sm.prepend(icon(ic)); d.append(sm, el('b', cls || null, val)); box.append(d); };
   const val = c.quote_inr != null ? c.quote_inr : c.sell_inr;
   cell('Quote', val != null ? (Number(val) >= 1e6 ? '₹ ' + (Number(val) / 1e5).toFixed(2) + ' L' : '₹ ' + inr(val)) : c.quote_revision != null ? 'R' + c.quote_revision : 'Not yet');
-  if (lead) {
+  if (OWNER()) {
     if (c.margin_pct != null) {
       const eff = c.net_margin_pct != null ? Number(c.net_margin_pct) : (1 - (1 - Number(c.margin_pct) / 100) / (1 - Number(c.discount_pct || 0) / 100)) * 100;
       const floor = c.floor_pct != null ? Number(c.floor_pct) : brandFloor(c.brand);
@@ -2582,8 +2682,9 @@ function drawCorio() {
   box.hidden = !on; $('eDrop').hidden = on; $('eCfg').hidden = on || !ED.cfg; $('eChecks').hidden = on; $('ePdfErr').hidden = on || $('ePdfErr').hidden;
   $('eProcH').textContent = on ? 'CORIOmaster micro cards' : 'Calico processor'; drawReco();
   $('eProc').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.proc === PROC));
-  $('eIn60L').textContent = on ? 'Sources at 4K' : 'Sources at 4K@60'; $('eIn30L').textContent = on ? 'Sources at Full HD (1080p)' : 'Sources at 4K@30';
+  $('eIn60L').textContent = on ? '4K sources' : '4K@60 sources'; $('eIn30L').textContent = on ? 'Full HD sources' : '4K@30 sources';
   $('tIn60L').textContent = on ? '4K inputs' : 'Inputs 4K@60'; $('tIn30L').textContent = on ? 'Full HD inputs' : 'Inputs 4K@30';
+  $('eAudSub').textContent = on ? 'Built in' : 'Slot 11 card';
   $('eAudNote').textContent = on ? 'The micro has an S/PDIF audio output in slot 4; no extra card is needed.' : 'If yes, add the AUDIO 2-IN 4-OUT card in slot 11 in the Calico software (S/PDIF and analogue audio).';
   if (!on) return;
   box.replaceChildren();
@@ -2715,6 +2816,11 @@ $('snAdmin').onclick = guarded(() => openAdmin()); $('tabAdmin').onclick = guard
 $('newTop').onclick = guarded(() => pickBrand()); $('snOut').onclick = () => $('signOut').click();
 $('snCases').prepend(icon('folder')); $('snDash').prepend(icon('trend')); $('snLib').prepend(icon('book')); $('snAdmin').prepend(icon('cog')); $('tabAdmin').prepend(icon('cog')); $('snOut').prepend(icon('logout'));
 $('bellBtn').prepend(icon('bell'));
+// Audio: one switch tile instead of a question, Yes/No and a paragraph (lead, 31 Dec 2026). Drives the original Yes/No buttons.
+{ const t = $('eAudTile'), sync = () => t.setAttribute('aria-checked', $('eAudYes').getAttribute('aria-pressed') === 'true' ? 'true' : 'false');
+  t.onclick = () => (t.getAttribute('aria-checked') === 'true' ? $('eAudNo') : $('eAudYes')).click();
+  new MutationObserver(sync).observe($('eAudYes'), { attributes: true, attributeFilter: ['aria-pressed', 'disabled'] }); sync();
+  new MutationObserver(() => { t.disabled = $('eAudYes').disabled; }).observe($('eAudYes'), { attributes: true, attributeFilter: ['disabled'] }); }
 // Region of a case, as the team says it: West region, South region; National for the lead's own cases
 function regionOf(c) { const z = (c.zone || '').trim(), t = (c.territory || '').trim(); return z && !/^national$/i.test(z) ? z + ' region' : t && !/^national$/i.test(t) ? t : 'National'; }
 
@@ -2756,7 +2862,7 @@ function privSet(on) {
   else { if (PRIV.obs) PRIV.obs.disconnect(); PRIV.nodes.forEach(n => { if (n.__qo != null && n.nodeValue === n.__qm) n.nodeValue = n.__qo; n.__qo = null; }); PRIV.nodes.clear(); document.querySelectorAll('[data-pv]').forEach(i => i.removeAttribute('data-pv')); if (PRIV.obs) PRIV.obs.observe(document.body, { childList: true, subtree: true, characterData: true }); }
 }
 function privInit() {
-  const lead = ME && ME.role === 'lead'; $('moneyBtn').hidden = !lead;
+  const lead = ME && ME.role === 'lead'; $('moneyBtn').hidden = !lead; document.body.classList.toggle('owner', !!lead);
   if (!lead) { if (PRIV.obs) PRIV.obs.disconnect(); PRIV.obs = null; document.body.classList.remove('moneyhide'); return; }
   if (!PRIV.obs) PRIV.obs = new MutationObserver(() => { if (PRIV.on && !PRIV.raf) PRIV.raf = requestAnimationFrame(privPass); });
   privSet(true);
@@ -2930,6 +3036,30 @@ function quoteFieldsCheck(mi, di, ci, vi) {
   const f = bad.find(x => x[1]); return f ? f[2] : '';
 }
 // Wires a quote panel: live preview, validation, no duplicate revision with unchanged terms, Enter to send.
+// Pricing panel layout (lead, 31 Dec 2026): the quote value and gauge on top, margin / discount / CF / ORC as − + steppers,
+// target price in view, the build-up and per-line prices folded away. Only moves what wireQuote built: no logic changes.
+function stepper(i) {
+  if (!i || i.closest('.pstp') || i.type !== 'number') return;
+  const w = el('div', 'pstp'), mi = el('button', 'stb', '−'), pl = el('button', 'stb', '+'); mi.type = pl.type = 'button'; mi.tabIndex = pl.tabIndex = -1;
+  const lab = (i.closest('label') || {}).firstChild; const nm = lab && lab.nodeType === 3 ? lab.nodeValue.trim() : 'value';
+  mi.setAttribute('aria-label', 'Less ' + nm); pl.setAttribute('aria-label', 'More ' + nm);
+  const bump = k => { if (i.disabled) return; const st = +i.step > 0 ? +i.step : 1, v = Math.round(((+i.value || 0) + k * st) * 100) / 100, lo = i.min !== '' ? +i.min : -Infinity, hi = i.max !== '' ? +i.max : Infinity;
+    i.value = String(Math.min(hi, Math.max(lo, v))); i.dispatchEvent(new Event('input', { bubbles: true })); i.dispatchEvent(new Event('change', { bubbles: true })); };
+  mi.onclick = () => bump(-1); pl.onclick = () => bump(1);
+  const sync = () => { mi.disabled = pl.disabled = i.disabled; }; sync(); new MutationObserver(sync).observe(i, { attributes: true, attributeFilter: ['disabled'] });
+  i.replaceWith(w); w.append(mi, i, pl);
+}
+function pricingLayout(qp) {
+  if (!qp || qp.dataset.pl) return; qp.dataset.pl = '1'; qp.classList.add('pricing');
+  const h3 = qp.querySelector(':scope > h3'), tot = qp.querySelector(':scope > .qtotal'), dial = qp.querySelector(':scope > .dial'), steps = qp.querySelector(':scope > .sub'), items = qp.querySelector(':scope > .qitems'), f = qp.querySelector(':scope > .qfields');
+  const prev = [...qp.querySelectorAll(':scope > .note')].find(x => /^R\d+:/.test(x.textContent));
+  const hero = el('div', 'phero'), hl = el('div', 'phl'); if (tot) hl.append(tot); if (prev) { prev.classList.add('pprev'); hl.append(prev); } hero.append(hl); if (dial) hero.append(dial);
+  (h3 || qp.firstChild).after(hero);
+  if (f) f.querySelectorAll('input[type=number]').forEach(stepper);
+  const fold = (node, title) => { const d = el('details', 'pfold'), sm = el('summary', null, title); node.before(d); d.append(sm, node); return d; };
+  if (items) { const tr = items.querySelector('.trow'); if (tr) { tr.classList.add('ptarget'); (f || hero).after(tr); } fold(items, 'Per-line prices'); }
+  if (steps) fold(steps, 'How the price is built');
+}
 function wireQuote(o) {
   const { c, last, mi, di, ci, vi, go, hint, preview, label } = o;
   /* ORC: consultant commission on top of each product line's price (lead, 30 Dec 2026). Not on fixed or extra lines; kept out of net margin. */
@@ -3442,8 +3572,8 @@ function revRow(x, i, byPresales, brand) {
   t.append(el('b', null, 'R' + x.revision)); if (i === 0) t.append(el('span', 'chip ok', 'Current')); t.append(el('span', 'note', fdate(x.created_at) + (byPresales ? ' · by presales' : '')));
   const facts = el('div', 'revf'), net = x.net_margin_pct != null ? Number(x.net_margin_pct) : netMargin(x.margin_pct != null ? Number(x.margin_pct) : null, Number(x.discount_pct ?? 0));
   const floor = x.floor_pct != null ? Number(x.floor_pct) : brandFloor(brand);
-  if (net != null) { const n = el('span', 'net' + (floor > 0 ? (net < floor ? ' bad' : net < floor + 3 ? ' warn' : ' ok') : ''), 'Net margin ' + net.toFixed(1) + '%'); n.title = floor > 0 ? 'Floor ' + floor + '%' : ''; facts.append(n); }
-  [['Margin', x.margin_pct != null ? +Number(x.margin_pct).toFixed(2) + '%' : '–'], ['Discount', +Number(x.discount_pct ?? 0).toFixed(2) + '%'], ['CF', x.cf ?? '–']].concat(Number(x.orc_pct) > 0 ? [['ORC', +Number(x.orc_pct).toFixed(2) + '% · INR ' + inr(x.orc_inr || 0)]] : []).forEach(([k, v]) => facts.append(el('span', null, k + ' ' + v)));
+  if (net != null && OWNER()) { const n = el('span', 'net' + (floor > 0 ? (net < floor ? ' bad' : net < floor + 3 ? ' warn' : ' ok') : ''), 'Net margin ' + net.toFixed(1) + '%'); n.title = floor > 0 ? 'Floor ' + floor + '%' : ''; facts.append(n); }
+  (OWNER() ? [['Margin', x.margin_pct != null ? +Number(x.margin_pct).toFixed(2) + '%' : '–'], ['Discount', +Number(x.discount_pct ?? 0).toFixed(2) + '%'], ['CF', x.cf ?? '–']] : [['Discount', +Number(x.discount_pct ?? 0).toFixed(2) + '%']]).concat(OWNER() && Number(x.orc_pct) > 0 ? [['ORC', +Number(x.orc_pct).toFixed(2) + '% · INR ' + inr(x.orc_inr || 0)]] : []).forEach(([k, v]) => facts.append(el('span', null, k + ' ' + v)));
   d.append(t, el('b', 'reva', 'INR ' + inr(x.quote_inr != null ? x.quote_inr : x.landing_inr)), facts); return d;
 }
 async function openView(id) {
@@ -3543,7 +3673,7 @@ async function openReview(id) {
 
   /* build-up */
   if (b) {
-    const q = el('div', 'card'); q.append(el('h3', null, 'Price build-up (internal)'));
+    const q = el('div', 'card ownonly'); q.append(el('h3', null, 'Price build-up (internal)'));
     (b.lines || []).forEach(l => q.append(buildLine(`${l.qty} × ${l.label}`, null, l.usd == null ? 'no price' : 'USD ' + usd(l.usd))));
     const tl = el('div', 'kv'); tl.append(el('span', null, 'Total USD'), el('b', 'mono', usd(b.list_usd))); q.append(tl);
     (b.problems || []).forEach(p => q.append(el('div', 'err', p)));
@@ -3563,7 +3693,7 @@ async function openReview(id) {
     const [cl, ci] = field('CF', last ? last.cf : (b.default_cf || 120), 1, 1);
     const vl = el('label', null, 'Valid till'), vi = el('input'); vi.type = 'date'; vi.disabled = !canQuote;
     vi.value = plusDaysISO(SET.valid_days || 15); vl.append(vi);   // every new revision (new qty, model or price) is valid for the standard days again
-    const r1 = el('div', 'qfields'); r1.append(ml, dl, cl, vl); qp.append(r1);
+    const r1 = el('div', 'qfields'); r1.append(ml, dl, cl, vl); qp.append(r1); qp.classList.add('ownonly');
     const steps = el('div', 'sub'), line = k => { const d = el('div', 'kv'), v = el('span'); d.append(el('span', null, k), v); steps.append(d); return v; };
     const sx = line('List price, USD (x)'), sl = line('Landing (x × CF)'), sm = line('With margin'), sd = line('Discount');
     qp.append(steps);
@@ -3581,7 +3711,7 @@ async function openReview(id) {
     }
     wireQuote({ c, last, mi, di, ci, vi, go, hint, preview, ok: canQuote && b.ok, label: () => last ? `Generate re-quote R${last.revision + 1}` : 'Approve and generate quote',
       items: y => [{ id: 'all', name: cfg ? shortDesc(cfg).split(' (')[0] : 'Processor', qty: 1, parts: [{ key: 'all', cost: Number(b.list_usd) * y }] }].concat(extraItems(c)) });
-    S.append(qp);
+    S.append(qp); pricingLayout(qp);
   }
 
   /* actions */
@@ -4006,7 +4136,8 @@ const bsSig = () => JSON.stringify([bsLines(), BS.cms || null, !!BS.cmsNone, BS.
 const bsDirty = () => BS.saved !== bsSig();
 const BSTEPS = ['details', 'products', 'quote'];
 let BPANE = 'details';
-function setBPane(t) {
+function clearKeepPlace() { document.body.style.paddingBottom = ''; }
+function setBPane(t) { clearKeepPlace();
   if (t === 'cms') { setBPane('products'); const cc = $('bCmsCard'); if (cc) { cc.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'center' }); cc.classList.remove('flash'); void cc.offsetWidth; cc.classList.add('flash'); } return; }
   const fwd = BSTEPS.indexOf(t) >= BSTEPS.indexOf(BPANE); BPANE = t; $('vBs').dataset.wstep = t;
   document.querySelectorAll('[data-btab]').forEach(b => b.setAttribute('aria-pressed', b.dataset.btab === t));
@@ -4464,6 +4595,14 @@ function cmsItems() {
   if (c.mode === 'onprem') { const i = cmsRate(c.vendor, 'onprem', 'install', 0); if (i) out.push({ sku: i.sku, desc: i.desc, qty: 1 }); }
   return out;
 }
+// Keep the tapped control where the finger is while the content around it changes (no jump, no drift); when the page got
+// shorter than the scroll needs, a bottom spacer holds it until the next step
+function keepPlace(getEl, fn) {
+  const e0 = getEl(), t = e0 ? e0.getBoundingClientRect().top : null; fn(); if (t == null) return;
+  const e1 = getEl(); if (!e1) return; let d = e1.getBoundingClientRect().top - t; if (Math.abs(d) < 1) return;
+  window.scrollBy(0, d); d = e1.getBoundingClientRect().top - t;
+  if (d > 1) { const sp = document.body; sp.style.paddingBottom = ((parseFloat(sp.style.paddingBottom) || 0) + d) + 'px'; window.scrollBy(0, d); }
+}
 function setCms(next) { if (next && BS.cms && BS.cms.qty && next.qty === undefined) next.qty = BS.cms.qty; BS.cms = next; BS.cmsNone = !next; BS.cmsLast = null; touched('bs'); drawBsCms(); drawBsState(); bsCount(); drawBsCart(); }
 function drawBsCms() {
   const box = $('bCms'); if (!box || !BS) return; box.replaceChildren();
@@ -4474,7 +4613,7 @@ function drawBsCms() {
   box.append(el('h2', null, 'CMS'));
   box.append(el('p', 'note', !n ? 'CMS only, no players: enter the licences' : small ? `Optional below ${CMS_MIN_PLAYERS} players` : 'Required at 25 players or more'));
   const grp = (title, items) => { const w = el('div', 'list'); w.style.gap = '6px'; if (title) w.append(el('h3', null, title)); const o = el('div', 'opts'); items.forEach(x => o.append(x)); w.append(o); box.append(w); };
-  const opt = (label, sub, on, enabled, fn) => { const b = el('button', 'opt', label); b.type = 'button'; if (sub) b.append(el('small', null, sub)); b.setAttribute('aria-pressed', !!on); b.disabled = !editable || !enabled; b.onclick = fn; return b; };
+  const opt = (label, sub, on, enabled, fn) => { const b = el('button', 'opt', label); b.type = 'button'; if (sub) b.append(el('small', null, sub)); b.setAttribute('aria-pressed', !!on); b.disabled = !editable || !enabled; b.dataset.lab = label; b.onclick = () => keepPlace(() => [...$('bCms').querySelectorAll('.opt')].find(x => x.dataset.lab === label), fn); return b; };
   const anyPriced = v => (CMS_CLOUD_ONLY.includes(v) ? ['cloud'] : ['cloud', 'onprem']).some(m => [1, 2, 3, 4, 5].some(y => cmsPriced(v, m, y)));
   grp('', [opt('No CMS', 'Content runs locally', !c && BS.cmsNone, !!n, () => setCms(null))].concat(Object.keys(CMS_NAMES).map(v => opt(CMS_NAMES[v], anyPriced(v) ? (small ? 'Optional' : null) : 'Rates not set yet', c && c.vendor === v, anyPriced(v), () => {
     const m = c && c.vendor === v && cmsPriced(v, c.mode, c.years) ? c.mode : (CMS_CLOUD_ONLY.includes(v) ? ['cloud'] : ['cloud', 'onprem']).find(mm => [1, 2, 3, 4, 5].some(y => cmsPriced(v, mm, y)));
@@ -5316,7 +5455,7 @@ function reviewGh(r, pane, host) {
   const [cl, ci] = field('CF', last ? last.cf : (dflt.cf ?? 120), 1, 1);
   const vl = el('label', null, 'Valid till'), vi = el('input'); vi.type = 'date'; vi.disabled = !canQuote;
   vi.value = plusDaysISO(SET.valid_days || 15); vl.append(vi);   // every new revision (new qty, model or price) is valid for the standard days again
-  const r1 = el('div', 'qfields'); r1.append(ml, dl, cl, vl); qp.append(r1);
+  const r1 = el('div', 'qfields'); r1.append(ml, dl, cl, vl); qp.append(r1); qp.classList.add('ownonly');
   const steps = el('div', 'sub'), line = k => { const d = el('div', 'kv'), v = el('span'); d.append(el('span', null, k), v); steps.append(d); return v; };
   const sx = line('List price, USD (x)'), sl = line('Landing (x × CF' + (Number(b.list_inr) > 0 ? ' + INR lines)' : ')')), sm = line('With margin'), sd = line('Discount');
   qp.append(steps);
@@ -5333,7 +5472,7 @@ function reviewGh(r, pane, host) {
   if (canQuote) qp.append(go);
   wireQuote({ c, last, mi, di, ci, vi, go, hint, preview, ok: canQuote && b.ok, label: () => last ? `Generate re-quote R${last.revision + 1}` : 'Generate quote', fixable: true,
     items: y => quoteItems(c, b.lines || [], y) });
-  S.append(qp);
+  S.append(qp); pricingLayout(qp);
   /* actions */
   const act = el('div', 'card');
   if (c.status === 'submitted') {
@@ -5419,7 +5558,7 @@ function reviewBs(r, pane, host) {
   H.append(head);
 
   /* build-up (internal, buy price) */
-  const q = el('div', 'card'); q.append(el('h3', null, 'Price build-up (internal)'));
+  const q = el('div', 'card ownonly'); q.append(el('h3', null, 'Price build-up (internal)'));
   if (!(b.lines || []).length) q.append(el('p', 'note', 'No products on this case yet.'));
   (b.lines || []).forEach(l => q.append(l.inr_each != null ? buildLine(`${l.qty} × ${l.sku}`, 'INR ' + inr(l.inr_each), 'INR ' + inr(l.inr)) : l.usd_each == null ? buildLine(`${l.qty} × ${l.sku}`, null, 'no price') : buildLine(`${l.qty} × ${l.sku}`, 'USD ' + usd(l.usd_each), 'USD ' + usd(l.usd))));
   const tl = el('div', 'kv'); tl.append(el('span', null, 'Total USD'), el('b', 'mono', usd(b.list_usd))); q.append(tl);
@@ -5437,7 +5576,7 @@ function reviewBs(r, pane, host) {
   const [cl, ci] = field('CF', last ? last.cf : (dflt.cf ?? 120), 1, 1);
   const vl = el('label', null, 'Valid till'), vi = el('input'); vi.type = 'date'; vi.disabled = !isEditable(c.status);
   vi.value = plusDaysISO(SET.valid_days || 15); vl.append(vi);   // every new revision (new qty, model or price) is valid for the standard days again
-  const r1 = el('div', 'qfields'); r1.append(ml, dl, cl, vl); qp.append(r1);
+  const r1 = el('div', 'qfields'); r1.append(ml, dl, cl, vl); qp.append(r1); qp.classList.add('ownonly');
   const steps = el('div', 'sub'), line = k => { const d = el('div', 'kv'), v = el('span'); d.append(el('span', null, k), v); steps.append(d); return v; };
   const noUsd = !(Number(b.list_usd) > 0);   // e.g. a licences-only case: no USD items, so no USD row and no CF in the label
   const sx = line('List price, USD (x)'), sl = line(noUsd ? 'Landing' : Number(b.list_inr) > 0 ? 'Landing (x × CF + INR items)' : 'Landing (x × CF)'), sm = line('Standard price'), sd = line('Discount');
@@ -5456,7 +5595,7 @@ function reviewBs(r, pane, host) {
   if (isEditable(c.status)) qp.append(go);
   wireQuote({ c, last, mi, di, ci, vi, go, hint, preview, ok: canQuote, fixable: true, items: y => quoteItems(c, b.lines || [], y),
     label: d => asks ? `Approve ${d}% · issue R${last ? last.revision + 1 : 0}` : last ? `Generate re-quote R${last.revision + 1}` : 'Generate quote' });
-  S.append(qp);
+  S.append(qp); pricingLayout(qp);
 
   /* actions */
   const act = el('div', 'card');
