@@ -966,6 +966,23 @@ nav.tabs #tabNew{width:46px;height:46px;min-height:46px;border-radius:14px}
 #moneyBtn[aria-pressed=true]{color:var(--warn);background:color-mix(in srgb,var(--warn) 12%,transparent)}
 body.moneyhide [data-own] .bar,body.moneyhide [data-own] .gwrap svg{visibility:hidden}
 body.moneyhide input[data-pv]:not(:focus){color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:0 0 8px rgba(100,116,139,.55)}
+/* v4.8.2 quote settings: one compact pattern for extra lines, terms and the discount ask */
+button[hidden],.btn[hidden]{display:none!important}
+.qsets{gap:8px}
+.qset,.qsets .xlines{border:1px solid var(--line2);border-radius:12px;background:var(--panel2);padding:0}
+.qsets .xlines{padding:10px 12px}
+.qset>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;min-height:44px;font-weight:600;font-size:13.5px;cursor:pointer;list-style:none}
+.qset>summary::-webkit-details-marker{display:none}
+.qset>summary::after{content:'';width:7px;height:7px;border-right:1.6px solid var(--mute);border-bottom:1.6px solid var(--mute);transform:rotate(45deg);margin-left:4px;transition:transform var(--dur-micro) var(--ease-spring)}
+.qset[open]>summary::after{transform:rotate(225deg)}
+.qset>summary .chip{margin-left:auto}
+.qset .tbox{display:grid;gap:10px;padding:0 12px 12px}
+.qset .tbox label{display:grid;gap:4px;font-size:12px;font-weight:600}
+.qset .tfoot{justify-content:space-between;align-items:center;gap:8px;flex-wrap:nowrap}
+.qset .tfoot .note{font-size:12px}
+.dask .drow{display:grid;grid-template-columns:96px minmax(0,1fr);gap:8px}
+.dask{margin-top:8px}
+.qsets h3 small{font-weight:400;font-size:12px}
 /* ---------- reduced motion ---------- */
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
@@ -1323,7 +1340,7 @@ body.moneyhide input[data-pv]:not(:focus){color:transparent!important;-webkit-te
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v4.8.1';
+const APP_VERSION = 'v4.8.2';
 const CMS_CLOUD_ONLY = ['brightsign'];   // CMS vendors not offered on-premise
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
@@ -1779,13 +1796,14 @@ function extrasCard(c, after) {
 }
 function termsCard(c) {
   if (!ME || ME.role !== 'lead' || ['won', 'lost'].includes(c.status)) return null;
-  const d = el('details', 'tdet'), title = x => 'Payment and delivery for this quote' + (x.payment_terms || x.delivery_terms ? ' · custom' : '');
-  d.append(el('summary', null, title(c)));
-  const box = el('div', 'adm'), mk = (lab, v, ph) => { const l = el('label', null, lab), i = el('input'); i.maxLength = 200; i.value = v || ''; i.placeholder = ph || ''; l.append(i); box.append(l); return i; };
+  const d = el('details', 'tdet qset'), sm = el('summary'), chip = el('span', 'chip mut');
+  const title = x => { chip.textContent = x.payment_terms || x.delivery_terms ? 'Custom' : 'Standard'; chip.className = 'chip ' + (x.payment_terms || x.delivery_terms ? 'info' : 'mut'); };
+  sm.append(el('span', null, 'Payment and delivery'), chip); title(c); d.append(sm);
+  const box = el('div', 'tbox'), mk = (lab, v, ph) => { const l = el('label', null, lab), i = el('input'); i.maxLength = 200; i.value = v || ''; i.placeholder = ph ? 'Standard: ' + ph : 'Standard terms'; l.append(i); box.append(l); return i; };
   const pay = mk('Payment', c.payment_terms, SET.payment_terms), del = mk('Delivery', c.delivery_terms, SET.delivery_terms);
-  box.append(el('p', 'note', 'Leave blank to use the standard terms from Admin.'));
-  const b = el('button', 'btn sm', 'Save terms'); box.append(b); d.append(box);
-  b.onclick = async () => { b.disabled = true; try { const r = await rpc('qd_case_terms', { p_case: c.id, p_payment: pay.value.trim(), p_delivery: del.value.trim() }); c.payment_terms = r.payment_terms; c.delivery_terms = r.delivery_terms; d.querySelector('summary').textContent = title(r); toast('Terms saved for this case'); } catch (e) { alert(e.message); } b.disabled = false; };
+  const b = el('button', 'btn sm', 'Save terms'), ft = el('div', 'row tfoot'); ft.append(el('span', 'note', 'Blank = standard'), b); box.append(ft); d.append(box);
+  b.hidden = true; [pay, del].forEach(i => i.addEventListener('input', () => { b.hidden = pay.value.trim() === (c.payment_terms || '') && del.value.trim() === (c.delivery_terms || ''); }));
+  b.onclick = async () => { b.disabled = true; try { const r = await rpc('qd_case_terms', { p_case: c.id, p_payment: pay.value.trim(), p_delivery: del.value.trim() }); c.payment_terms = r.payment_terms; c.delivery_terms = r.delivery_terms; title(r); b.hidden = true; toast('Terms saved for this case'); } catch (e) { alert(e.message); } b.disabled = false; };
   return d;
 }
 function gstTerms(c, rate) {
@@ -4236,7 +4254,7 @@ function drawBsQuote() {
   else if (BS.id && ['draft', 'returned'].includes(BS.status) && !BS.cq) { const s = el('div', 'sub'); s.append(closeForm(BS)); $('bQuote').append(s); }
   if (closedNote(BS)) $('bQuote').append(closedNote(BS));
   { const dd = delDraft(BS); if (dd) $('bQuote').append(dd); }
-  if (ME.role === 'presales' && BS.id) { const xc = extrasCard(BS, () => drawBsState()); if (xc) $('bQuote').append(xc); }
+  // presales extra lines now live in Quote settings (bsSettings)
   if (BS.cq && BS.status !== 'draft') $('bQuote').append(caseTools(BS, () => drawBsState()));
   dealLayout();
 }
@@ -4290,7 +4308,7 @@ function bsSettings(issued) {
   const w = el('div', 'list qsets'), tc = termsCard(BS), xc = extrasCard(BS, () => openBsEditor(BS.id, 'quote'));
   if (!tc && !xc) return issued ? null : w;
   w.append(el('h3', null, 'Quote settings')); if (xc) w.append(xc); if (tc) w.append(tc);
-  if (issued) w.append(el('p', 'note', 'Changes print on the next quote: use Update quote after changing them.'));
+  if (issued) w.querySelector('h3').append(el('small', 'note', ' · print on the next quote'));
   return w;
 }
 // Apply those choices to the saved case just before pricing it
@@ -4336,9 +4354,9 @@ function drawBsQuoteBody() {
     const w = el('button', 'btn ghost sm', 'Withdraw request');
     w.onclick = async () => { if (!(await askConfirm('Withdraw the discount request? You can then change products or ask again.', 'Withdraw'))) return; w.disabled = true; try { await rpc('qd_bs_withdraw_discount', { p_case: BS.id }); toast('Discount request withdrawn'); await openBsEditor(BS.id, 'quote'); } catch (e) { alert(e.message); w.disabled = false; } };
     const rr = el('div', 'row'); rr.append(w); s.append(rr); box.append(s);
-  } else if (['quoted', 'revised'].includes(st) && !bsDirty()) {
-    const s = el('details', 'sub tdet'); s.append(el('summary', null, 'Need a better price? Ask for a discount'));
-    const r = el('div', 'row'), pl = el('label', null, 'Discount %'), pi = el('input'), nl = el('label', null, 'Reason'), ni = el('input');
+  } else if (['quoted', 'revised'].includes(st) && !bsDirty() && ME.role === 'presales') {
+    const s = el('details', 'tdet qset dask'), sm = el('summary'); sm.append(el('span', null, 'Ask for a discount'), el('span', 'chip mut', 'Lead approves')); s.append(sm);
+    const r = el('div', 'drow'), pl = el('label', null, 'Discount %'), pi = el('input'), nl = el('label', null, 'Reason'), ni = el('input');
     pi.type = 'number'; pi.min = '0.5'; pi.max = '50'; pi.step = '0.5'; pi.placeholder = 'e.g. 5'; pl.append(pi);
     ni.maxLength = 300; ni.placeholder = 'e.g. competitor price, project size'; nl.append(ni); r.append(pl, nl);
     const err = el('div', 'err'); err.hidden = true;
@@ -4350,7 +4368,7 @@ function drawBsQuoteBody() {
       if (!why) { ni.classList.add('miss'); ni.focus(); err.hidden = false; err.textContent = 'Give a reason, for example a competitor\'s price or the project size.'; return; }
       b.disabled = true; try { await rpc('qd_bs_request_discount', { p_case: BS.id, p_pct: v, p_note: why }); toast('Discount request sent to the product lead'); await openBsEditor(BS.id, 'quote'); } catch (e) { err.hidden = false; err.textContent = e.message; b.disabled = false; }
     };
-    s.append(el('p', 'note', 'The product lead reviews the request. Once approved you get a revised quote here.'), r, err, b); box.append(s);
+    b.textContent = 'Send request'; b.className = 'btn sm'; const ft = el('div', 'row tfoot'); ft.append(el('span', 'note', 'Revised quote comes here once approved'), b); const bx = el('div', 'tbox'); bx.append(r, err, ft); s.append(bx); box.append(s);
   }
 }
 function bsNamesOk() {
