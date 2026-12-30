@@ -1494,7 +1494,7 @@ label .lt em{font:600 13px var(--body);font-style:normal;color:var(--bad,#b42318
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v4.9.6';
+const APP_VERSION = 'v4.9.7';
 const CMS_CLOUD_ONLY = ['brightsign'];   // CMS vendors not offered on-premise
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
@@ -5038,7 +5038,7 @@ const RIVALS = { greenhippo: ['disguise', 'Pixera', 'Resolume', 'Watchout', 'Mil
 function delDraft(c) {
   if (!c || !c.id || c.status !== 'draft' || VIEWER() || !ME || !['lead', 'presales'].includes(ME.role)) return null;
   const w = el('div', 'sub'), b = el('button', 'btn ghost sm danger', 'Delete draft');
-  w.append(el('h3', null, 'Delete this draft'), el('p', 'note', 'Removed for good; sent cases can only be closed.'), el('p', 'note', 'For a draft that is not needed. It is removed for good and its number is not used again. A case that was sent cannot be deleted; close it as dropped instead.'), b);
+  w.append(el('h3', null, 'Delete this draft'), el('p', 'note', 'Removed for good; sent cases can only be closed.'), b);
   b.textContent = 'Hold to delete draft';
   holdToConfirm(b, `Delete draft ${c.case_no}${c.project_name ? ' (' + c.project_name + ')' : ''}? This cannot be undone.`, async () => {
     b.disabled = true;
