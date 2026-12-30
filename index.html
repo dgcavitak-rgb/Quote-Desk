@@ -960,7 +960,7 @@ section.enter>:nth-child(2){animation-delay:.03s}section.enter>:nth-child(3){ani
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v4.0.1';
+const APP_VERSION = 'v4.0.2';
 const CMS_CLOUD_ONLY = ['brightsign'];   // CMS vendors not offered on-premise
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
@@ -3581,6 +3581,30 @@ function drawBsQuote() {
   if (ME.role === 'presales' && BS.id) { const xc = extrasCard(BS, () => drawBsState()); if (xc) $('bQuote').append(xc); }
   if (BS.cq && BS.status !== 'draft') $('bQuote').append(caseTools(BS, () => drawBsState()));
 }
+// Before the first quote: print each player with its storage as one line (on unless unticked) and the consultant's ORC
+function bsFirstOpts() {
+  const w = el('div', 'sub');
+  if (BS.bundle_want == null) BS.bundle_want = BS.cq ? !!BS.bs_bundle : true;
+  const bl = el('label', 'chk'), bx = el('input'); bx.type = 'checkbox'; bx.checked = BS.bundle_want;
+  bl.append(bx, document.createTextNode(' Quote each player with its storage as one line')); bx.onchange = () => { BS.bundle_want = bx.checked; };
+  w.append(bl);
+  if (ME.role === 'lead') {
+    const ol = el('label', null, 'ORC %'), oi = el('input'), on = el('span', 'note', 'Consultant commission, added on top of each product price. Never printed. 0 for none.');
+    oi.type = 'number'; oi.min = 0; oi.max = 30; oi.step = 'any'; oi.style.maxWidth = '140px';
+    if (BS.orc_want == null) BS.orc_want = Number(BS.orc_pct || 0); oi.value = BS.orc_want;
+    oi.oninput = () => { const v = +oi.value; oi.classList.toggle('miss', !(v >= 0 && v <= 30)); BS.orc_want = v >= 0 && v <= 30 ? v : Number(BS.orc_pct || 0); };
+    ol.append(oi, on); w.append(ol);
+  } else if (ME.role === 'presales') {
+    const r = BS.id ? orcReq(BS, () => drawBsQuote()) : null;
+    if (r) w.append(r); else w.append(el('p', 'note', 'Consultant ORC: save the draft, then ask the product lead for it here.'));
+  }
+  return w;
+}
+// Apply those choices to the saved case just before pricing it
+async function bsApplyFirstOpts() {
+  if (BS.bundle_want != null && !!BS.bundle_want !== !!BS.bs_bundle) { const r = await rpc('qd_case_bundle', { p_case: BS.id, p_on: !!BS.bundle_want }); BS.bs_bundle = r.bs_bundle; }
+  if (ME.role === 'lead' && BS.orc_want != null && Number(BS.orc_want) !== Number(BS.orc_pct || 0)) { const c = await rpc('qd_case_orc_set', { p_case: BS.id, p_pct: Number(BS.orc_want) }); BS.orc_pct = c.orc_pct; BS.updated_at = c.updated_at; }
+}
 function drawBsQuoteBody() {
   const box = $('bQuote'); box.replaceChildren();
   const st = BS.status, cq = BS.cq, sel = bsLines();
@@ -3589,7 +3613,7 @@ function drawBsQuoteBody() {
     if (!sel.length) { box.append(el('p', 'note', 'Pick products on the Products tab, then generate the quote here.')); return; }
     const s = el('div', 'sub'); sel.forEach(l => { const d = el('div', 'kv'); d.append(el('span', null, catById(l.price_id).sku), el('span', null, '× ' + l.qty)); s.append(d); });
     cmsItems().forEach(x => { const d = el('div', 'kv'); d.append(el('span', null, x.desc), el('span', null, '× ' + x.qty)); s.append(d); });
-    box.append(s, el('p', 'note', 'Tap Generate quote to price these items. No approval is needed.'));
+    box.append(s, bsFirstOpts(), el('p', 'note', 'Tap Generate quote to price these items. No approval is needed.'));
     return;
   }
   const h = el('div', 'row between'); h.append(el('h2', null, `Quote ${BS.case_no}-R${cq.revision}`), el('span', 'chip ok', cq.valid_till ? 'Valid till ' + fdate(cq.valid_till) : 'Current'));
@@ -3636,7 +3660,7 @@ async function saveBsNow() {
     const c = await rpc('qd_case_save', { p: { id: BS.id, new_id: newKey(BS), brand: 'brightsign', project_name: $('bProject').value.trim(), partner_name: $('bPartner').value.trim(), partner_id: BS.partner_id || null,
       partner_state: $('bState').value, end_customer: $('bEnd').value.trim(), consultant: $('bCons').value.trim(), ...tenderPayload('b'),
       bs_lines: bsLines(), bs_req: { builds: BS.builds.filter(b => b.qty > 0).map(b => ({ player: b.player, qty: b.qty, storage: b.storage && b.storage !== 'none' ? b.storage : null, no_storage: b.storage === 'none', wifi: !!b.wifi })), cms: BS.cms || null, cms_none: !BS.cms && !!BS.cmsNone } } });
-    const keep = { qty: BS.qty, builds: BS.builds, cms: BS.cms, cmsNone: BS.cmsNone, cmsLast: BS.cmsLast, partner_id: BS.partner_id, cq: c.status === 'draft' ? null : BS.cq, presales_name: BS.presales_name, presales_phone: BS.presales_phone, pc: BS.pc };
+    const keep = { qty: BS.qty, builds: BS.builds, cms: BS.cms, cmsNone: BS.cmsNone, cmsLast: BS.cmsLast, partner_id: BS.partner_id, cq: c.status === 'draft' ? null : BS.cq, presales_name: BS.presales_name, presales_phone: BS.presales_phone, pc: BS.pc, bundle_want: BS.bundle_want, orc_want: BS.orc_want };
     BS = Object.assign(c, keep); BS.saved = bsSig(); BS.saved_pid = BS.partner_id || null; UNSAVED = false; $('bCaseNo').textContent = c.case_no; if (/^#new/.test(location.hash)) { history.replaceState(null, '', '#case/' + c.id); LASTHASH = location.hash; } drawBsState(); return true;
   } catch (e) { errBox('bErr', e); return false; }
   finally { $('bSave').disabled = false; }
@@ -3651,6 +3675,7 @@ $('bGo').onclick = async () => {
   $('bGo').disabled = true;
   try {
     if (!(await saveBs())) return;
+    if (!BS.cq || BS.status === 'draft') await bsApplyFirstOpts();
     const sq = await rpc('qd_bs_quote_self', { p_case: BS.id });
     if (sq && sq.discount_dropped) alert('The order changed by more than 10%, so the approved discount no longer applies. Ask for a discount again if you need one.');
     else if (sq && sq.discount_kept) toast('Quote updated with your approved discount');
