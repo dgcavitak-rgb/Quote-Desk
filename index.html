@@ -988,7 +988,7 @@ section.enter>:nth-child(2){animation-delay:.03s}section.enter>:nth-child(3){ani
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v4.1.0';
+const APP_VERSION = 'v4.1.1';
 const CMS_CLOUD_ONLY = ['brightsign'];   // CMS vendors not offered on-premise
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
@@ -2873,7 +2873,7 @@ function paneLayout(root, r) {
     if (docs) [...docs.querySelectorAll(':scope > button')].forEach(b0 => { const nb = el('button', 'btn sm ' + (b0.classList.contains('wa') ? 'wa' : 'sec'), b0.textContent); nb.type = 'button'; nb.onclick = () => b0.click(); bar.append(nb); });
     const qp = S && [...S.children].find(x => x.querySelector('.qfields'));
     if (qp && ME.role === 'lead') {
-      const go = el('button', 'btn sm', (qp.querySelector('h3') || {}).textContent && /^approve/i.test(qp.querySelector('h3').textContent) ? 'Approve discount' : cq ? 'Re-quote' : 'Price it');
+      const go = el('button', 'btn sm', (qp.querySelector('h3') || {}).textContent && /^approve/i.test(qp.querySelector('h3').textContent) ? 'Review discount' : cq ? 'Re-quote' : 'Price it');
       go.type = 'button'; go.onclick = () => { qp.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'start' }); const i = qp.querySelector('input:not([disabled])'); if (i) setTimeout(() => i.focus({ preventScroll: true }), REDUCED ? 0 : 350); qp.classList.remove('flash'); void qp.offsetWidth; qp.classList.add('flash'); };
       bar.append(go);
     }
