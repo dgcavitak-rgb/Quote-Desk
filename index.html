@@ -789,6 +789,79 @@ html,body{overflow-x:hidden}
 .tickopt input[type=number]::-webkit-inner-spin-button,.tickopt input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .tickopt input[type=number]{-moz-appearance:textfield;appearance:textfield}
 #bProducts .empty{padding:20px 12px}
+/* ---------- v4.5 tidy pass: pricing panel, close and follow-up, compact on laptop ---------- */
+/* re-quote / pricing panel: one rhythm, aligned columns */
+.qfields{gap:10px 12px!important}
+.qitems{gap:0;margin:4px 0 0;padding-top:12px;border-top:1px solid var(--line2)}
+.qitems .trow{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:10px;flex-wrap:nowrap}
+.qitems .trow>label{min-width:0}
+.qitems .trow .btn{min-height:44px;padding:0 14px}
+.qitems .qline{display:grid;grid-template-columns:minmax(0,1fr) 128px;align-items:center;gap:4px 12px;padding:12px 0;border-bottom:1px solid var(--line2);font-size:14px}
+.qitems .qline:last-child{border-bottom:0}
+.qitems .qline>span:first-child{grid-column:1/-1;flex:none;font-weight:600;color:var(--fg)}
+.qitems .qline .qlr{display:contents}
+.qitems .qline .qlr b{justify-self:start;font:700 15px var(--body);font-variant-numeric:tabular-nums}
+.qitems .qline .qlr b::after{content:' each';font-weight:500;font-size:12.5px;color:var(--mute)}
+.qitems .qline .qlr input{width:100%;min-height:40px;padding:6px 10px;text-align:right}
+.qitems .qline .qlr .note{grid-column:1}
+.qitems .qhint:not([hidden]){padding:8px 0 0}
+.total,.qtotal{gap:0}
+.dial{padding:10px 14px}
+/* close the case and follow-up: equal-width buttons, tidy rows */
+.closeform>.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:10px}
+.closeform>.row>.btn{width:100%}
+.ctools{gap:10px}
+.ctools>.opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ctools>.opts>.opt{text-align:center;padding:10px 6px;min-height:44px}
+.ctools>.row{flex-wrap:nowrap}.ctools>.row>input[type=date]{flex:1;max-width:none!important}
+.ctools>.row>.btn{flex:none}
+/* laptop: use the space, keep cards short */
+@media (min-width:900px){
+  .main{gap:14px}
+  .card{padding:18px 20px;gap:10px}
+  .rv{gap:14px}
+  .rvside .card{padding:16px 18px}
+  .rvside .kv{padding:7px 0;font-size:13.5px}
+  .total b,.qtotal b{font-size:28px}
+  .ptile{padding:12px 14px}.ptile>b{font-size:20px}
+  .rvbody .card .tl{gap:6px}
+}
+@media (min-width:1280px){ .split.lead{grid-template-columns:minmax(340px,380px) minmax(0,1fr)} }
+/* v4.5: two columns from 1200 px so pricing sits beside the quote; sharing buttons only once */
+@media (min-width:1200px){.pane2.rv{grid-template-columns:minmax(0,1fr) 340px;grid-template-rows:auto 1fr;grid-template-areas:"h side" "body side";align-items:start}.pane2 .rvside{position:sticky;top:76px;max-height:calc(100svh - 92px);overflow:auto;scrollbar-width:thin;padding-bottom:4px}}
+.pane2 .rvh .docs{display:none}
+.pane2 .phead2>.row:first-child{flex-direction:column;align-items:stretch;gap:10px}
+.pane2 .paneacts{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));margin-left:0;width:100%}
+.pane2 .paneacts .btn{width:100%}
+/* gauge: the value sits inside the arc */
+.dial{justify-content:flex-start}
+.dial .gwrap{position:relative;flex:none;width:150px}
+.dial .gwrap svg{width:150px;height:93px;display:block}
+.dial .gval{position:absolute;left:0;right:0;bottom:16px;text-align:center;font:700 22px/1 var(--body);font-variant-numeric:tabular-nums;color:var(--accent)}
+.dial.ok .gval{color:var(--ok)}.dial.warn .gval{color:var(--warn)}.dial.bad .gval{color:var(--bad)}
+.dial .dtxt small:first-child{font:600 13px var(--body);color:var(--fg2)}
+/* phone: WhatsApp full width, then three equal buttons */
+@media (max-width:640px){.pane2 .paneacts{grid-template-columns:repeat(3,minmax(0,1fr))}.pane2 .paneacts .btn.wa{grid-column:1/-1}}
+/* keyboard: shortcut palette and help */
+.sheet.palette{align-items:flex-start;padding-top:12vh}
+.sheet.palette>.card{width:min(620px,94vw);padding:0;gap:0;border-radius:16px;overflow:hidden;animation:upc .2s var(--ease-spring)}
+.palette .pin{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line)}
+.palette .pin input{border:0;box-shadow:none!important;padding:0;min-height:32px;font-size:16px;background:none}
+.palette .pin kbd{flex:none}
+.palette .plist{max-height:min(52vh,420px);overflow:auto;padding:6px}
+.palette .pgrp{padding:8px 10px 4px;font:600 11.5px var(--body);letter-spacing:.04em;color:var(--mute);text-transform:uppercase}
+.palette .pit{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border:0;border-radius:10px;background:none;color:var(--fg);font:500 14px var(--body);text-align:left;cursor:pointer}
+.palette .pit .ps{margin-left:auto;display:flex;gap:4px;align-items:center;color:var(--mute);font-size:12px}
+.palette .pit.on{background:var(--accent-soft);color:var(--accent)}
+.palette .pit .mono{color:var(--mute)}
+.palette .pempty{padding:18px 14px;color:var(--mute)}
+kbd{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 6px;border-radius:6px;border:1px solid var(--line);border-bottom-width:2px;background:var(--panel2);font:600 11.5px var(--mono);color:var(--fg2)}
+.keyhelp{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:4px 24px}
+.keyhelp div{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--line2);font-size:13.5px}
+.keyhelp div span:last-child{display:flex;gap:4px}
+.case.kfocus{box-shadow:inset 0 0 0 2px var(--accent)}
+.side .khint{font-size:12px;color:var(--mute);padding:0 4px}
+@media (pointer:coarse){.side .khint{display:none}}
 /* ---------- reduced motion ---------- */
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
@@ -800,7 +873,7 @@ html,body{overflow-x:hidden}
 <body>
 <div class="wrap">
 <div class="testbar" id="testBar" role="status" hidden><span><b>Test mode</b> · you are working as presales. New cases get TEST- numbers and stay out of the dashboard and reports.</span><button class="btn sm" id="testOff">Switch off</button></div>
-<aside class="side" id="side" hidden aria-label="Main"><div class="sbrand"><img id="sideLogo" alt="Cavitak" width="113" height="27"><b>Quote Desk</b></div><button type="button" class="sn" id="snCases">Cases<span class="cnt" id="snCount" hidden></span></button><button type="button" class="sn" id="snDash">Dashboard</button><button type="button" class="sn" id="snLib">Library</button><button type="button" class="sn" id="snAdmin" hidden>Admin</button><div class="sfoot"><span class="note" id="snWho"></span><button type="button" class="btn ghost sm" id="snOut">Sign out</button></div></aside>
+<aside class="side" id="side" hidden aria-label="Main"><div class="sbrand"><img id="sideLogo" alt="Cavitak" width="113" height="27"><b>Quote Desk</b></div><button type="button" class="sn" id="snCases">Cases<span class="cnt" id="snCount" hidden></span></button><button type="button" class="sn" id="snDash">Dashboard</button><button type="button" class="sn" id="snLib">Library</button><button type="button" class="sn" id="snAdmin" hidden>Admin</button><div class="sfoot"><span class="khint">Press <kbd>⌘K</kbd> or <kbd>?</kbd> for shortcuts</span><span class="note" id="snWho"></span><button type="button" class="btn ghost sm" id="snOut">Sign out</button></div></aside>
   <header class="top">
     <div class="brandmark"><img class="appicon" src="icon-192.png?v=3" alt="" width="44" height="44"><div><div class="eyebrow"><img id="hdrLogo" alt="Cavitak" height="16" width="67"><span class="eyb-full"><span class="bchip">tvONE</span><span class="bchip">BrightSign</span><span class="bchip">Green Hippo</span></span></div><h1>Quote <span>Desk</span></h1></div></div>
     <div class="tsearch" id="tsearch"><input id="search" type="search" placeholder="Search project, partner or case no." aria-label="Search cases"><button type="button" class="sclear" id="sClear" aria-label="Clear search" tabindex="-1">×</button></div>
@@ -1146,7 +1219,7 @@ html,body{overflow-x:hidden}
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v4.4.4';
+const APP_VERSION = 'v4.5.0';
 const CMS_CLOUD_ONLY = ['brightsign'];   // CMS vendors not offered on-premise
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
@@ -1941,6 +2014,95 @@ async function exportList() {
   xlFont(wb); await saveWb(wb, `Quote_Desk_cases_${todayISO()}.xlsx`);
 }
 $('exportBtn').onclick = async () => { $('exportBtn').disabled = true; try { await exportList(); } catch (e) { alert('Could not export: ' + e.message); } finally { $('exportBtn').disabled = false; } };
+
+/* ---------- Keyboard (Superhuman-style): ⌘K / Ctrl+K palette, j / k through cases, single-key actions, ? for help ---------- */
+const typing = e => { const t = e.target; return t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)); };
+const visBtn = sel => [...document.querySelectorAll(sel)].find(b => b.offsetParent && !b.disabled);
+const clickText = (root, re) => { const b = [...document.querySelectorAll(root + ' button, ' + root + ' a.btn')].find(x => x.offsetParent && !x.disabled && re.test(x.textContent.trim())); if (b) { b.click(); return true; } return false; };
+const KEYS = [
+  ['Anywhere', [['⌘K', 'Command palette: cases and actions'], ['/', 'Search cases'], ['C', 'New case'], ['G then C', 'Go to cases'], ['G then D', 'Go to dashboard'], ['G then L', 'Go to library'], ['G then A', 'Go to admin (lead)'], ['?', 'This list'], ['Esc', 'Close, or back to cases']]],
+  ['Case list', [['J / K', 'Next / previous case'], ['Enter or O', 'Open the case'], ['E', 'Export to Excel']]],
+  ['Open case', [['W', 'Share on WhatsApp'], ['P', 'Quote PDF'], ['X', 'Quote Excel'], ['R', 'Re-quote (lead)'], ['F', 'Follow up in 3 days']]],
+  ['New case steps', [['⌘ Enter', 'Next, or Generate quote'], ['Alt ←', 'Back a step']]]
+];
+function keyHelp() {
+  const s = el('div', 'sheet'), c = el('div', 'card'), g = el('div', 'list');
+  c.append(el('h2', null, 'Keyboard shortcuts'));
+  KEYS.forEach(([h, rows]) => { g.append(el('h3', null, h)); const k = el('div', 'keyhelp'); rows.forEach(([key, what]) => { const d = el('div'), ks = el('span'); key.split(' ').forEach(x => ks.append(['then', 'or', '/'].includes(x) ? el('span', 'note', x) : el('kbd', null, x))); d.append(el('span', null, what), ks); k.append(d); }); g.append(k); });
+  const ok = el('button', 'btn', 'Got it'); ok.type = 'button'; const shut = () => { s.classList.add('out'); setTimeout(() => s.remove(), 170); };
+  ok.onclick = shut; s.onclick = e => { if (e.target === s) shut(); }; s._shut = shut; c.append(g, ok); s.append(c); document.body.append(s); ok.focus();
+}
+function palette() {
+  if (document.querySelector('.sheet.palette')) return;
+  const s = el('div', 'sheet palette'), c = el('div', 'card'), top = el('div', 'pin'), inp = el('input'), list = el('div', 'plist');
+  inp.placeholder = 'Search cases or type a command'; inp.setAttribute('aria-label', 'Command palette'); top.append(inp, el('kbd', null, 'Esc')); c.append(top, list); s.append(c);
+  const lead = ME && ME.role === 'lead', canNew = ME && ['lead', 'presales'].includes(ME.role);
+  const acts = [
+    canNew && ['New BrightSign case', () => openBsEditor(null), 'C'], canNew && ['New tvONE case', () => openEditor(null)], canNew && ['New Green Hippo case', () => openGhEditor(null)],
+    ['Go to cases', () => $('snCases').click(), 'G C'], ['Go to dashboard', () => $('snDash').click(), 'G D'], ['Go to library', () => $('snLib').click(), 'G L'],
+    lead && ['Go to admin', () => $('snAdmin').click(), 'G A'], !VIEWER() && ['Export cases to Excel', () => $('exportBtn').click(), 'E'],
+    ['Keyboard shortcuts', () => keyHelp(), '?'], ['Sign out', () => $('signOut').click()]
+  ].filter(Boolean);
+  let items = [], on = 0;
+  const shut = () => { s.classList.add('out'); setTimeout(() => s.remove(), 160); };
+  const draw = () => {
+    const q = inp.value.trim().toLowerCase(); list.replaceChildren(); items = [];
+    const cs = (CASES || []).filter(c => !q || [c.project_name, c.partner_name, c.case_no, c.end_customer].join(' ').toLowerCase().includes(q)).slice(0, q ? 8 : 5);
+    const as = acts.filter(a => !q || a[0].toLowerCase().includes(q));
+    const grp = (t, arr, mk) => { if (!arr.length) return; list.append(el('div', 'pgrp', t)); arr.forEach(x => { const [b, fn] = mk(x); b.type = 'button'; const i = items.length; b.onmouseenter = () => { on = i; mark(); }; b.onclick = () => { shut(); fn(); }; items.push([b, fn]); list.append(b); }); };
+    grp(q ? 'Cases' : 'Recent cases', cs, c => { const b = el('button', 'pit'); b.append(brandChip(c.brand), el('span', null, c.project_name + (c.partner_name ? ' · ' + c.partner_name : '')), el('span', 'ps mono', c.case_no)); return [b, () => { CUR = c.id; openCase(c); }]; });
+    grp('Actions', as, a => { const b = el('button', 'pit', a[0]); if (a[2]) { const k = el('span', 'ps'); a[2].split(' ').forEach(x => k.append(el('kbd', null, x))); b.append(k); } return [b, a[1]]; });
+    if (!items.length) list.append(el('div', 'pempty', 'Nothing matches “' + inp.value.trim() + '”.'));
+    on = Math.min(on, Math.max(0, items.length - 1)); mark();
+  };
+  const mark = () => items.forEach(([b], i) => { b.classList.toggle('on', i === on); if (i === on) b.scrollIntoView({ block: 'nearest' }); });
+  inp.oninput = () => { on = 0; draw(); };
+  inp.onkeydown = e => {
+    if (e.key === 'ArrowDown' || (e.ctrlKey && e.key === 'n')) { e.preventDefault(); on = Math.min(items.length - 1, on + 1); mark(); }
+    else if (e.key === 'ArrowUp' || (e.ctrlKey && e.key === 'p')) { e.preventDefault(); on = Math.max(0, on - 1); mark(); }
+    else if (e.key === 'Enter') { e.preventDefault(); const it = items[on]; if (it) { shut(); it[1](); } }
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); shut(); }
+  };
+  s.onclick = e => { if (e.target === s) shut(); };
+  document.body.append(s); draw(); inp.focus();
+}
+let GKEY = 0;
+document.addEventListener('keydown', e => {
+  if (!ME || !$('vAuth').hidden) return;
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); palette(); return; }
+  if (document.querySelector('.sheet')) { if (e.key === 'Escape') { const sh = [...document.querySelectorAll('.sheet')].pop(); if (sh && sh._shut) sh._shut(); } return; }
+  const view = document.body.dataset.view;
+  // new-case steps
+  if (view === 'vBs' && (e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); const b = visBtn('#vBs .sticky #bNext, #vBs .sticky #bGo'); if (b) b.click(); return; }
+  if (view === 'vEdit' && (e.metaKey || e.ctrlKey) && e.key === 'Enter') { e.preventDefault(); const b = visBtn('#vEdit .sticky #eNext, #vEdit .sticky #eSubmit'); if (b) b.click(); return; }
+  if (e.altKey && e.key === 'ArrowLeft' && ['vBs', 'vEdit'].includes(view)) { const b = visBtn('#bBack, #eBack'); if (b) { e.preventDefault(); b.click(); } return; }
+  if (typing(e) || e.metaKey || e.ctrlKey || e.altKey) { if (e.key === 'Escape' && typing(e)) e.target.blur(); return; }
+  const k = e.key;
+  if (GKEY && Date.now() - GKEY < 1200) { GKEY = 0; const m = { c: 'snCases', d: 'snDash', l: 'snLib', a: 'snAdmin' }[k.toLowerCase()]; if (m && $(m) && !$(m).hidden) { e.preventDefault(); $(m).click(); } return; }
+  if (k === 'g') { GKEY = Date.now(); return; }
+  if (k === '?') { e.preventDefault(); keyHelp(); return; }
+  if (k === '/') { e.preventDefault(); if (view !== 'vList') $('snCases').click(); setTimeout(() => { $('search').focus(); $('search').select(); }, 60); return; }
+  if (k === 'c' && ME.role !== 'viewer') { e.preventDefault(); ($('newTop').offsetParent ? $('newTop') : $('tabNew')).click(); return; }
+  if (k === 'Escape') { const back = visBtn('#backFromBs, #backFromEdit, #backFromGh, .rvh > .btn.ghost, #cases .list > .btn.ghost'); if (back) back.click(); return; }
+  if (view === 'vList') {
+    const rows = [...document.querySelectorAll('#cases .case')].filter(r => r.offsetParent);
+    if (k === 'j' || k === 'k' || k === 'ArrowDown' && e.shiftKey) {
+      if (!rows.length) return; e.preventDefault(); let i = rows.findIndex(r => r.classList.contains('kfocus')); if (i < 0) i = rows.findIndex(r => r.classList.contains('sel'));
+      i = k === 'k' ? Math.max(0, i - 1) : Math.min(rows.length - 1, i + 1); rows.forEach(r => r.classList.remove('kfocus')); rows[i].classList.add('kfocus'); rows[i].scrollIntoView({ block: 'nearest', behavior: CALM() ? 'auto' : 'smooth' }); return; }
+    if (k === 'Enter' || k === 'o') { const r = rows.find(x => x.classList.contains('kfocus')); if (r) { e.preventDefault(); r.click(); } return; }
+    if (k === 'e' && !VIEWER()) { e.preventDefault(); $('exportBtn').click(); return; }
+  }
+  // inside an open case (lead pane, viewer page or presales deal page)
+  const inCase = !!document.querySelector('#cases .rv, #sidePane .rv') || (view === 'vBs' && BS && BS.cq);
+  if (inCase) {
+    const root = view === 'vBs' ? '#bQuote' : '.rv';
+    if (k === 'w' && clickText(root, /whatsapp/i)) e.preventDefault();
+    else if (k === 'p' && clickText(root, /^quote pdf$/i)) e.preventDefault();
+    else if (k === 'x' && clickText(root, /^quote excel$/i)) e.preventDefault();
+    else if (k === 'r' && ME.role === 'lead' && clickText(root, /^(re-quote|review discount|price it)$/i)) e.preventDefault();
+    else if (k === 'f' && clickText(root, /^\+3 days$/)) e.preventDefault();
+  }
+});
 /* ---------- Getting-started guide: shown once to presales at first sign-in, and any time from My details ---------- */
 const GUIDE = [
   ['folder', 'Welcome to Quote Desk', 'Every enquiry you work on is a case. Tap + to start one, pick the brand and fill in the steps. Your cases, follow-ups and quotes are on the Cases tab.'],
@@ -2619,7 +2781,7 @@ function wireQuote(o) {
     const box = el('div', 'qitems'), its0 = o.items(+ci.value || 0), single = its0.length === 1;
     const tl = el('label', null, single && its0[0].qty > 1 ? 'Target price ₹ per unit' : 'Target price ₹ (before GST)');
     tin = el('input'); tin.type = 'number'; tin.min = 1; tin.step = 1; tin.placeholder = 'Optional'; tin.disabled = !o.ok;
-    const tb = el('button', 'btn ghost sm', 'Set discount'); tb.type = 'button'; tb.disabled = !o.ok;
+    const tb = el('button', 'btn sec', 'Set discount'); tb.type = 'button'; tb.disabled = !o.ok;
     const tr = el('div', 'row trow'); tl.append(tin); tr.append(tl, tb); box.append(tr);
     const tnote = el('div', 'qhint'); tnote.hidden = true; box.append(tnote);
     its0.forEach(it => {
@@ -2744,8 +2906,8 @@ function drawDial(box, eff, floor, show) {
   if (floor > 0) { const [a, b] = pt(floor / max, R - 11), [c2, d] = pt(floor / max, R + 11); g += `<line x1="${a}" y1="${b}" x2="${c2}" y2="${d}" stroke="var(--fg)" stroke-width="2.5" stroke-linecap="round"/>`; }
   g += `<text x="12" y="80" font-size="11" fill="var(--mute)" text-anchor="middle" font-family="var(--mono)">0</text><text x="118" y="80" font-size="11" fill="var(--mute)" text-anchor="middle" font-family="var(--mono)">${max}%</text>`;
   box.className = 'dial ' + cls + (box._eff == null ? ' sweep' : '');   // the arc sweeps in once, not on every keystroke
-  box.innerHTML = `<svg viewBox="0 0 132 82" aria-hidden="true">${g}</svg><div class="dtxt"><b>${eff.toFixed(1)}%</b><small>Net margin</small><small>${floor > 0 ? (eff < floor ? `Below your ${floor}% floor` : `Floor ${floor}%`) : 'No floor set for this brand'}</small></div>`;
-  { const nb = box.querySelector('.dtxt b'); rollTo(nb, eff, v => v.toFixed(1) + '%', box._eff); box._eff = eff; }
+  box.innerHTML = `<div class="gwrap"><svg viewBox="0 0 132 82" aria-hidden="true">${g}</svg><b class="gval">${eff.toFixed(1)}%</b></div><div class="dtxt"><small>Net margin</small><small>${floor > 0 ? (eff < floor ? `Below your ${floor}% floor` : `Floor ${floor}%`) : 'No floor set for this brand'}</small></div>`;
+  { const nb = box.querySelector('.gval'); rollTo(nb, eff, v => v.toFixed(1) + '%', box._eff); box._eff = eff; }
   box.setAttribute('role', 'img'); box.setAttribute('aria-label', `Net margin ${eff.toFixed(1)}%` + (floor > 0 ? (eff < floor ? `, below the ${floor}% floor` : `, floor ${floor}%`) : ''));
 }
 
@@ -4388,7 +4550,7 @@ function orcReq(c, after) {
   r.append(p, why, go); w.append(r); return w;
 }
 function caseTools(c, after) {
-  const w = el('div', 'sub');
+  const w = el('div', 'sub ctools');
   { const dq = discReq(c, after); if (dq) w.append(dq); }
   { const oq = orcReq(c, after); if (oq) w.append(oq); }
   if (['quoted', 'revised'].includes(c.status)) {
@@ -4442,7 +4604,7 @@ function delDraft(c) {
   return w;
 }
 function closeForm(c) {
-  const w = el('div', 'list'); w.style.gap = '8px';
+  const w = el('div', 'list closeform'); w.style.gap = '8px';
   if (c.brand === 'brightsign' && c.status === 'submitted') { w.hidden = true; w._pick = () => { }; return w; }   // a discount request on a live quote: answer it first
   // No quote yet: the only way out is closing it as dropped, with the reasons that fit an enquiry that died.
   const unq = !['quoted', 'revised'].includes(c.status), why = o => unq ? ['Project dropped or postponed', 'Partner lost the bid', 'Spec changed', 'Other'] : WHY[o];
