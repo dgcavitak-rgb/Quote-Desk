@@ -1109,7 +1109,8 @@ body,button,input,select,textarea{font-variant-numeric:tabular-nums lining-nums}
 /* v4.9.5 case page columns follow the space the case actually has (container queries), not the window width */
 :has(> .rv){container-type:inline-size;container-name:case}
 .rv{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto!important;grid-template-areas:"h" "side" "body"!important}
-.rv .rvside{position:static!important;max-height:none!important;overflow:visible!important;display:flex!important;flex-direction:column;gap:14px}
+.rv .rvside{position:static!important;max-height:none!important;overflow:visible!important;display:flex!important;flex-direction:column;align-items:stretch!important;gap:14px}
+.rv .rvside>*{width:auto!important;max-width:none!important;align-self:stretch!important}
 @container case (min-width:1000px){
   .rv{grid-template-columns:minmax(0,1fr) 360px!important;grid-template-rows:auto 1fr!important;grid-template-areas:"h side" "body side"!important;align-items:start}
   .rv .rvside{position:sticky!important;top:76px;max-height:calc(100svh - 92px)!important;overflow-y:auto!important;overflow-x:hidden!important;scrollbar-width:thin;padding-bottom:4px}
@@ -1122,6 +1123,19 @@ body,button,input,select,textarea{font-variant-numeric:tabular-nums lining-nums}
 @container case (min-width:701px){.paneacts{grid-template-columns:repeat(4,minmax(0,1fr))!important}}
 .rv .card,.rv .sub{min-width:0}
 .fuq{grid-template-columns:repeat(4,minmax(0,1fr))}.fuhd{flex-wrap:wrap}
+/* v4.9.6 review pass */
+.ghcounts{grid-template-columns:repeat(4,minmax(0,1fr))!important}@media (max-width:640px){.ghcounts{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+.card .fubox,.sub .fubox,.ctools .fubox{border:0;background:none;padding:0}
+.ctools{display:grid;gap:12px}
+.ctools>.dask{margin-top:0}
+body.moneyhide [data-own] svg{visibility:hidden}
+label .lt em{font:600 13px var(--body);font-style:normal;color:var(--bad,#b42318);margin-left:3px}
+#eLeds:empty{display:none}
+#vEdit .counts.srcs{margin-top:0}
+.k3,.counts:has(#tIn60){grid-template-columns:repeat(3,minmax(0,1fr))}
+@container case (max-width:560px){.ptiles{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@container case (min-width:561px){.ptiles{grid-template-columns:repeat(4,minmax(0,1fr))!important}}
+@container case (min-width:640px) and (max-width:999.98px){.rv .rvside{display:flex!important;flex-direction:column;align-items:stretch!important}}
 /* ---------- reduced motion ---------- */
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
@@ -1205,9 +1219,9 @@ body,button,input,select,textarea{font-variant-numeric:tabular-nums lining-nums}
 
     <div class="card" data-pane="details">
       <div class="row between"><h2 id="eCaseNo">New tvONE case</h2><span class="pill" id="eTerritory"></span></div>
-      <label>Project name <em>required</em><input id="eProject" placeholder="Enter project name" maxlength="120"></label>
-      <label class="pplab">Partner <em>required</em><input id="ePartner" placeholder="Search partner, or add a new one" maxlength="120" autocomplete="off"><span class="picked no" id="ePicked">Pick from the partner list</span></label>
-      <label>Partner's state <em>required</em><select id="eState"><option value="">Choose state</option></select></label>
+      <label><span class="lt">Project name<em aria-label="required">*</em></span><input id="eProject" placeholder="Enter project name" maxlength="120"></label>
+      <label class="pplab"><span class="lt">Partner<em aria-label="required">*</em></span><input id="ePartner" placeholder="Search partner, or add a new one" maxlength="120" autocomplete="off"><span class="picked no" id="ePicked">Pick from the partner list</span></label>
+      <label><span class="lt">Partner's state<em aria-label="required">*</em></span><select id="eState"><option value="">Choose state</option></select></label>
       <label>End customer / site<input id="eEnd" maxlength="160" placeholder="e.g. Reliance Mall, Andheri"></label>
       <label>Consultant <em>optional</em><input id="eCons" maxlength="160" placeholder="Consultant or PMC, if any"></label>
       <details class="tdet" id="eTdet"><summary>Tender / GeM details</summary>
@@ -1374,9 +1388,9 @@ body,button,input,select,textarea{font-variant-numeric:tabular-nums lining-nums}
     <div class="banner" id="gBanner" hidden></div>
     <div class="card">
       <div class="row between"><h2 id="gCaseNo">New Green Hippo case</h2><span class="pill" id="gTerritory"></span></div>
-      <label>Project name <em>required</em><input id="gProject" placeholder="Enter project name" maxlength="120"></label>
-      <label class="pplab">Partner <em>required</em><input id="gPartner" placeholder="Search partner, or add a new one" maxlength="120" autocomplete="off"><span class="picked no" id="gPicked">Pick from the partner list</span></label>
-      <label>Partner's state <em>required</em><select id="gState"><option value="">Choose state</option></select></label>
+      <label><span class="lt">Project name<em aria-label="required">*</em></span><input id="gProject" placeholder="Enter project name" maxlength="120"></label>
+      <label class="pplab"><span class="lt">Partner<em aria-label="required">*</em></span><input id="gPartner" placeholder="Search partner, or add a new one" maxlength="120" autocomplete="off"><span class="picked no" id="gPicked">Pick from the partner list</span></label>
+      <label><span class="lt">Partner's state<em aria-label="required">*</em></span><select id="gState"><option value="">Choose state</option></select></label>
       <label>End customer / site<input id="gEnd" maxlength="160" placeholder="e.g. Science City dome"></label>
       <label>Consultant <em>optional</em><input id="gCons" maxlength="160" placeholder="Consultant or PMC, if any"></label>
       <details class="tdet" id="gTdet"><summary>Tender / GeM details</summary>
@@ -1393,11 +1407,11 @@ body,button,input,select,textarea{font-variant-numeric:tabular-nums lining-nums}
       <h3>LED screens <span class="note">resolution in pixels</span></h3>
       <div class="list" id="gLeds"></div>
       <div class="row"><button type="button" class="btn ghost sm" id="gAddLed">+ Add LED screen</button></div>
-      <div class="k4">
-        <label>Projectors, Full HD<input type="number" id="gPf" min="0" max="500" value="0"></label>
-        <label>Projectors, 4K<input type="number" id="gP4" min="0" max="500" value="0"></label>
-        <label>Displays, Full HD<input type="number" id="gDf" min="0" max="500" value="0"></label>
-        <label>Displays, 4K<input type="number" id="gD4" min="0" max="500" value="0"></label>
+      <div class="counts ghcounts">
+        <div class="stp"><span>Projectors · Full HD</span><div><button type="button" data-step="-1" data-for="gPf" aria-label="Fewer projectors · full hd">&minus;</button><input type="number" id="gPf" min="0" max="500" value="0" aria-label="Projectors · Full HD"><button type="button" data-step="1" data-for="gPf" aria-label="More projectors · full hd">+</button></div></div>
+        <div class="stp"><span>Projectors · 4K</span><div><button type="button" data-step="-1" data-for="gP4" aria-label="Fewer projectors · 4k">&minus;</button><input type="number" id="gP4" min="0" max="500" value="0" aria-label="Projectors · 4K"><button type="button" data-step="1" data-for="gP4" aria-label="More projectors · 4k">+</button></div></div>
+        <div class="stp"><span>Displays · Full HD</span><div><button type="button" data-step="-1" data-for="gDf" aria-label="Fewer displays · full hd">&minus;</button><input type="number" id="gDf" min="0" max="500" value="0" aria-label="Displays · Full HD"><button type="button" data-step="1" data-for="gDf" aria-label="More displays · full hd">+</button></div></div>
+        <div class="stp"><span>Displays · 4K</span><div><button type="button" data-step="-1" data-for="gD4" aria-label="Fewer displays · 4k">&minus;</button><input type="number" id="gD4" min="0" max="500" value="0" aria-label="Displays · 4K"><button type="button" data-step="1" data-for="gD4" aria-label="More displays · 4k">+</button></div></div>
       </div>
       <div class="adm one">
         <label>Where it is used<select id="gUse"><option value="install">Fixed installation</option><option value="touring">Live events / touring</option></select></label>
@@ -1428,9 +1442,9 @@ body,button,input,select,textarea{font-variant-numeric:tabular-nums lining-nums}
     </div>
     <div class="card" data-bpane="details">
       <div class="row between"><h2 id="bCaseNo">New BrightSign case</h2><span class="pill" id="bTerritory"></span></div>
-      <label>Project name <em>required</em><input id="bProject" placeholder="Enter project name" maxlength="120"></label>
-      <label class="pplab">Partner <em>required</em><input id="bPartner" placeholder="Search partner, or add a new one" maxlength="120" autocomplete="off"><span class="picked no" id="bPicked">Pick from the partner list</span></label>
-      <label>Partner's state <em>required</em><select id="bState"><option value="">Choose state</option></select></label>
+      <label><span class="lt">Project name<em aria-label="required">*</em></span><input id="bProject" placeholder="Enter project name" maxlength="120"></label>
+      <label class="pplab"><span class="lt">Partner<em aria-label="required">*</em></span><input id="bPartner" placeholder="Search partner, or add a new one" maxlength="120" autocomplete="off"><span class="picked no" id="bPicked">Pick from the partner list</span></label>
+      <label><span class="lt">Partner's state<em aria-label="required">*</em></span><select id="bState"><option value="">Choose state</option></select></label>
       <label>End customer / site<input id="bEnd" maxlength="160" placeholder="e.g. Reliance Mall, Andheri"></label>
       <label>Consultant <em>optional</em><input id="bCons" maxlength="160" placeholder="Consultant or PMC, if any"></label>
       <details class="tdet" id="bTdet"><summary>Tender / GeM details</summary>
@@ -1480,7 +1494,7 @@ body,button,input,select,textarea{font-variant-numeric:tabular-nums lining-nums}
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v4.9.5';
+const APP_VERSION = 'v4.9.6';
 const CMS_CLOUD_ONLY = ['brightsign'];   // CMS vendors not offered on-premise
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
@@ -3463,7 +3477,7 @@ function drawDash(D, still) {
   if (lead) {
     const fl = D.tiles.floors || {}, fmax = Math.max(Number(fl.tvone) || 0, Number(fl.brightsign) || 0, Number(fl.greenhippo) || 0), am = T.avg_margin;
     const s4 = el('span', 'dsub'); s4.append(T.below_floor ? el('span', 'dpill bad', T.below_floor + ' below floor') : el('span', 'note', fmax ? 'none below floor' : 'no floors set'), (am != null && T.avg_margin_prev != null ? deltaPill(am, T.avg_margin_prev, 'pts') : null) || '');
-    tiles.append(dtile('percent', 'Average net margin', am == null ? '—' : am + '%', s4, ring(am || 0, T.below_floor ? 'bad' : 'info', '')));
+    { const mt = dtile('percent', 'Average net margin', am == null ? '—' : am + '%', s4, ring(am || 0, T.below_floor ? 'bad' : 'info', '')); mt.setAttribute('data-own', ''); mt.classList.add('ownonly'); tiles.append(mt); }
   }
   g.append(tiles);
   /* chart + brand donut */
@@ -4538,7 +4552,7 @@ function drawBsQuoteBody() {
       Object.keys(BS.qty || {}).filter(k => BS.qty[k] > 0 && catById(k)).forEach(k => row(catById(k).sku, catById(k).desc, BS.qty[k]));
     } else sel.forEach(l => { const p = catById(l.price_id) || {}; row(p.sku || l.price_id, p.desc, l.qty); });
     cmsItems().forEach(x => { const it = el('span'); it.append(el('b', null, x.desc)); bom.append(qline([it, String(x.qty)], 'bomr')); });
-    box.append(bom, bsFirstOpts(), bsSettings(), el('p', 'note', 'Generate quote prices these items at the standard price straight away. A discount or ORC you ask for goes to the product lead with it.'));
+    box.append(bom, bsFirstOpts(), bsSettings());
     return;
   }
   const h = el('div', 'row between'); h.append(el('h2', null, `Quote ${BS.case_no}-R${cq.revision}`), el('span', 'chip ok', cq.valid_till ? 'Valid till ' + fdate(cq.valid_till) : 'Current'));
@@ -4952,29 +4966,30 @@ const HIST = {
 function discReq(c, after) {
   if (!['quoted', 'revised'].includes(c.status) || !ME) return null;
   if (!(ME.role === 'viewer' || (ME.role === 'presales' && c.brand !== 'brightsign'))) return null;
-  const w = el('div', 'list'), r = el('div', 'row'), p = el('input'), why = el('input'), go = el('button', 'btn sec sm', 'Ask for discount');
-  p.type = 'number'; p.min = 0.5; p.max = 50; p.step = 0.5; p.placeholder = '%'; p.style.maxWidth = '90px'; p.setAttribute('aria-label', 'Discount %');
-  why.type = 'text'; why.maxLength = 300; why.placeholder = 'Why: competitor price, budget, volume'; why.setAttribute('aria-label', 'Reason');
-  go.type = 'button'; go.onclick = async () => { go.disabled = true;
-    try { await rpc('qd_bs_request_discount', { p_case: c.id, p_pct: +p.value, p_note: why.value.trim() }); toast('Discount request sent to the product lead'); if (after) after(); }
-    catch (e) { alert(e.message); go.disabled = false; } };
-  r.append(p, why, go); w.append(el('h3', null, 'Need a better price?'), el('p', 'note', 'Ask the product lead for a discount on this quote. The current quote stays valid meanwhile.'), r); return w;
+  return askBox('Ask for a discount', 'Lead approves', 'Discount %', 50, 'e.g. competitor price, budget, volume',
+    async (v, why) => { await rpc('qd_bs_request_discount', { p_case: c.id, p_pct: v, p_note: why }); toast('Discount request sent to the product lead'); if (after) after(); }, { foot: 'Current quote stays valid meanwhile' });
+}
+// One compact pattern for every ask to the lead (discount, ORC): a summary row with a chip, % and reason side by side, Send request
+function askBox(title, chipText, pctLab, max, whyPh, send, opts = {}) {
+  const d = el('details', 'tdet qset dask'), sm = el('summary'); sm.append(el('span', null, title), el('span', 'chip ' + (opts.tone || 'mut'), chipText)); d.append(sm);
+  const bx = el('div', 'tbox'); d.append(bx);
+  if (opts.note) bx.append(el('p', 'note', opts.note));
+  if (opts.done) return d;
+  const r = el('div', 'drow'), pl = el('label', null, pctLab), pi = el('input'), nl = el('label', null, 'Reason'), ni = el('input'), err = el('div', 'err'), b = el('button', 'btn sm', 'Send request');
+  pi.type = 'number'; pi.min = 0.5; pi.max = max; pi.step = 0.5; pi.inputMode = 'decimal'; pi.placeholder = 'e.g. 5'; pl.append(pi); ni.maxLength = 300; ni.placeholder = whyPh; nl.append(ni); r.append(pl, nl); err.hidden = true; b.type = 'button';
+  [pi, ni].forEach(i => i.addEventListener('input', () => { i.classList.remove('miss'); err.hidden = true; }));
+  b.onclick = async () => { const v = +pi.value, why = ni.value.trim();
+    if (!(v >= 0.5 && v <= max)) { pi.classList.add('miss'); pi.focus(); err.hidden = false; err.textContent = `Enter ${pctLab.replace(' %', '')} between 0.5% and ${max}%.`; return; }
+    if (!why) { ni.classList.add('miss'); ni.focus(); err.hidden = false; err.textContent = 'Give a reason.'; return; }
+    b.disabled = true; try { await send(v, why); } catch (e) { err.hidden = false; err.textContent = e.message; b.disabled = false; } };
+  const ft = el('div', 'row tfoot'); ft.append(el('span', 'note', opts.foot || 'The product lead approves'), b); bx.append(r, err, ft); return d;
 }
 // Presales ask for ORC (consultant commission) on their own open case; the lead approves or declines (lead, 30 Dec 2026)
 function orcReq(c, after) {
   if (!ME || ME.role !== 'presales' || !c || !c.id || c.archived || ['won', 'lost'].includes(c.status)) return null;
-  const w = el('div', 'list');
-  w.append(el('h3', null, 'ORC for a consultant'));
-  if (c.orc_request_pct != null) { w.append(el('p', 'note', `ORC asked: ${Number(c.orc_request_pct)}%` + (c.orc_request_note ? ' · ' + c.orc_request_note : '') + '. Waiting for the product lead.')); return w; }
-  if (c.orc_pct != null) w.append(el('p', 'note', `ORC on this case: ${Number(c.orc_pct)}%. It is added on top of the product prices on the next quote. Ask again to change it.`));
-  else w.append(el('p', 'note', 'If a consultant gets a commission (ORC) when the order comes to us, ask for it here. Once approved, it is added on top of the product prices in the quote and never printed.'));
-  const r = el('div', 'row'), p = el('input'), why = el('input'), go = el('button', 'btn sec sm', 'Ask for ORC');
-  p.type = 'number'; p.min = 0.5; p.max = 30; p.step = 0.5; p.placeholder = '%'; p.style.maxWidth = '90px'; p.setAttribute('aria-label', 'ORC %');
-  why.type = 'text'; why.maxLength = 300; why.placeholder = 'Consultant and why'; why.setAttribute('aria-label', 'Consultant and reason');
-  go.type = 'button'; go.onclick = async () => { go.disabled = true;
-    try { await rpc('qd_orc_request', { p_case: c.id, p_pct: +p.value, p_note: why.value.trim() }); toast('ORC request sent to the product lead'); c.orc_request_pct = +p.value; c.orc_request_note = why.value.trim(); if (after) after(); }
-    catch (e) { alert(e.message); go.disabled = false; } };
-  r.append(p, why, go); w.append(r); return w;
+  if (c.orc_request_pct != null) return askBox('ORC for a consultant', 'Asked ' + Number(c.orc_request_pct) + '% · waiting', 'ORC %', 30, '', null, { tone: 'warn', done: true, note: c.orc_request_note || 'Waiting for the product lead.' });
+  return askBox('ORC for a consultant', c.orc_pct != null ? 'On case: ' + Number(c.orc_pct) + '%' : 'Never printed', 'ORC %', 30, 'Consultant and why',
+    async (v, why) => { await rpc('qd_orc_request', { p_case: c.id, p_pct: v, p_note: why }); toast('ORC request sent to the product lead'); c.orc_request_pct = v; c.orc_request_note = why; if (after) after(); });
 }
 function caseTools(c, after) {
   const w = el('div', 'sub ctools');
@@ -5023,7 +5038,7 @@ const RIVALS = { greenhippo: ['disguise', 'Pixera', 'Resolume', 'Watchout', 'Mil
 function delDraft(c) {
   if (!c || !c.id || c.status !== 'draft' || VIEWER() || !ME || !['lead', 'presales'].includes(ME.role)) return null;
   const w = el('div', 'sub'), b = el('button', 'btn ghost sm danger', 'Delete draft');
-  w.append(el('h3', null, 'Delete this draft'), el('p', 'note', 'For a draft that is not needed. It is removed for good and its number is not used again. A case that was sent cannot be deleted; close it as dropped instead.'), b);
+  w.append(el('h3', null, 'Delete this draft'), el('p', 'note', 'Removed for good; sent cases can only be closed.'), el('p', 'note', 'For a draft that is not needed. It is removed for good and its number is not used again. A case that was sent cannot be deleted; close it as dropped instead.'), b);
   b.textContent = 'Hold to delete draft';
   holdToConfirm(b, `Delete draft ${c.case_no}${c.project_name ? ' (' + c.project_name + ')' : ''}? This cannot be undone.`, async () => {
     b.disabled = true;
