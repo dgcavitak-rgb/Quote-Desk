@@ -742,6 +742,24 @@ details[open]::details-content{block-size:auto}
 .dial.sweep path:nth-of-type(2){stroke-dasharray:400;stroke-dashoffset:400;animation:gauge var(--dur-gauge) var(--ease-bounce) .05s forwards}
 @keyframes gauge{to{stroke-dashoffset:0}}
 html,body{overflow-x:hidden}
+/* ---------- v4.4.1 craft pass: slate greys, checkbox draw-in, search clear, pulse ---------- */
+:root{--bg:#f4f6fa;--panel:#ffffff;--panel2:#f8fafc;--line:#e2e8f0;--line2:#eef2f7;--fg:#0f172a;--fg2:#334155;--mute:#64748b}
+@media (prefers-color-scheme: dark){:root{--bg:#0b1120;--panel:#111827;--panel2:#162032;--line:#253045;--line2:#1d2738;--fg:#e2e8f0;--fg2:#cbd5e1;--mute:#94a3b8}}
+.wrap{min-height:100svh}
+/* checkbox: the tick draws itself */
+.chk input[type=checkbox]{appearance:none;-webkit-appearance:none;flex:none;width:20px;height:20px;min-height:20px;padding:0;border:1.5px solid color-mix(in srgb,var(--fg) 30%,var(--line));border-radius:6px;background:var(--panel) no-repeat center/14px 14px;cursor:pointer;transition:background-color var(--dur-micro),border-color var(--dur-micro),transform 150ms var(--ease-bounce)}
+.chk input[type=checkbox]:checked{background-color:var(--accent);border-color:var(--accent);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' pathLength='1' stroke-dasharray='1' stroke-dashoffset='0'%3E%3Canimate attributeName='stroke-dashoffset' from='1' to='0' dur='0.22s' fill='freeze'/%3E%3C/path%3E%3C/svg%3E")}
+.chk input[type=checkbox]:active{transform:scale(.9)}
+/* search: clear button dissolves in with the text */
+.tsearch{position:relative}
+.sclear{position:absolute;right:8px;top:50%;width:26px;height:26px;margin-top:-13px;border:0;border-radius:50%;background:var(--line);color:var(--fg2);font:600 15px/26px var(--body);cursor:pointer;opacity:0;transform:scale(.6) rotate(-90deg);pointer-events:none;transition:opacity var(--dur-micro) var(--ease-spring),transform 220ms var(--ease-bounce)}
+.tsearch.has .sclear{opacity:1;transform:none;pointer-events:auto}
+#search::-webkit-search-cancel-button{display:none}
+#search{padding-right:40px}
+/* gentle pulse on Re-quote while prices have changed */
+.btn.pulse{animation:pulse 2.2s var(--ease-spring) infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 45%,transparent)}70%{box-shadow:0 0 0 10px transparent}100%{box-shadow:0 0 0 0 transparent}}
+.empty .btn{margin-top:6px}
 /* ---------- reduced motion ---------- */
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
@@ -756,7 +774,7 @@ html,body{overflow-x:hidden}
 <aside class="side" id="side" hidden aria-label="Main"><div class="sbrand"><img id="sideLogo" alt="Cavitak" width="113" height="27"><b>Quote Desk</b></div><button type="button" class="sn" id="snCases">Cases<span class="cnt" id="snCount" hidden></span></button><button type="button" class="sn" id="snDash">Dashboard</button><button type="button" class="sn" id="snLib">Library</button><button type="button" class="sn" id="snAdmin" hidden>Admin</button><div class="sfoot"><span class="note" id="snWho"></span><button type="button" class="btn ghost sm" id="snOut">Sign out</button></div></aside>
   <header class="top">
     <div class="brandmark"><img class="appicon" src="icon-192.png?v=3" alt="" width="44" height="44"><div><div class="eyebrow"><img id="hdrLogo" alt="Cavitak" height="16" width="67"><span class="eyb-full"><span class="bchip">tvONE</span><span class="bchip">BrightSign</span><span class="bchip">Green Hippo</span></span></div><h1>Quote <span>Desk</span></h1></div></div>
-    <div class="tsearch" id="tsearch"><input id="search" type="search" placeholder="Search project, partner or case no." aria-label="Search cases"></div>
+    <div class="tsearch" id="tsearch"><input id="search" type="search" placeholder="Search project, partner or case no." aria-label="Search cases"><button type="button" class="sclear" id="sClear" aria-label="Clear search" tabindex="-1">×</button></div>
     <div class="row" id="who" hidden><button type="button" class="btn sm newbtn" id="newTop">New case</button><button type="button" class="iconbtn" id="bellBtn" aria-label="Updates" aria-haspopup="dialog" aria-expanded="false"><span class="dot" id="bellDot" hidden></span></button><button type="button" class="pill" id="whoPill" title="My details" aria-haspopup="dialog"></button><button class="btn ghost sm" id="signOut" aria-label="Sign out" title="Sign out">Sign out</button></div>
   </header>
   <div class="bellpop" id="bellPop" role="dialog" aria-label="Updates" hidden><div class="card" id="inbox"></div></div>
@@ -1099,7 +1117,7 @@ html,body{overflow-x:hidden}
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v4.4.0';
+const APP_VERSION = 'v4.4.1';
 const CMS_CLOUD_ONLY = ['brightsign'];   // CMS vendors not offered on-premise
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
@@ -1765,6 +1783,8 @@ let SEARCH = ssGet('qd_search'), OPEN = {}, CUR = null, LFILT = 'all', LBRAND = 
 // short names for the filter pills (the group headings keep their full names)
 const PILL_NAMES = { 'Waiting for you': 'Waiting', 'Follow up today': 'Follow up', 'Follow-up due': 'Follow up', 'Quoted · awaiting outcome': 'Quoted', 'Returned to presales': 'Returned', 'With the product lead': 'With lead', 'With product lead': 'With lead', 'Being prepared': 'Drafts', 'Needs your action': 'To do' };
 $('search').value = SEARCH;
+const sClearSync = () => $('tsearch').classList.toggle('has', !!$('search').value); sClearSync(); $('search').addEventListener('input', sClearSync);
+$('sClear').onclick = () => { $('search').value = ''; $('search').dispatchEvent(new Event('input')); $('search').focus(); };
 $('search').addEventListener('input', e => { SEARCH = e.target.value; ssSet('qd_search', SEARCH); drawList(); });
 function drawList() {
   const lead = LEADISH(), q = SEARCH.trim().toLowerCase();
@@ -1835,7 +1855,7 @@ function drawList() {
     h.onclick = () => { OPEN[key] = !open; drawList(); }; list.append(h);
     if (open) items.forEach(c => list.append(caseRow(c, lead)));
   });
-  if (q && !rows.length) { const e = el('div', 'card empty'); e.append(art('search', ''), el('b', null, `Nothing matches “${$('search').value.trim()}”`), el('span', 'note', 'Try a project, partner, end customer, tender no. or case number.')); list.append(e); }
+  if (q && !rows.length) { const e = el('div', 'card empty'); e.append(art('search', ''), el('b', null, `Nothing matches “${$('search').value.trim()}”`), el('span', 'note', 'Try a project, partner, end customer, tender no. or case number.')); { const cb = el('button', 'btn sec sm', 'Clear search'); cb.type = 'button'; cb.onclick = () => { $('search').value = ''; $('search').dispatchEvent(new Event('input')); $('search').focus(); }; e.append(cb); } list.append(e); }
   const sp = $('sidePane'); if (lead && window.innerWidth >= 900 && (!sp.childElementCount || (sp.childElementCount === 1 && sp.firstElementChild.classList.contains('empty')))) {
     sp.replaceChildren();
     const waiting = CASES.filter(c => c.status === 'submitted').length, e = el('div', 'card empty');
@@ -3009,7 +3029,8 @@ function paneLayout(root, r) {
     const qp = S && [...S.children].find(x => x.querySelector('.qfields'));
     if (qp && ME.role === 'lead') {
       const go = el('button', 'btn sm', (qp.querySelector('h3') || {}).textContent && /^approve/i.test(qp.querySelector('h3').textContent) ? 'Review discount' : cq ? 'Re-quote' : 'Price it');
-      go.type = 'button'; go.onclick = () => { qp.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'start' }); const i = qp.querySelector('input:not([disabled])'); if (i) setTimeout(() => i.focus({ preventScroll: true }), REDUCED ? 0 : 350); qp.classList.remove('flash'); void qp.offsetWidth; qp.classList.add('flash'); };
+      if ((r.price_changes || []).length && cq) go.classList.add('pulse');
+      go.type = 'button'; go.onclick = () => { go.classList.remove('pulse'); qp.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'start' }); const i = qp.querySelector('input:not([disabled])'); if (i) setTimeout(() => i.focus({ preventScroll: true }), REDUCED ? 0 : 350); qp.classList.remove('flash'); void qp.offsetWidth; qp.classList.add('flash'); };
       bar.append(go);
     }
     if (bar.childElementCount) t.append(bar);
