@@ -426,9 +426,6 @@ section.enter .kpi:nth-child(2),section.enter .card.dtile:nth-child(2){animation
 #whoPill{color:var(--fg)}
 button#whoPill{border:0;cursor:pointer}
 @media (hover:hover){button#whoPill:hover{background:color-mix(in srgb,var(--accent) 18%,transparent)}}
-.btn.busy{position:relative;color:transparent!important}
-.btn.busy>*{visibility:hidden}
-.btn.busy::after{content:'';position:absolute;inset:0;margin:auto;width:18px;height:18px;border-radius:50%;border:2px solid var(--mute);border-top-color:transparent;animation:spin .7s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
 .skel+.skel{margin-top:10px}
 .artbg{width:180px;height:180px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,color-mix(in srgb,var(--accent) 10%,var(--panel2)) 0%,var(--panel2) 60%,transparent 72%)}
@@ -707,6 +704,48 @@ nav.tabs #tabNew{border-radius:14px;box-shadow:none}
 .testbar .btn{flex:none}
 .wnote{margin:0;padding:6px 10px;border-radius:10px;font:500 12px/1.45 var(--body);color:var(--warn);background:color-mix(in srgb,var(--warn) 12%,transparent)}
 .btn.danger,.btn.ghost.danger{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 40%,transparent)}
+
+/* ---------- Motion set v3.9 (lead, 30 Dec 2026): every motion under half a second, never delays a tap, off with "reduce motion" ---------- */
+:root{--spring:cubic-bezier(.34,1.56,.64,1)}
+/* 11 press feedback: sink, then spring back */
+.btn{transition:transform .28s var(--spring),box-shadow .15s,background-color .15s,filter .15s}
+.btn:active:not(:disabled){transform:scale(.96);transition-duration:.08s}
+/* 3 button becomes progress while the server works; a tick when it is done */
+.btn.busy,.btn.prog{position:relative;overflow:hidden;pointer-events:none;filter:saturate(.85)}
+.btn.busy::after,.btn.prog::after{content:'';position:absolute;left:14px;bottom:6px;height:3px;width:34%;border-radius:3px;background:currentColor;opacity:.6;animation:bprog 1s ease-in-out infinite alternate}
+@keyframes bprog{from{left:14px}to{left:calc(66% - 14px)}}
+.btn.donebtn{animation:bdone .45s var(--spring)}
+@keyframes bdone{0%{transform:scale(.97)}60%{transform:scale(1.03)}100%{transform:none}}
+/* 2 success tick: circle, then tick (about 470 ms) */
+.tickmark{width:22px;height:22px;flex:none}
+.tickmark circle{stroke-dasharray:63;stroke-dashoffset:63;animation:tkdraw .28s var(--ease) forwards}
+.tickmark path{stroke-dasharray:16;stroke-dashoffset:16;animation:tkdraw .19s var(--ease) .28s forwards}
+@keyframes tkdraw{to{stroke-dashoffset:0}}
+/* 12 messages slide in with a spring and slide out */
+.toast{animation:toastIn .32s var(--spring) both}.toast.out{animation:toastOut .2s var(--ease) both}
+@keyframes toastIn{from{opacity:0;transform:translate(-50%,16px) scale(.96)}to{opacity:1;transform:translate(-50%,0)}}
+@keyframes toastOut{to{opacity:0;transform:translate(-50%,10px) scale(.98)}}
+/* 4 a wrong field shakes once */
+input.miss,select.miss,textarea.miss{animation:shake .32s var(--ease)}
+@keyframes shake{20%{transform:translateX(-4px)}40%{transform:translateX(4px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
+/* 5 hold to confirm: the button fills while held */
+.btn.hold{position:relative;overflow:hidden;isolation:isolate}
+.btn.hold::before{content:'';position:absolute;inset:0;z-index:-1;background:color-mix(in srgb,var(--bad) 22%,transparent);transform:scaleX(0);transform-origin:left}
+.btn.hold.holding::before{transform:scaleX(1);transition:transform 1s linear}
+/* 6 steps joined by one line that fills as steps are done */
+.seg.steps{position:relative;margin-bottom:12px}
+.seg.steps::before,.seg.steps::after{content:'';position:absolute;left:22px;bottom:-8px;height:3px;border-radius:3px}
+.seg.steps::before{right:22px;background:color-mix(in srgb,var(--fg) 10%,transparent)}
+.seg.steps::after{width:calc((100% - 44px) * var(--fill,0));background:var(--ok);transition:width .45s var(--ease)}
+/* 7 dialogs dim and soften the page behind */
+.sheet{background:rgb(8 14 28/.58);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+/* 8 grey cards while loading */
+.skel.sm{height:44px;border-radius:12px}
+/* 10 numbers line up; focus ring on every control */
+.num,.mono,td.num{font-variant-numeric:tabular-nums}
+table.mg th:last-child,table.mg td:last-child{text-align:right}
+:is(input,select,textarea):focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+@media (prefers-reduced-motion:reduce){.btn.busy::after,.btn.prog::after{animation:none;width:100%;opacity:.35}.tickmark circle,.tickmark path{stroke-dashoffset:0}}
 </style>
 </head>
 <body>
@@ -1047,7 +1086,7 @@ nav.tabs #tabNew{border-radius:14px;box-shadow:none}
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v3.8.0';
+const APP_VERSION = 'v3.9.0';
 const CMS_CLOUD_ONLY = ['brightsign'];   // CMS vendors not offered on-premise
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
@@ -1260,12 +1299,42 @@ function chip(status) { const s = STATUS[status] || [status, 'mut']; return el('
 // Writes are never repeated blindly: if the line drops mid-save the person sees a clear message and nothing is sent twice.
 const READS = /^qd_(case_list|case_get|case_history|dashboard|settings|me|bs_catalog|cms_rates|partners|members|missing_prices|inbox|gh_items|gh_plan|corio_cards|margin_report|export|errors)$/;
 const isNetErr = m => /failed to fetch|networkerror|load failed|network request failed|fetch failed|timed out|aborted/i.test(m || '');
+
+/* ---------- Motion helpers (v3.9) ---------- */
+const CALM = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+// 1 numbers roll to their new value instead of jumping (about 350 ms)
+function rollTo(node, to, fmt, from) {
+  if (!node) return; const start = from != null ? from : node._v; node._v = to; cancelAnimationFrame(node._raf);
+  if (to == null || !isFinite(to)) { node.textContent = '-'; return; }
+  if (start == null || !isFinite(start) || start === to || CALM()) { node.textContent = fmt(to); return; }
+  const t0 = performance.now(), d = 350, step = t => { const k = Math.min(1, (t - t0) / d), e = 1 - Math.pow(1 - k, 3); node.textContent = fmt(k < 1 ? start + (to - start) * e : to); if (k < 1) node._raf = requestAnimationFrame(step); };
+  node._raf = requestAnimationFrame(step);
+}
+// 2 a tick that draws itself: circle, then tick
+function tickSvg() { const d = document.createElementNS(SVGNS, 'svg'); d.setAttribute('viewBox', '0 0 24 24'); d.setAttribute('class', 'tickmark'); d.setAttribute('aria-hidden', 'true');
+  d.innerHTML = '<circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M7.5 12.4l3 3 6-6.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>'; return d; }
+// 3 the button you tapped shows progress while its server call runs, then a short "done" pop
+let LASTBTN = null; const BUSY = new Map();
+document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('button.btn'); if (b) LASTBTN = { b, t: Date.now() }; }, true);
+function busyStart() { const x = LASTBTN; if (!x || Date.now() - x.t > 800 || !x.b.isConnected) return null; BUSY.set(x.b, (BUSY.get(x.b) || 0) + 1); x.b.classList.add('prog'); x.b.setAttribute('aria-busy', 'true'); return x.b; }
+function busyEnd(b, ok) { if (!b) return; const n = (BUSY.get(b) || 1) - 1; if (n > 0) { BUSY.set(b, n); return; } BUSY.delete(b); b.classList.remove('prog'); if (!b.classList.contains('busy')) b.removeAttribute('aria-busy');
+  if (ok && b.isConnected) { b.classList.remove('donebtn'); void b.offsetWidth; b.classList.add('donebtn'); setTimeout(() => b.classList.remove('donebtn'), 500); } }
+// 5 hold for one second to confirm a permanent action; the keyboard gets a confirm box instead
+function holdToConfirm(b, ask, fn) {
+  b.classList.add('hold'); b.title = 'Press and hold for one second'; let t = null, fired = false;
+  const stop = () => { clearTimeout(t); b.classList.remove('holding'); };
+  b.addEventListener('pointerdown', e => { if (b.disabled || e.button > 0) return; fired = false; b.classList.add('holding'); t = setTimeout(() => { fired = true; stop(); if (navigator.vibrate) navigator.vibrate(30); fn(); }, CALM() ? 600 : 1000); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, () => { if (!fired && b.classList.contains('holding')) { stop(); toast('Keep holding to confirm'); } }));
+  b.addEventListener('click', e => { e.preventDefault(); if (e.detail === 0 && confirm(ask)) fn(); });   // keyboard: Enter or Space
+}
+// 8 grey cards while a list loads
+const skelRows = (n = 3) => Array.from({ length: n }, () => el('div', 'skel sm'));
 async function rpc(name, args, _try = 0) {
-  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 30000);
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 30000), bb = _try ? null : busyStart();
   let data, error;
   try { let q = sb.rpc(name, args || {}); if (q && typeof q.abortSignal === 'function') q = q.abortSignal(ctl.signal); ({ data, error } = await q); }
   catch (e) { error = { message: e.name === 'AbortError' ? 'timed out' : (e.message || String(e)) }; }
-  finally { clearTimeout(timer); }
+  finally { clearTimeout(timer); busyEnd(bb, !error); }
   if (!error) return data;
   const m = error.message || '';
   if (/jwt expired|invalid jwt|not authenticated/i.test(m) && _try === 0) { try { await sb.auth.refreshSession(); } catch (e) { } return rpc(name, args, 1); }
@@ -1314,7 +1383,7 @@ window.addEventListener('offline', netBanner);
 window.addEventListener('online', () => { netBanner(); toast('Back online'); });
 if (navigator.onLine === false) setTimeout(netBanner, 0);
 function errBox(id, e) { const b = $(id); b.setAttribute('role', 'alert'); b.hidden = !e; b.textContent = e ? (e.message || String(e)) : ''; }
-function toast(msg) { document.querySelectorAll('.toast').forEach(x => x.remove()); const t = el('div', 'toast'); t.append(icon('check'), el('span', null, msg)); t.setAttribute('role', 'status'); document.body.append(t);
+function toast(msg) { document.querySelectorAll('.toast').forEach(x => x.remove()); const t = el('div', 'toast'); t.append(tickSvg(), el('span', null, msg)); t.setAttribute('role', 'status'); document.body.append(t);
   // float above whatever is fixed at the bottom (tab bar, phone action bar) so the toast never covers a button
   { const tops = [...document.querySelectorAll('nav.tabs, .sticky')].filter(x => !x.closest('[hidden]') && x.getBoundingClientRect().height > 0 && getComputedStyle(x).position === 'fixed').map(x => x.getBoundingClientRect().top); if (tops.length) t.style.bottom = (innerHeight - Math.min(...tops) + 12) + 'px'; } setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 200); }, 3200); }
 const isStale = e => /^STALE:/.test(e.message || '');
@@ -2540,6 +2609,7 @@ function drawDial(box, eff, floor, show) {
   g += `<text x="12" y="80" font-size="11" fill="var(--mute)" text-anchor="middle" font-family="var(--mono)">0</text><text x="118" y="80" font-size="11" fill="var(--mute)" text-anchor="middle" font-family="var(--mono)">${max}%</text>`;
   box.className = 'dial ' + cls;
   box.innerHTML = `<svg viewBox="0 0 132 82" aria-hidden="true">${g}</svg><div class="dtxt"><b>${eff.toFixed(1)}%</b><small>Net margin</small><small>${floor > 0 ? (eff < floor ? `Below your ${floor}% floor` : `Floor ${floor}%`) : 'No floor set for this brand'}</small></div>`;
+  { const nb = box.querySelector('.dtxt b'); rollTo(nb, eff, v => v.toFixed(1) + '%', box._eff); box._eff = eff; }
   box.setAttribute('role', 'img'); box.setAttribute('aria-label', `Net margin ${eff.toFixed(1)}%` + (floor > 0 ? (eff < floor ? `, below the ${floor}% floor` : `, floor ${floor}%`) : ''));
 }
 
@@ -2969,7 +3039,7 @@ async function openReview(id) {
     const tot = el('div', 'total qtotal'), tv = el('b'); tot.append(el('span', null, 'Quote, INR'), tv); qp.append(tot);
     const preview = (ok, F) => {
       const x = Number(b.list_usd), y = +ci.value || 0, z = mval(mi) || 0, d = +di.value || 0, land = x * y, pre = land / (1 - z / 100), fin = F != null ? F : pre * (1 - d / 100);
-      sx.textContent = usd(x); sl.textContent = inr(land); sm.textContent = ok ? inr(pre) : '-'; { const X = +(window.__qx || 0), O = +(window.__qo || 0), dd = pre - (fin - X - O); sd.textContent = ok ? (dd >= 0 ? '− ' + inr(dd) : '+ ' + inr(-dd)) + ' (' + +d.toFixed(2) + '%)' + (X ? ' · extra lines + ' + inr(X) : '') + (O ? ' · ORC + ' + inr(O) : '') : '-'; } tv.textContent = ok ? inr(fin) : '-';
+      sx.textContent = usd(x); sl.textContent = inr(land); sm.textContent = ok ? inr(pre) : '-'; { const X = +(window.__qx || 0), O = +(window.__qo || 0), dd = pre - (fin - X - O); sd.textContent = ok ? (dd >= 0 ? '− ' + inr(dd) : '+ ' + inr(-dd)) + ' (' + +d.toFixed(2) + '%)' + (X ? ' · extra lines + ' + inr(X) : '') + (O ? ' · ORC + ' + inr(O) : '') : '-'; } rollTo(tv, ok ? Math.round(fin) : null, v => inr(Math.round(v)));
     };
     if (last) qp.append(el('div', 'note', `R${last.revision}: INR ${inr(last.quote_inr != null ? last.quote_inr : last.landing_inr)} · margin ${last.margin_pct != null ? last.margin_pct : '-'}% · discount ${last.discount_pct}% · CF ${last.cf}`));
     const hint = el('div', 'qhint'); hint.hidden = true; qp.append(hint);
@@ -3369,7 +3439,7 @@ document.querySelectorAll('[data-brand]').forEach(b => b.onclick = () => b.datas
 /* ---------- BrightSign case (presales, or lead creating one) ----------
    Presales pick products and generate the quote themselves at the brand defaults (CF 120, margin 35%).
    A discount goes to the product lead as a request; the approved terms carry into later quotes. */
-let BS = null, CAT = null, BGRP = 'players', BQ = '', BSAVING = null;
+let BS = null, CAT = null, BGRP = 'players', BQ = '', BSAVING = null, BSMORE = false;
 const PLAYER_GROUPS = ['AU', 'LS', 'HD', 'XD', 'XT', 'XC'];
 const grpOf = g => PLAYER_GROUPS.includes(g) ? 'players' : ['SUPPORT', 'SVC', 'TRAINING'].includes(g) ? 'svc' : g;
 const BS_GROUPS = [['sel', 'Selected'], ['players', 'Players'], ['all', 'All']];
@@ -3477,12 +3547,15 @@ function drawBsProducts() {
     if (!['sel', 'all'].includes(k) && !(CAT || []).some(p => pickable(p) && grpOf(p.group) === k)) return;
     const nSel = (CAT || []).filter(p => pickable(p) && (isPlayer(p) ? playerQty(p.price_id) : BS.qty[p.price_id] || 0) > 0).length;
     const b = el('button', null, k === 'sel' ? `${lab} (${nSel})` : lab); b.setAttribute('aria-pressed', BGRP === k && !BQ.trim());
-    b.onclick = () => { BGRP = k; BQ = ''; $('bSearch').value = ''; drawBsProducts(); }; g.append(b);
+    b.onclick = () => { BGRP = k; BQ = ''; BSMORE = false; $('bSearch').value = ''; drawBsProducts(); }; g.append(b);
   });
   const list = $('bProducts'); list.replaceChildren();
   const items = (CAT || []).filter(p => pickable(p) && bsMatches(p) && !(eosLeft(p) === 0 && !inCase(p))).map((p, i) => [p, i]).sort((a, b) => isEos(a[0]) - isEos(b[0]) || a[1] - b[1]).map(x => x[0]);
   if (!items.length) list.append(el('p', 'note', BGRP === 'sel' ? 'Nothing selected yet.' : 'No product matches.'));
-  items.forEach(p => {
+  // Fewer choices first: the 6 most-used items (catalogue order) plus anything already in the case; the rest one tap away
+  const FEW = 6, cut = !BQ.trim() && BGRP !== 'sel' && !BSMORE && items.length > FEW + 2;
+  const shown = cut ? items.filter((p, i) => i < FEW || inCase(p)) : items;
+  shown.forEach(p => {
     const pl = isPlayer(p), n = pl ? playerQty(p.price_id) : BS.qty[p.price_id] || 0, row = el('div', 'prod' + (n ? ' on' : ''));
     const info = el('div'); const t = el('div', 'row'); t.style.gap = '8px'; t.append(el('b', null, p.sku));
     if (p.series) t.append(el('span', 'chip ' + (p.series === '6' ? 'info' : 'ok'), 'Series ' + p.series));
@@ -3506,6 +3579,7 @@ function drawBsProducts() {
     if (pl && n) row.append(buildList(p, editable));
     list.append(row);
   });
+  if (cut) { const more = el('button', 'btn ghost sm', `Show all ${items.length} ${BGRP === 'players' ? 'players' : 'items'}`); more.type = 'button'; more.onclick = () => { BSMORE = true; drawBsProducts(); }; list.append(more); }
   bsCount();
 }
 // Total for a player: grow the last build, shrink from the last build backwards.
@@ -3781,7 +3855,7 @@ $('termsSave').onclick = async () => {
 /* ---------- Admin: partners ---------- */
 let PARTNERS = [], PQ = '';
 async function drawPartners() {
-  const pend = $('pPending'), list = $('pList'); list.replaceChildren(el('p', 'note', 'Loading…'));
+  const pend = $('pPending'), list = $('pList'); list.replaceChildren(...skelRows(3));
   try { PARTNERS = await rpc('qd_partner_admin'); } catch (e) { list.replaceChildren(el('p', 'note', 'Could not load partners: ' + e.message)); return; }
   const todo = PARTNERS.filter(p => p.pending);
   $('pCount').textContent = PARTNERS.length + ' partners' + (todo.length ? ' · ' + todo.length + ' to check' : '');
@@ -3831,7 +3905,7 @@ function partnerMerge(p) {
   q.addEventListener('input', draw); draw();
 }
 async function drawEos() {
-  const box = $('eosBox'); box.replaceChildren(el('p', 'note', 'Loading…'));
+  const box = $('eosBox'); box.replaceChildren(...skelRows(3));
   try { await loadCat(); } catch (e) { box.replaceChildren(el('p', 'note', 'Could not load the BrightSign list.')); return; }
   const bases = [...new Set(CAT.filter(isPlayer).map(eosBase))].sort();
   const eos = new Set(SET.bs_eos || []), stock = SET.bs_eos_stock || {};
@@ -3852,7 +3926,7 @@ $('eosSave').onclick = async () => {
   catch (e) { $('eosErr').hidden = false; $('eosErr').textContent = e.message; } finally { $('eosSave').disabled = false; }
 };
 async function drawErrors() {
-  const box = $('errBox'); box.replaceChildren(el('p', 'note', 'Loading…'));
+  const box = $('errBox'); box.replaceChildren(...skelRows(3));
   let r; try { r = await rpc('qd_errors'); } catch (e) { box.replaceChildren(el('p', 'note', 'Error log not available yet.')); $('errCount').textContent = ''; return; }
   $('errCount').textContent = r.length ? r.length + ' in 30 days' : 'None'; $('errCount').className = 'chip ' + (r.length ? 'warn' : 'ok');
   if (!r.length) { box.replaceChildren(el('p', 'note', 'No errors reported.')); return; }
@@ -3868,7 +3942,7 @@ function adminIndex() {
   const first = v.querySelector('.card:not(.phead)'); first.parentNode.insertBefore(nav, first);
 }
 async function drawMissing() {
-  const box = $('mpBox'); box.replaceChildren(el('p', 'note', 'Loading…'));
+  const box = $('mpBox'); box.replaceChildren(...skelRows(3));
   let m; try { m = await rpc('qd_missing_prices'); } catch (e) { box.replaceChildren(el('div', 'err', e.message)); return; }
   const n = m.tvone.length + m.cms.length + m.brightsign.length; $('mpCount').textContent = n ? n + ' missing' : 'All priced'; $('mpCount').className = 'chip ' + (n ? 'warn' : 'ok');
   box.replaceChildren();
@@ -3910,11 +3984,11 @@ async function setTestMode(on) {
 }
 $('testOn').onclick = () => { if (confirm('Switch to test presales? You will see the app exactly as presales do. New cases get TEST- numbers. Use the yellow bar at the top to switch back.')) setTestMode(true); };
 $('testOff').onclick = () => setTestMode(false);
-$('testPurge').onclick = async () => {
-  const n = (CASES || []).filter(c => /^TEST/.test(c.case_no)).length;
-  if (!confirm(`Delete all test cases permanently? This removes every case numbered TEST-${n ? ' (' + n + ' in your list, plus archived ones)' : ''}, with their quotes and history. It cannot be undone.`)) return;
+$('testPurge').textContent = 'Hold to delete all test cases';
+holdToConfirm($('testPurge'), 'Delete all test cases permanently? This removes every case numbered TEST-, with their quotes and history. It cannot be undone.', async () => {
+  LASTBTN = { b: $('testPurge'), t: Date.now() };
   try { const r = await rpc('qd_test_purge'); toast(r.deleted + ' test case' + (r.deleted === 1 ? '' : 's') + ' deleted'); CASES = await rpc('qd_case_list'); drawList(); } catch (e) { alert(e.message); }
-};
+});
 $('backupBtn').onclick = async () => {
   const b = $('backupBtn'); b.disabled = true;
   try {
@@ -4027,14 +4101,14 @@ function delDraft(c) {
   if (!c || !c.id || c.status !== 'draft' || VIEWER() || !ME || !['lead', 'presales'].includes(ME.role)) return null;
   const w = el('div', 'sub'), b = el('button', 'btn ghost sm danger', 'Delete draft');
   w.append(el('h3', null, 'Delete this draft'), el('p', 'note', 'For a draft that is not needed. It is removed for good and its number is not used again. A case that was sent cannot be deleted; close it as dropped instead.'), b);
-  b.onclick = async () => {
-    if (!confirm(`Delete draft ${c.case_no}${c.project_name ? ' (' + c.project_name + ')' : ''}? This cannot be undone.`)) return;
+  b.textContent = 'Hold to delete draft';
+  holdToConfirm(b, `Delete draft ${c.case_no}${c.project_name ? ' (' + c.project_name + ')' : ''}? This cannot be undone.`, async () => {
     b.disabled = true;
     try {
       AUTO.kind = null; AUTO.n = 0; clearTimeout(AUTO.t); UNSAVED = false;   // no autosave into a deleted case
-      const r = await rpc('qd_case_delete_draft', { p_case: c.id }); toast('Draft ' + r.deleted + ' deleted'); await loadCases();
+      LASTBTN = { b, t: Date.now() }; const r = await rpc('qd_case_delete_draft', { p_case: c.id }); toast('Draft ' + r.deleted + ' deleted'); await loadCases();
     } catch (e) { b.disabled = false; alert(e.message); }
-  };
+  });
   return w;
 }
 function closeForm(c) {
@@ -4155,7 +4229,8 @@ function closedNote(c) {
 
 /* ---------- Step marks: ✓ done, red dot = something required is missing ---------- */
 function stepMarks() {
-  const mark = (sel, st) => document.querySelectorAll(sel).forEach((b, i) => { b.classList.toggle('done', st[i] === 1); b.classList.toggle('need', st[i] === -1); });
+  const mark = (sel, st) => { const bs = document.querySelectorAll(sel); bs.forEach((b, i) => { b.classList.toggle('done', st[i] === 1); b.classList.toggle('need', st[i] === -1); });
+    const bar = bs[0] && bs[0].parentElement; if (bar) bar.style.setProperty('--fill', String(st.filter(x => x === 1).length / Math.max(1, st.length))); };   // the line under the steps fills as steps are done
   if (!$('vEdit').hidden && ED) {
     const named = !!$('eProject').value.trim() && !!ED.partner_id && !!$('eState').value;
     const ports = [...document.querySelectorAll('[data-pane="ports"] input')].some(i => !i.closest('#eBuildCard') && +i.value > 0);
@@ -4177,7 +4252,7 @@ new MutationObserver(stepSoon).observe(document.body, { attributes: true, attrib
 document.addEventListener('change', e => { if (e.target && e.target.id === 'mgDays') drawMargins(); });
 let ORC_ROWS = [];
 async function drawOrc() {
-  const box = $('orcBox'); box.replaceChildren(el('p', 'note', 'Loading…'));
+  const box = $('orcBox'); box.replaceChildren(...skelRows(3));
   try { ORC_ROWS = await rpc('qd_orc_report'); } catch (e) { box.replaceChildren(el('div', 'err', e.message)); return; }
   box.replaceChildren(); const tot = ORC_ROWS.reduce((t, r) => t + Number(r.orc_inr || 0), 0);
   $('orcCount').textContent = ORC_ROWS.length ? `INR ${inr(tot)} on ${ORC_ROWS.length} order${ORC_ROWS.length > 1 ? 's' : ''}` : 'none';
@@ -4198,7 +4273,7 @@ $('orcXl').onclick = async () => { const b = $('orcXl'); b.disabled = true;
     xlFont(wb); await saveWb(wb, `Quote_Desk_ORC_owed_${todayISO()}.xlsx`); }
   catch (e) { alert('Could not export: ' + e.message); } finally { b.disabled = !ORC_ROWS.length; } };
 async function drawMargins() {
-  const box = $('mgBox'); box.replaceChildren(el('p', 'note', 'Loading…'));
+  const box = $('mgBox'); box.replaceChildren(...skelRows(3));
   let rows; try { rows = await rpc('qd_margin_report', { p_days: +$('mgDays').value || 90 }); } catch (e) { box.replaceChildren(el('div', 'err', e.message)); return; }
   box.replaceChildren();
   if (!rows.length) { box.append(el('p', 'note', 'No quotes in this period.')); $('mgCount').textContent = '0 below floor'; return; }
@@ -4242,7 +4317,7 @@ function pickScope(cur) {
   });
 }
 async function drawPeople() {
-  const box = $('pplBox'); box.replaceChildren(el('p', 'note', 'Loading…'));
+  const box = $('pplBox'); box.replaceChildren(...skelRows(3));
   let r; try { r = await rpc('qd_members'); } catch (e) { box.replaceChildren(el('div', 'err', e.message)); return; }
   box.replaceChildren();
   const presales = r.members.filter(m => m.role === 'presales' && m.active);
@@ -4530,7 +4605,7 @@ function reviewGh(r, pane, host) {
   const preview = (ok, F) => {
     const y = +ci.value || 0, z = mval(mi) || 0, d = +di.value || 0, x = Number(b.list_usd || 0), land = x * y + Number(b.list_inr || 0), unit = l => l.list_inr != null ? Number(l.list_inr) : (l.inr_each != null ? Number(l.inr_each) : Number(l.usd_each) * y) / (1 - z / 100), pre = (b.lines || []).reduce((s3, l) => s3 + Math.round(unit(l)) * l.qty, 0);   // standard price (fixed selling price or cost with margin), rounded per unit like the quote
     const fin = F != null ? F : (b.lines || []).reduce((s2, l) => s2 + Math.round((l.inr_each != null ? Number(l.inr_each) : Number(l.usd_each) * y) / (1 - z / 100) * (1 - d / 100)) * l.qty, 0);
-    sx.textContent = usd(x); sl.textContent = inr(land); sm.textContent = ok ? inr(pre) : '-'; { const X = +(window.__qx || 0), O = +(window.__qo || 0), dd = pre - (fin - X - O); sd.textContent = ok ? (dd >= 0 ? '− ' + inr(dd) : '+ ' + inr(-dd)) + ' (' + +d.toFixed(2) + '%)' + (X ? ' · extra lines + ' + inr(X) : '') + (O ? ' · ORC + ' + inr(O) : '') : '-'; } tv.textContent = ok ? inr(fin) : '-';
+    sx.textContent = usd(x); sl.textContent = inr(land); sm.textContent = ok ? inr(pre) : '-'; { const X = +(window.__qx || 0), O = +(window.__qo || 0), dd = pre - (fin - X - O); sd.textContent = ok ? (dd >= 0 ? '− ' + inr(dd) : '+ ' + inr(-dd)) + ' (' + +d.toFixed(2) + '%)' + (X ? ' · extra lines + ' + inr(X) : '') + (O ? ' · ORC + ' + inr(O) : '') : '-'; } rollTo(tv, ok ? Math.round(fin) : null, v => inr(Math.round(v)));
   };
   if (last) qp.append(el('div', 'note', `R${last.revision}: INR ${inr(last.quote_inr)} · margin ${+Number(last.margin_pct).toFixed(2)}% · discount ${+Number(last.discount_pct).toFixed(2)}% · CF ${last.cf}`));
   if (!b.ok && b.missing_prices && b.missing_prices.length) qp.append(el('div', 'banner', 'Set the buy price in Admin → Green Hippo prices for: ' + b.missing_prices.join(', ')));
@@ -4570,7 +4645,7 @@ function reviewGh(r, pane, host) {
 
 /* ---------- Green Hippo prices (lead, Admin) ---------- */
 async function drawGhPrices() {
-  const box = $('ghpBox'); box.replaceChildren(el('p', 'note', 'Loading…'));
+  const box = $('ghpBox'); box.replaceChildren(...skelRows(3));
   let items; try { items = await rpc('qd_gh_items'); } catch (e) { box.replaceChildren(el('div', 'err', e.message)); return; }
   box.replaceChildren();
   const miss = items.filter(i => i.buy_price == null).length;
@@ -4654,7 +4729,7 @@ function reviewBs(r, pane, host) {
     const y = +ci.value || 0, z = mval(mi) || 0, d = +di.value || 0, x = Number(b.list_usd), land = x * y + Number(b.list_inr || 0), unit = l => l.list_inr != null ? Number(l.list_inr) : (l.inr_each != null ? Number(l.inr_each) : Number(l.usd_each) * y) / (1 - (l.m ?? z) / 100), pre = (b.lines || []).reduce((s3, l) => s3 + Math.round(unit(l)) * l.qty, 0);   // standard price (fixed selling price or cost with margin), rounded per unit like the quote
     // same rounding as the server: each unit price rounded to the rupee, then times quantity; INR (CMS) lines take no CF
     const fin = F != null ? F : (b.lines || []).reduce((s, l) => s + Math.round(unit(l) * (1 - d / 100)) * l.qty, 0);
-    sx.textContent = usd(x); sl.textContent = inr(land); sm.textContent = ok ? inr(pre) : '-'; { const X = +(window.__qx || 0), O = +(window.__qo || 0), dd = pre - (fin - X - O); sd.textContent = ok ? (dd >= 0 ? '− ' + inr(dd) : '+ ' + inr(-dd)) + ' (' + +d.toFixed(2) + '%)' + (X ? ' · extra lines + ' + inr(X) : '') + (O ? ' · ORC + ' + inr(O) : '') : '-'; } tv.textContent = ok ? inr(fin) : '-';
+    sx.textContent = usd(x); sl.textContent = inr(land); sm.textContent = ok ? inr(pre) : '-'; { const X = +(window.__qx || 0), O = +(window.__qo || 0), dd = pre - (fin - X - O); sd.textContent = ok ? (dd >= 0 ? '− ' + inr(dd) : '+ ' + inr(-dd)) + ' (' + +d.toFixed(2) + '%)' + (X ? ' · extra lines + ' + inr(X) : '') + (O ? ' · ORC + ' + inr(O) : '') : '-'; } rollTo(tv, ok ? Math.round(fin) : null, v => inr(Math.round(v)));
   };
   if (last) qp.append(el('div', 'note', `R${last.revision}: INR ${inr(last.quote_inr)} · margin ${+Number(last.margin_pct).toFixed(2)}% · discount ${+Number(last.discount_pct).toFixed(2)}% · CF ${last.cf}`));
   const hint = el('div', 'qhint'); hint.hidden = true; qp.append(hint);
