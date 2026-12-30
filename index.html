@@ -890,6 +890,7 @@ nav.tabs #tabNew{border-radius:14px;box-shadow:none}
     </div>
     <div class="card"><div class="row between"><h2>Green Hippo prices</h2><span class="chip" id="ghpCount"></span></div><p class="note">Buy prices for the servers, FX4 and options the sizing uses. USD lines take the CF you set on each quote; INR lines don't.</p><div class="list" id="ghpBox"></div></div>
     <div class="card"><div class="row between"><h2>Margin tracking</h2><span class="chip" id="mgCount"></span></div><div class="row"><p class="note" style="flex:1">Net margin on every quote, against the floors above. Only you can issue a quote below the floor.</p><label style="flex:0 0 140px">Period<select id="mgDays"><option value="30">30 days</option><option value="90" selected>90 days</option><option value="365">1 year</option></select></label></div><div class="list" id="mgBox"></div></div>
+    <div class="card"><div class="row between"><h2>ORC owed</h2><span class="chip" id="orcCount"></span></div><div class="row"><p class="note" style="flex:1">ORC for consultants on won cases, saved with each PO. Pay it out once the order is billed.</p><button class="btn ghost sm" id="orcXl" type="button">Excel</button></div><div class="list" id="orcBox"></div></div>
     <div class="card"><div class="row between"><h2>Missing prices</h2><span class="chip warn" id="mpCount"></span></div><div class="list" id="mpBox"></div></div>
     <div class="card"><div class="row between"><div class="row" style="gap:10px;align-items:center"><img class="secart" id="pplArt" alt="" width="52" height="52"><h2>People</h2></div><span class="note">Each new login or reset gets its own one-time password, changed at first sign-in</span></div><div class="list" id="pplBox"></div></div>
     <div class="card" id="termsCard"><h2>Quote terms</h2>
@@ -1046,7 +1047,7 @@ nav.tabs #tabNew{border-radius:14px;box-shadow:none}
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v3.7.4';
+const APP_VERSION = 'v3.8.0';
 const CMS_CLOUD_ONLY = ['brightsign'];   // CMS vendors not offered on-premise
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
@@ -1719,6 +1720,9 @@ const EV = {
   quote_created: x => `Quote R${x.revision} ready · INR ${inr(x.quote_inr)}` + (Number(x.discount_pct) > 0 ? ` · ${Number(x.discount_pct)}% discount` : ''),
   returned: x => 'Returned to you' + (x.note ? ': ' + x.note : ''),
   discount_declined: x => 'Discount declined' + (x.note ? ': ' + x.note : ''),
+  orc_requested: x => `${x.by || 'Presales'} asks for ${Number(x.discount_pct)}% ORC` + (x.note ? ': ' + x.note : ''),
+  orc_approved: x => `ORC approved: ${Number(x.discount_pct)}%. Re-quote to include it.`,
+  orc_declined: x => 'ORC not approved' + (x.note ? ': ' + x.note : ''),
   closed: x => 'Closed as ' + x.outcome + (x.note ? ': ' + x.note : '')
 };
 async function loadInbox() {
@@ -2376,6 +2380,24 @@ function quoteFieldsCheck(mi, di, ci, vi) {
 // Wires a quote panel: live preview, validation, no duplicate revision with unchanged terms, Enter to send.
 function wireQuote(o) {
   const { c, last, mi, di, ci, vi, go, hint, preview, label } = o;
+  /* ORC: consultant commission on top of each product line's price (lead, 30 Dec 2026). Not on fixed or extra lines; kept out of net margin. */
+  const ol = el('label', null, 'ORC %'), oi = el('input'); oi.type = 'number'; oi.step = 'any'; oi.min = 0; oi.max = 30; oi.value = c.orc_pct != null ? Number(c.orc_pct) : 0;
+  oi.disabled = mi.disabled; oi.title = 'Commission for the consultant, added on top of each product line. It is paid out when the case is won, and is not counted in net margin.'; ol.append(oi);
+  { const row = mi.closest('.qfields'); if (row) row.append(ol); }
+  const orcV = () => { const v = +oi.value; return v > 0 && v <= 30 ? v : 0; };
+  const plain = (pt, m, d) => Math.round((pt.list != null ? pt.list : pt.cost / (1 - (pt.m ?? m) / 100)) * (1 - d / 100));
+  const orcOf = (pt, m, d) => Math.round(plain(pt, m, d) * orcV() / 100);
+  const withOrc = (pt, m, d) => plain(pt, m, d) + orcOf(pt, m, d);
+  const orcNote = el('div', 'note'); orcNote.hidden = true; hint.before(orcNote);
+  if (c.orc_request_pct != null && ['lead'].includes(ME.role)) {
+    const bn = el('div', 'banner'), ok = el('button', 'btn sm', 'Approve'), no = el('button', 'btn ghost sm', 'Decline');
+    bn.append(el('span', null, `ORC asked: ${Number(c.orc_request_pct)}%` + (c.orc_request_note ? ' · ' + c.orc_request_note : '') + '. '), ok, no);
+    const decide = async yes => { const note = yes ? null : prompt('Reason for declining (presales see it):', ''); if (!yes && note === null) return; ok.disabled = no.disabled = true;
+      try { await rpc('qd_orc_decide', { p_case: c.id, p_approve: yes, p_pct: yes ? Number(c.orc_request_pct) : null, p_note: note || null }); toast(yes ? 'ORC approved: ' + Number(c.orc_request_pct) + '%. Re-quote to include it.' : 'ORC request declined'); await refreshAfter(c.id); }
+      catch (e) { ok.disabled = no.disabled = false; alert(e.message); } };
+    ok.onclick = () => decide(true); no.onclick = () => decide(false);
+    (mi.closest('.qfields') || mi).before(bn);
+  }
   vi.min = todayISO();
   if (last && last.margin_pct != null && +mi.value !== +last.margin_pct) { mi.dataset.exact = last.margin_pct; mi.dataset.shown = mi.value; }
   const dial = el('div', 'dial neutral'); dial.hidden = true; hint.before(dial);
@@ -2406,7 +2428,7 @@ function wireQuote(o) {
     });
     hint.before(box);
     // total for a margin and discount, with fixed lines kept at their price
-    const totalAt = (m, d) => o.items(+ci.value || 0).reduce((t, it) => t + it.qty * (it.extra ? it.fixed : FX[it.id] != null ? FX[it.id] : it.parts.reduce((u, pt) => u + Math.round((pt.list != null ? pt.list : pt.cost / (1 - (pt.m ?? m) / 100)) * (1 - d / 100)), 0)), 0);
+    const totalAt = (m, d) => o.items(+ci.value || 0).reduce((t, it) => t + it.qty * (it.extra ? it.fixed : FX[it.id] != null ? FX[it.id] : it.parts.reduce((u, pt) => u + withOrc(pt, m, d), 0)), 0);
     tb.onclick = () => {
       const its = o.items(+ci.value || 0), want = Math.round(+tin.value) * (single && its[0].qty > 1 ? its[0].qty : 1);
       tnote.hidden = false; tnote.className = 'qhint';
@@ -2430,10 +2452,12 @@ function wireQuote(o) {
     o.calc = () => {
       const m = mval(mi) || 0, d = +di.value || 0, y = +ci.value || 0, its = o.items(y); let tot = 0, cost = 0;
       let xt = 0;
-      its.forEach((it, i) => { const each = it.extra ? it.fixed : FX[it.id] != null ? FX[it.id] : it.parts.reduce((u, pt) => u + Math.round((pt.list != null ? pt.list : pt.cost / (1 - (pt.m ?? m) / 100)) * (1 - d / 100)), 0); if (it.extra) xt += each * it.qty;
+      let ot = 0;
+      its.forEach((it, i) => { const each = it.extra ? it.fixed : FX[it.id] != null ? FX[it.id] : it.parts.reduce((u, pt) => u + withOrc(pt, m, d), 0); if (it.extra) xt += each * it.qty;
+        if (!it.extra && FX[it.id] == null) ot += it.qty * it.parts.reduce((u, pt) => u + orcOf(pt, m, d), 0);
         if (rows[i]) { rows[i].each.textContent = '₹' + inr(each) + ' each'; rows[i].each.classList.toggle('fx', FX[it.id] != null); }
         tot += each * it.qty; cost += it.parts.reduce((u, pt) => u + pt.cost, 0) * it.qty; });
-      return { tot, xt, eff: tot - xt > 0 ? (1 - cost / (tot - xt)) * 100 : 0 };
+      return { tot, xt, ot, eff: tot - xt - ot > 0 ? (1 - cost / (tot - xt - ot)) * 100 : 0 };   // ORC is the consultant's, not Cavitak's margin
     };
   }
   const fixedPayload = () => {
@@ -2441,7 +2465,7 @@ function wireQuote(o) {
     const m = mval(mi) || 0, d = +di.value || 0, out = {};
     o.items(+ci.value || 0).forEach(it => { if (FX[it.id] == null) return;
       // a bundled set: storage keeps its normal price, the player takes the rest
-      const rest = it.parts.slice(1).map(pt => [pt.key, Math.round((pt.list != null ? pt.list : pt.cost / (1 - (pt.m ?? m) / 100)) * (1 - d / 100))]);
+      const rest = it.parts.slice(1).map(pt => [pt.key, plain(pt, m, d)]);
       const head = FX[it.id] - rest.reduce((t, x) => t + x[1], 0);
       if (head <= 0) throw new Error(`The fixed price for ${it.name} is below its storage price.`);
       out[it.parts[0].key] = head; rest.forEach(([k2, v]) => { out[k2] = v; }); });
@@ -2449,10 +2473,12 @@ function wireQuote(o) {
   };
   const fxSig = () => JSON.stringify(Object.keys(FX).sort().map(k => [k, FX[k]]));
   const fx0 = fxSig();
-  const sameTerms = () => last && ['quoted', 'revised'].includes(c.status) && fxSig() === fx0 && mval(mi) === +last.margin_pct && +(di.value || 0) === +last.discount_pct && +ci.value === +last.cf && (vi.value || null) === (last.valid_till || null);
+  const sameTerms = () => last && ['quoted', 'revised'].includes(c.status) && fxSig() === fx0 && mval(mi) === +last.margin_pct && +(di.value || 0) === +last.discount_pct && +ci.value === +last.cf && (vi.value || null) === (last.valid_till || null) && orcV() === Number(last.orc_pct || 0);
   const refresh = () => {
     const err = quoteFieldsCheck(mi, di, ci, vi);
-    const cx = !err && o.calc ? o.calc() : null; window.__qx = cx ? cx.xt : 0;
+    const oerr = oi.value !== '' && !(+oi.value >= 0 && +oi.value <= 30) ? 'ORC must be between 0% and 30%.' : ''; oi.classList.toggle('miss', !!oerr);
+    const cx = !err && !oerr && o.calc ? o.calc() : null; window.__qx = cx ? cx.xt : 0; window.__qo = cx ? cx.ot : 0;
+    orcNote.hidden = !(cx && cx.ot > 0); if (cx && cx.ot > 0) orcNote.textContent = `ORC included: ₹${inr(cx.ot)} (${orcV()}%), owed to the consultant when the case is won. Net margin below excludes it.`;
     preview(!err, cx ? cx.tot : null);
     go.textContent = label(+(di.value || 0));
     const same = !err && sameTerms();
@@ -2462,18 +2488,20 @@ function wireQuote(o) {
     const floor = quoteFloor(c.brand, o.items ? o.items(+ci.value || 0) : []);
     o.low = !err && floor > 0 && eff < floor;
     drawDial(dial, eff, floor, !err);
-    hint.textContent = quiet ? 'Enter the margin % to see the quote.' : err || (same ? `Same terms as R${last.revision}. Change a value to issue a new revision.` : '');
+    hint.textContent = quiet ? 'Enter the margin % to see the quote.' : err || oerr || (same ? `Same terms as R${last.revision}. Change a value to issue a new revision.` : '');
     hint.className = 'qhint' + ((err && !quiet) || o.low ? ' bad' : ''); hint.hidden = !hint.textContent;
-    go.disabled = !o.ok || !!err || same || o.busy;
+    go.disabled = !o.ok || !!err || !!oerr || same || o.busy;
   };
-  [mi, di, ci, vi].forEach(i => i.addEventListener('input', () => { o.touched = true; refresh(); }));
+  [mi, di, ci, vi, oi].forEach(i => i.addEventListener('input', () => { o.touched = true; refresh(); }));
   [mi, di, ci, vi].forEach(i => i.addEventListener('keydown', e => { if (e.key === 'Enter' && !go.disabled) { e.preventDefault(); go.click(); } }));
   go.onclick = async () => {
     if (quoteFieldsCheck(mi, di, ci, vi) || o.busy) { o.touched = true; return refresh(); }
     if (o.low && !confirm('The net margin is below your floor. Issue this quote anyway?')) return;
     o.busy = true; go.disabled = true;
     try {
-      const q = await rpc('qd_quote_create_v4', { p_case: c.id, p_margin_pct: mval(mi), p_discount_pct: +(di.value || 0), p_cf: +ci.value, p_valid_till: vi.value || null, p_seen: c.updated_at, p_fixed: fixedPayload() });
+      let seen = c.updated_at;
+      if (orcV() !== Number(c.orc_pct || 0)) { const cc = await rpc('qd_case_orc_set', { p_case: c.id, p_pct: orcV() }); seen = cc.updated_at; c.updated_at = cc.updated_at; c.orc_pct = cc.orc_pct; }
+      const q = await rpc('qd_quote_create_v4', { p_case: c.id, p_margin_pct: mval(mi), p_discount_pct: +(di.value || 0), p_cf: +ci.value, p_valid_till: vi.value || null, p_seen: seen, p_fixed: fixedPayload() });
       DIRTY.rev = false; toast(`Quote R${q.revision} issued · INR ${inr(q.quote_inr)}`); await refreshAfter(c.id); nextWaiting(c.id);
     } catch (e) {
       o.busy = false;
@@ -2814,7 +2842,7 @@ function revRow(x, i, byPresales, brand) {
   const facts = el('div', 'revf'), net = x.net_margin_pct != null ? Number(x.net_margin_pct) : netMargin(x.margin_pct != null ? Number(x.margin_pct) : null, Number(x.discount_pct ?? 0));
   const floor = x.floor_pct != null ? Number(x.floor_pct) : brandFloor(brand);
   if (net != null) { const n = el('span', 'net' + (floor > 0 ? (net < floor ? ' bad' : net < floor + 3 ? ' warn' : ' ok') : ''), 'Net margin ' + net.toFixed(1) + '%'); n.title = floor > 0 ? 'Floor ' + floor + '%' : ''; facts.append(n); }
-  [['Margin', x.margin_pct != null ? +Number(x.margin_pct).toFixed(2) + '%' : '–'], ['Discount', +Number(x.discount_pct ?? 0).toFixed(2) + '%'], ['CF', x.cf ?? '–']].forEach(([k, v]) => facts.append(el('span', null, k + ' ' + v)));
+  [['Margin', x.margin_pct != null ? +Number(x.margin_pct).toFixed(2) + '%' : '–'], ['Discount', +Number(x.discount_pct ?? 0).toFixed(2) + '%'], ['CF', x.cf ?? '–']].concat(Number(x.orc_pct) > 0 ? [['ORC', +Number(x.orc_pct).toFixed(2) + '% · INR ' + inr(x.orc_inr || 0)]] : []).forEach(([k, v]) => facts.append(el('span', null, k + ' ' + v)));
   d.append(t, el('b', 'reva', 'INR ' + inr(x.quote_inr != null ? x.quote_inr : x.landing_inr)), facts); return d;
 }
 async function openView(id) {
@@ -2941,7 +2969,7 @@ async function openReview(id) {
     const tot = el('div', 'total qtotal'), tv = el('b'); tot.append(el('span', null, 'Quote, INR'), tv); qp.append(tot);
     const preview = (ok, F) => {
       const x = Number(b.list_usd), y = +ci.value || 0, z = mval(mi) || 0, d = +di.value || 0, land = x * y, pre = land / (1 - z / 100), fin = F != null ? F : pre * (1 - d / 100);
-      sx.textContent = usd(x); sl.textContent = inr(land); sm.textContent = ok ? inr(pre) : '-'; { const X = +(window.__qx || 0), dd = pre - (fin - X); sd.textContent = ok ? (dd >= 0 ? '− ' + inr(dd) : '+ ' + inr(-dd)) + ' (' + +d.toFixed(2) + '%)' + (X ? ' · extra lines + ' + inr(X) : '') : '-'; } tv.textContent = ok ? inr(fin) : '-';
+      sx.textContent = usd(x); sl.textContent = inr(land); sm.textContent = ok ? inr(pre) : '-'; { const X = +(window.__qx || 0), O = +(window.__qo || 0), dd = pre - (fin - X - O); sd.textContent = ok ? (dd >= 0 ? '− ' + inr(dd) : '+ ' + inr(-dd)) + ' (' + +d.toFixed(2) + '%)' + (X ? ' · extra lines + ' + inr(X) : '') + (O ? ' · ORC + ' + inr(O) : '') : '-'; } tv.textContent = ok ? inr(fin) : '-';
     };
     if (last) qp.append(el('div', 'note', `R${last.revision}: INR ${inr(last.quote_inr != null ? last.quote_inr : last.landing_inr)} · margin ${last.margin_pct != null ? last.margin_pct : '-'}% · discount ${last.discount_pct}% · CF ${last.cf}`));
     const hint = el('div', 'qhint'); hint.hidden = true; qp.append(hint);
@@ -3549,6 +3577,13 @@ function bsQuoteTable(lines, total, state, st, bill) {
 }
 function drawBsQuote() {
   drawBsQuoteBody(); if (!BS || !BS.id) return;
+  // An ORC the lead approved after the last quote: presales re-issue the quote to include it
+  if (ME.role === 'presales' && BS.cq && ['quoted', 'revised'].includes(BS.status) && Number(BS.orc_pct || 0) !== Number(BS.cq.orc_pct || 0)) {
+    const bn = el('div', 'banner'), b = el('button', 'btn sm', 'Update quote');
+    bn.append(el('span', null, Number(BS.orc_pct || 0) ? `ORC of ${Number(BS.orc_pct)}% approved. Update the quote to include it before sending. ` : 'The ORC was removed. Update the quote before sending. '), b);
+    b.onclick = async () => { b.disabled = true; try { const q = await rpc('qd_bs_quote_self', { p_case: BS.id }); toast('Quote R' + q.revision + ' issued: ₹' + inr(q.quote_inr)); await openBsEditor(BS.id, 'quote'); } catch (x) { alert(x.message); b.disabled = false; } };
+    $('bQuote').prepend(bn);
+  }
   if (ME.role === 'presales' && ['quoted', 'revised'].includes(BS.status) && !bsDirty()) { const s = el('div', 'sub'); s.append(closeForm(BS)); $('bQuote').append(s); }
   else if (BS.id && ['draft', 'returned'].includes(BS.status) && !BS.cq) { const s = el('div', 'sub'); s.append(closeForm(BS)); $('bQuote').append(s); }
   if (closedNote(BS)) $('bQuote').append(closedNote(BS));
@@ -3731,7 +3766,7 @@ async function openAdmin() {
   $('sGst').value = SET.gst_rate; $('sState').value = SET.billing_state; $('sValid').value = SET.valid_days; $('sCf').value = SET.bs_cf; $('sMargin').value = SET.bs_margin;
   $('sPay').value = SET.payment_terms || ''; $('sDel').value = SET.delivery_terms || ''; $('sFloorTv').value = SET.margin_floor_tvone ?? 0; $('sFloorBs').value = SET.margin_floor_bs ?? 0; $('sFloorGh').value = SET.margin_floor_gh ?? 0; $('sTvCf').value = SET.tvone_cf ?? ''; $('sCmsM').value = SET.cms_margin ?? ''; $('sCmsCf').value = SET.cms_cf ?? ''; $('sFloorCms').value = SET.margin_floor_cms ?? '';
   show('vAdmin'); setTab('none'); route('admin'); LASTHASH = location.hash;
-  drawMissing(); drawPeople(); drawMargins(); drawGhPrices(); drawErrors(); drawEos(); drawPartners(); drawTerms(); adminIndex();
+  drawMissing(); drawPeople(); drawMargins(); drawOrc(); drawGhPrices(); drawErrors(); drawEos(); drawPartners(); drawTerms(); adminIndex();
 }
 /* ---------- Admin: quote terms (warranty per brand, HSN/SAC per item group) ---------- */
 const TERMF = [['wBs', 'warranty', 'brightsign'], ['wTv', 'warranty', 'tvone'], ['wGh', 'warranty', 'greenhippo'], ['hPlayer', 'hsn', 'player'], ['hStorage', 'hsn', 'storage'], ['hProc', 'hsn', 'processor'], ['hServer', 'hsn', 'server'], ['hSoft', 'hsn', 'software']];
@@ -3913,6 +3948,8 @@ const HIST = {
   quote_self: x => `Instant quote R${x.detail.revision} · INR ${inr(x.detail.quote_inr)}` + (Number(x.detail.discount_pct) > 0 ? ` · ${Number(x.detail.discount_pct)}% discount kept` : ''),
   discount_requested: x => `Asked for ${Number(x.detail.pct)}% discount` + (x.detail.note ? ': ' + x.detail.note : ''),
   discount_withdrawn: () => 'Discount request withdrawn', discount_declined: x => 'Discount declined' + (x.detail.note ? ': ' + x.detail.note : ''),
+  orc_set: x => 'ORC set to ' + Number(x.detail && x.detail.pct || 0) + '%', orc_requested: x => 'ORC asked: ' + Number(x.detail && x.detail.pct) + '%' + (x.detail && x.detail.note ? ' · ' + x.detail.note : ''),
+  orc_approved: x => 'ORC approved: ' + Number(x.detail && x.detail.pct) + '%', orc_declined: x => 'ORC not approved' + (x.detail && x.detail.note ? ': ' + x.detail.note : ''),
   returned: x => 'Returned to presales' + (x.detail.note ? ': ' + x.detail.note : ''),
   closed: x => 'Closed as ' + x.detail.outcome + (x.detail.category ? ' · ' + x.detail.category : '') + (x.detail.competitor ? ' · vs ' + x.detail.competitor : '') + (x.detail.competitor_price ? ' at INR ' + inr(x.detail.competitor_price) : '') + (x.detail.reason ? ' · ' + x.detail.reason : ''),
   follow_up_set: x => x.detail.date ? 'Follow-up set for ' + fdate(x.detail.date) : 'Follow-up cleared',
@@ -3930,9 +3967,26 @@ function discReq(c, after) {
     catch (e) { alert(e.message); go.disabled = false; } };
   r.append(p, why, go); w.append(el('h3', null, 'Need a better price?'), el('p', 'note', 'Ask the product lead for a discount on this quote. The current quote stays valid meanwhile.'), r); return w;
 }
+// Presales ask for ORC (consultant commission) on their own open case; the lead approves or declines (lead, 30 Dec 2026)
+function orcReq(c, after) {
+  if (!ME || ME.role !== 'presales' || !c || !c.id || c.archived || ['won', 'lost'].includes(c.status)) return null;
+  const w = el('div', 'list');
+  w.append(el('h3', null, 'ORC for a consultant'));
+  if (c.orc_request_pct != null) { w.append(el('p', 'note', `ORC asked: ${Number(c.orc_request_pct)}%` + (c.orc_request_note ? ' · ' + c.orc_request_note : '') + '. Waiting for the product lead.')); return w; }
+  if (c.orc_pct != null) w.append(el('p', 'note', `ORC on this case: ${Number(c.orc_pct)}%. It is added on top of the product prices on the next quote. Ask again to change it.`));
+  else w.append(el('p', 'note', 'If a consultant gets a commission (ORC) when the order comes to us, ask for it here. Once approved, it is added on top of the product prices in the quote and never printed.'));
+  const r = el('div', 'row'), p = el('input'), why = el('input'), go = el('button', 'btn sec sm', 'Ask for ORC');
+  p.type = 'number'; p.min = 0.5; p.max = 30; p.step = 0.5; p.placeholder = '%'; p.style.maxWidth = '90px'; p.setAttribute('aria-label', 'ORC %');
+  why.type = 'text'; why.maxLength = 300; why.placeholder = 'Consultant and why'; why.setAttribute('aria-label', 'Consultant and reason');
+  go.type = 'button'; go.onclick = async () => { go.disabled = true;
+    try { await rpc('qd_orc_request', { p_case: c.id, p_pct: +p.value, p_note: why.value.trim() }); toast('ORC request sent to the product lead'); c.orc_request_pct = +p.value; c.orc_request_note = why.value.trim(); if (after) after(); }
+    catch (e) { alert(e.message); go.disabled = false; } };
+  r.append(p, why, go); w.append(r); return w;
+}
 function caseTools(c, after) {
   const w = el('div', 'sub');
   { const dq = discReq(c, after); if (dq) w.append(dq); }
+  { const oq = orcReq(c, after); if (oq) w.append(oq); }
   if (['quoted', 'revised'].includes(c.status)) {
     w.append(el('h3', null, 'Next follow-up'));
     const r = el('div', 'row'), i = el('input'), sv = el('button', 'btn ghost sm', 'Save'), cl = el('button', 'btn ghost sm', 'Clear');
@@ -4007,7 +4061,13 @@ function closeForm(c) {
   const pvn = el('p', 'note', qv ? `Last quote: INR ${inr(qv)} before GST.` : ''); pvn.hidden = !qv;
   if (qv) pval.placeholder = String(Math.round(qv));
   const pr = el('div', 'mgk'); pr.append(pdl, pvl);
+  // ORC owed to the consultant, saved with the PO (lead, 30 Dec 2026). Presales: taken from the last quote. Lead: may change it.
+  const orcLast = Number((c.cq && c.cq.orc_inr) ?? c.orc_last_inr ?? 0) || 0;
+  const ool = el('label', null, 'ORC owed, INR (optional)'), oin = el('input'); oin.type = 'number'; oin.min = '0'; oin.inputMode = 'decimal'; ool.append(oin);
+  oin.placeholder = orcLast ? String(Math.round(orcLast)) : 'Blank: from the last quote';
   po.append(el('h3', null, 'Partner\'s purchase order'), pnl, pr, pvn);
+  if (ME && ME.role === 'lead') po.append(ool, el('p', 'note', 'Leave blank to save the ORC from the last quote. Type 0 if no ORC is owed.'));
+  else if (orcLast) po.append(el('p', 'note', `ORC of INR ${inr(orcLast)} from the last quote is recorded with this order.`));
   const err = el('div', 'err'); err.hidden = true;
   const go = el('button', 'btn', 'Close case');
   const pick = o => {
@@ -4032,8 +4092,8 @@ function closeForm(c) {
       if (qv && (+pval.value > qv * 1.5 || +pval.value < qv * 0.5) && !confirm(`The PO value INR ${inr(+pval.value)} is far from the last quote INR ${inr(qv)} (both before GST). Close as won anyway?`)) return;
     }
     go.disabled = true;
-    try { await rpc('qd_case_close_v3', { p_case: c.id, p_outcome: outcome, p_category: cat.value, p_competitor: comp.value.trim() || null, p_competitor_price: +price.value > 0 ? +price.value : null, p_reason: note.value.trim() || null,
-        p_po_no: outcome === 'won' ? pno.value.trim() : null, p_po_date: outcome === 'won' ? pdt.value : null, p_po_value: outcome === 'won' ? +pval.value : null });
+    try { await rpc('qd_case_close_v4', { p_case: c.id, p_outcome: outcome, p_category: cat.value, p_competitor: comp.value.trim() || null, p_competitor_price: +price.value > 0 ? +price.value : null, p_reason: note.value.trim() || null,
+        p_po_no: outcome === 'won' ? pno.value.trim() : null, p_po_date: outcome === 'won' ? pdt.value : null, p_po_value: outcome === 'won' ? +pval.value : null, p_orc_inr: outcome === 'won' && ME.role === 'lead' && oin.value !== '' ? +oin.value : null });
       DIRTY.rev = false; toast('Case closed as ' + outcome); await afterClose(c); if (outcome === 'won') celebrate(c); }
     catch (e) { err.hidden = false; err.textContent = e.message; go.disabled = false; }
   };
@@ -4115,6 +4175,28 @@ new MutationObserver(stepSoon).observe(document.body, { attributes: true, attrib
 
 /* ---------- Margin tracking (lead) ---------- */
 document.addEventListener('change', e => { if (e.target && e.target.id === 'mgDays') drawMargins(); });
+let ORC_ROWS = [];
+async function drawOrc() {
+  const box = $('orcBox'); box.replaceChildren(el('p', 'note', 'Loading…'));
+  try { ORC_ROWS = await rpc('qd_orc_report'); } catch (e) { box.replaceChildren(el('div', 'err', e.message)); return; }
+  box.replaceChildren(); const tot = ORC_ROWS.reduce((t, r) => t + Number(r.orc_inr || 0), 0);
+  $('orcCount').textContent = ORC_ROWS.length ? `INR ${inr(tot)} on ${ORC_ROWS.length} order${ORC_ROWS.length > 1 ? 's' : ''}` : 'none';
+  $('orcXl').disabled = !ORC_ROWS.length;
+  if (!ORC_ROWS.length) { box.append(el('p', 'note', 'No won case has ORC yet.')); return; }
+  const t = el('table', 'mg'), h = el('tr'); ['Case', 'Partner', 'End customer', 'PO no', 'PO date', 'PO value, INR', 'ORC, INR'].forEach(x => h.append(el('th', null, x))); t.append(h);
+  ORC_ROWS.forEach(r => { const tr = el('tr'), a = el('a', null, r.case_no); a.href = '#case/' + r.case_id; const td = el('td'); td.append(a, el('div', 'note', r.project));
+    tr.append(td, el('td', null, r.partner || '-'), el('td', null, r.end_customer || '-'), el('td', null, r.po_no || '-'), el('td', null, r.po_date ? fdate(r.po_date) : '-'), el('td', 'num', r.po_value != null ? inr(r.po_value) : '-'), el('td', 'num', inr(r.orc_inr))); t.append(tr); });
+  const sc = el('div', 'tscroll'); sc.append(t); box.append(sc);
+}
+$('orcXl').onclick = async () => { const b = $('orcXl'); b.disabled = true;
+  try { await need('exceljs'); const wb = new ExcelJS.Workbook(), ws = wb.addWorksheet('ORC owed', { views: [{ state: 'frozen', ySplit: 1 }] });
+    const cols = [['Case no', 'case_no', 22], ['Brand', r => BRAND[r.brand] || r.brand, 11], ['Project', 'project', 30], ['Partner', 'partner', 26], ['End customer', 'end_customer', 24], ['Presales', 'presales', 18],
+      ['PO number', 'po_no', 18], ['PO date', r => r.po_date ? new Date(r.po_date) : null, 12], ['PO value INR (ex GST)', r => r.po_value != null ? Number(r.po_value) : null, 18], ['ORC %', r => r.orc_pct != null ? Number(r.orc_pct) / 100 : null, 8], ['ORC INR', r => Number(r.orc_inr), 14]];
+    ws.columns = cols.map(([hd, , w]) => ({ header: hd, width: w })); ORC_ROWS.forEach(r => ws.addRow(cols.map(([, f]) => typeof f === 'function' ? f(r) : (r[f] ?? null))));
+    const n = ORC_ROWS.length; ws.addRow(['Total', null, null, null, null, null, null, null, { formula: `SUM(I2:I${n + 1})` }, null, { formula: `SUM(K2:K${n + 1})` }]).font = { bold: true };
+    xlHead(ws.getRow(1)); ws.eachRow((r, i) => { if (i > 1) r.eachCell(cl => { if (cl.value instanceof Date) cl.numFmt = 'dd-mmm-yy'; else if (cl.col === 10) cl.numFmt = '0.0%'; else if (cl.col >= 9) cl.numFmt = INRFMT; }); });
+    xlFont(wb); await saveWb(wb, `Quote_Desk_ORC_owed_${todayISO()}.xlsx`); }
+  catch (e) { alert('Could not export: ' + e.message); } finally { b.disabled = !ORC_ROWS.length; } };
 async function drawMargins() {
   const box = $('mgBox'); box.replaceChildren(el('p', 'note', 'Loading…'));
   let rows; try { rows = await rpc('qd_margin_report', { p_days: +$('mgDays').value || 90 }); } catch (e) { box.replaceChildren(el('div', 'err', e.message)); return; }
@@ -4448,7 +4530,7 @@ function reviewGh(r, pane, host) {
   const preview = (ok, F) => {
     const y = +ci.value || 0, z = mval(mi) || 0, d = +di.value || 0, x = Number(b.list_usd || 0), land = x * y + Number(b.list_inr || 0), unit = l => l.list_inr != null ? Number(l.list_inr) : (l.inr_each != null ? Number(l.inr_each) : Number(l.usd_each) * y) / (1 - z / 100), pre = (b.lines || []).reduce((s3, l) => s3 + Math.round(unit(l)) * l.qty, 0);   // standard price (fixed selling price or cost with margin), rounded per unit like the quote
     const fin = F != null ? F : (b.lines || []).reduce((s2, l) => s2 + Math.round((l.inr_each != null ? Number(l.inr_each) : Number(l.usd_each) * y) / (1 - z / 100) * (1 - d / 100)) * l.qty, 0);
-    sx.textContent = usd(x); sl.textContent = inr(land); sm.textContent = ok ? inr(pre) : '-'; { const X = +(window.__qx || 0), dd = pre - (fin - X); sd.textContent = ok ? (dd >= 0 ? '− ' + inr(dd) : '+ ' + inr(-dd)) + ' (' + +d.toFixed(2) + '%)' + (X ? ' · extra lines + ' + inr(X) : '') : '-'; } tv.textContent = ok ? inr(fin) : '-';
+    sx.textContent = usd(x); sl.textContent = inr(land); sm.textContent = ok ? inr(pre) : '-'; { const X = +(window.__qx || 0), O = +(window.__qo || 0), dd = pre - (fin - X - O); sd.textContent = ok ? (dd >= 0 ? '− ' + inr(dd) : '+ ' + inr(-dd)) + ' (' + +d.toFixed(2) + '%)' + (X ? ' · extra lines + ' + inr(X) : '') + (O ? ' · ORC + ' + inr(O) : '') : '-'; } tv.textContent = ok ? inr(fin) : '-';
   };
   if (last) qp.append(el('div', 'note', `R${last.revision}: INR ${inr(last.quote_inr)} · margin ${+Number(last.margin_pct).toFixed(2)}% · discount ${+Number(last.discount_pct).toFixed(2)}% · CF ${last.cf}`));
   if (!b.ok && b.missing_prices && b.missing_prices.length) qp.append(el('div', 'banner', 'Set the buy price in Admin → Green Hippo prices for: ' + b.missing_prices.join(', ')));
@@ -4572,7 +4654,7 @@ function reviewBs(r, pane, host) {
     const y = +ci.value || 0, z = mval(mi) || 0, d = +di.value || 0, x = Number(b.list_usd), land = x * y + Number(b.list_inr || 0), unit = l => l.list_inr != null ? Number(l.list_inr) : (l.inr_each != null ? Number(l.inr_each) : Number(l.usd_each) * y) / (1 - (l.m ?? z) / 100), pre = (b.lines || []).reduce((s3, l) => s3 + Math.round(unit(l)) * l.qty, 0);   // standard price (fixed selling price or cost with margin), rounded per unit like the quote
     // same rounding as the server: each unit price rounded to the rupee, then times quantity; INR (CMS) lines take no CF
     const fin = F != null ? F : (b.lines || []).reduce((s, l) => s + Math.round(unit(l) * (1 - d / 100)) * l.qty, 0);
-    sx.textContent = usd(x); sl.textContent = inr(land); sm.textContent = ok ? inr(pre) : '-'; { const X = +(window.__qx || 0), dd = pre - (fin - X); sd.textContent = ok ? (dd >= 0 ? '− ' + inr(dd) : '+ ' + inr(-dd)) + ' (' + +d.toFixed(2) + '%)' + (X ? ' · extra lines + ' + inr(X) : '') : '-'; } tv.textContent = ok ? inr(fin) : '-';
+    sx.textContent = usd(x); sl.textContent = inr(land); sm.textContent = ok ? inr(pre) : '-'; { const X = +(window.__qx || 0), O = +(window.__qo || 0), dd = pre - (fin - X - O); sd.textContent = ok ? (dd >= 0 ? '− ' + inr(dd) : '+ ' + inr(-dd)) + ' (' + +d.toFixed(2) + '%)' + (X ? ' · extra lines + ' + inr(X) : '') + (O ? ' · ORC + ' + inr(O) : '') : '-'; } tv.textContent = ok ? inr(fin) : '-';
   };
   if (last) qp.append(el('div', 'note', `R${last.revision}: INR ${inr(last.quote_inr)} · margin ${+Number(last.margin_pct).toFixed(2)}% · discount ${+Number(last.discount_pct).toFixed(2)}% · CF ${last.cf}`));
   const hint = el('div', 'qhint'); hint.hidden = true; qp.append(hint);
