@@ -960,7 +960,7 @@ section.enter>:nth-child(2){animation-delay:.03s}section.enter>:nth-child(3){ani
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v4.0.0';
+const APP_VERSION = 'v4.0.1';
 const CMS_CLOUD_ONLY = ['brightsign'];   // CMS vendors not offered on-premise
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
@@ -1620,8 +1620,11 @@ const waitT = c => (c.brand === 'brightsign' && c.disc_requested_at) ? c.disc_re
 const ageDays = t => t ? Math.max(0, Math.floor((Date.now() - new Date(t)) / DAY)) : 0;
 const ageChip = d => el('span', 'chip ' + (d >= 4 ? 'bad' : d >= 2 ? 'warn' : 'mut'), d === 0 ? 'today' : d + 'd waiting');
 const lakh = n => n >= 1e7 ? (n / 1e7).toFixed(2) + ' Cr' : (n / 1e5).toFixed(1) + ' L';
-let SEARCH = '', OPEN = {}, CUR = null;
-$('search').addEventListener('input', e => { SEARCH = e.target.value; drawList(); });
+// The search is kept for this browser tab, so a refresh keeps the same filtered list beside the open case
+const ssGet = k => { try { return sessionStorage.getItem(k) || ''; } catch (e) { return ''; } }, ssSet = (k, v) => { try { v ? sessionStorage.setItem(k, v) : sessionStorage.removeItem(k); } catch (e) { } };
+let SEARCH = ssGet('qd_search'), OPEN = {}, CUR = null;
+$('search').value = SEARCH;
+$('search').addEventListener('input', e => { SEARCH = e.target.value; ssSet('qd_search', SEARCH); drawList(); });
 function drawList() {
   const lead = LEADISH(), q = SEARCH.trim().toLowerCase();
   const rows = CASES.filter(c => !q || [c.project_name, c.partner_name, c.case_no, c.presales, c.territory, c.end_customer, c.tender_no].join(' ').toLowerCase().includes(q));
