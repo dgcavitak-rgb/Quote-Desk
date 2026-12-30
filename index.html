@@ -617,14 +617,17 @@ section.enter>:nth-child(2){animation-delay:.03s}section.enter>:nth-child(3){ani
 .case .r2 .note{flex:0 1 auto;min-width:0}
 .case .nx{display:inline-flex;align-items:baseline;gap:4px;white-space:nowrap}.case .nx small{font:500 12px var(--body);color:var(--mute)}.case .nx b{font:600 12.5px var(--body);font-variant-numeric:tabular-nums}
 .case .nx b.ok{color:var(--ok)}.case .nx b.bad{color:var(--bad)}.case .nx b.warn{color:var(--warn)}
-.lpills{padding:2px 0}.lpills .pn{font-variant-numeric:tabular-nums;opacity:.75}
+.lpills{padding:2px 0;flex-wrap:wrap}
+.lpills .psep{width:1px;align-self:stretch;margin:4px 4px;background:var(--line)}
+.lpills .bpill.tvone[aria-pressed=true]{background:var(--tv);border-color:var(--tv)}.lpills .bpill.brightsign[aria-pressed=true]{background:var(--bs);border-color:var(--bs)}.lpills .bpill.greenhippo[aria-pressed=true]{background:var(--gh);border-color:var(--gh)}.lpills .pn{font-variant-numeric:tabular-nums;opacity:.75}
 @media (min-width:900px){.split.lead .qact{display:none}}
 .paneacts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-left:auto}
 .paneacts .btn.wa{background:#157a40;border-color:#157a40;color:#fff}.paneacts .btn.wa:hover{background:#0f6634}
 .phead2>.row:first-child{align-items:flex-start;row-gap:10px}
 .phead2>.row:first-child>.row{flex-wrap:wrap;row-gap:4px}
 .phead2 h2{font-size:22px}
-.ptiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.ptiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.phead2>.chip{align-self:flex-start}
 .ptile{display:flex;flex-direction:column;gap:6px;min-width:0;padding:14px 16px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg);animation:rise .3s var(--ease) both}
 .ptile:nth-child(2){animation-delay:.04s}.ptile:nth-child(3){animation-delay:.08s}.ptile:nth-child(4){animation-delay:.12s}
 .ptile>small{font:600 12px var(--body);color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -988,7 +991,7 @@ section.enter>:nth-child(2){animation-delay:.03s}section.enter>:nth-child(3){ani
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v4.1.1';
+const APP_VERSION = 'v4.2.0';
 const CMS_CLOUD_ONLY = ['brightsign'];   // CMS vendors not offered on-premise
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
@@ -1650,27 +1653,28 @@ const ageChip = d => el('span', 'chip ' + (d >= 4 ? 'bad' : d >= 2 ? 'warn' : 'm
 const lakh = n => n >= 1e7 ? (n / 1e7).toFixed(2) + ' Cr' : (n / 1e5).toFixed(1) + ' L';
 // The search is kept for this browser tab, so a refresh keeps the same filtered list beside the open case
 const ssGet = k => { try { return sessionStorage.getItem(k) || ''; } catch (e) { return ''; } }, ssSet = (k, v) => { try { v ? sessionStorage.setItem(k, v) : sessionStorage.removeItem(k); } catch (e) { } };
-let SEARCH = ssGet('qd_search'), OPEN = {}, CUR = null, LFILT = 'all';
+let SEARCH = ssGet('qd_search'), OPEN = {}, CUR = null, LFILT = 'all', LBRAND = ssGet('qd_brand') || 'all';
 // short names for the filter pills (the group headings keep their full names)
 const PILL_NAMES = { 'Waiting for you': 'Waiting', 'Follow up today': 'Follow up', 'Follow-up due': 'Follow up', 'Quoted · awaiting outcome': 'Quoted', 'Returned to presales': 'Returned', 'With the product lead': 'With lead', 'With product lead': 'With lead', 'Being prepared': 'Drafts', 'Needs your action': 'To do' };
 $('search').value = SEARCH;
 $('search').addEventListener('input', e => { SEARCH = e.target.value; ssSet('qd_search', SEARCH); drawList(); });
 function drawList() {
   const lead = LEADISH(), q = SEARCH.trim().toLowerCase();
-  const rows = CASES.filter(c => !q || [c.project_name, c.partner_name, c.case_no, c.presales, c.territory, c.end_customer, c.tender_no].join(' ').toLowerCase().includes(q));
+  const rows = CASES.filter(c => LBRAND === "all" || c.brand === LBRAND).filter(c => !q || [c.project_name, c.partner_name, c.case_no, c.presales, c.territory, c.end_customer, c.tender_no].join(' ').toLowerCase().includes(q));
+  const BC = CASES.filter(c => LBRAND === 'all' || c.brand === LBRAND);   // the figures follow the brand filter
   const k = $('kpis'); k.hidden = false; k.className = lead ? 'k4' : 'k3';
   if (lead) {
-    const need = CASES.filter(c => c.status === 'submitted'), oldest = need.length ? Math.max(...need.map(c => ageDays(waitT(c)))) : 0;
-    const pipe = CASES.filter(c => ['quoted', 'revised'].includes(c.status)).reduce((s, c) => s + Number(c.quote_inr || 0), 0);
-    const cut = Date.now() - 90 * DAY, cl = CASES.filter(c => ['won', 'lost'].includes(c.status) && c.closed_at && new Date(c.closed_at) > cut), won = cl.filter(c => c.status === 'won').length;
-    k.replaceChildren(kpi(need.length, need.length ? `Waiting · oldest ${oldest}d` : 'Waiting'), kpi(CASES.filter(c => c.status === 'returned').length, 'Returned'),
+    const need = BC.filter(c => c.status === 'submitted'), oldest = need.length ? Math.max(...need.map(c => ageDays(waitT(c)))) : 0;
+    const pipe = BC.filter(c => ['quoted', 'revised'].includes(c.status)).reduce((s, c) => s + Number(c.quote_inr || 0), 0);
+    const cut = Date.now() - 90 * DAY, cl = BC.filter(c => ['won', 'lost'].includes(c.status) && c.closed_at && new Date(c.closed_at) > cut), won = cl.filter(c => c.status === 'won').length;
+    k.replaceChildren(kpi(need.length, need.length ? `Waiting · oldest ${oldest}d` : 'Waiting'), kpi(BC.filter(c => c.status === 'returned').length, 'Returned'),
       kpi(pipe ? lakh(pipe) : '0', 'Open pipeline, INR'), kpi(cl.length ? Math.round(won / cl.length * 100) + '%' : '—', 'Win rate, 90 days'));
   } else if (VIEWER()) {
-    const open = CASES.filter(c => ['quoted', 'revised'].includes(c.status)), pipe = open.reduce((s, c) => s + Number(c.sell_inr || 0), 0);
-    const cut = Date.now() - 90 * DAY, cl = CASES.filter(c => ['won', 'lost'].includes(c.status) && c.closed_at && new Date(c.closed_at) > cut), won = cl.filter(c => c.status === 'won').length;
-    k.className = 'k4'; k.replaceChildren(kpi(CASES.filter(c => !['won', 'lost'].includes(c.status)).length, 'Open cases'), kpi(open.length, 'Quoted'), kpi(pipe ? lakh(pipe) : '0', 'Open pipeline, INR'), kpi(cl.length ? Math.round(won / cl.length * 100) + '%' : '—', 'Win rate, 90 days'));
+    const open = BC.filter(c => ['quoted', 'revised'].includes(c.status)), pipe = open.reduce((s, c) => s + Number(c.sell_inr || 0), 0);
+    const cut = Date.now() - 90 * DAY, cl = BC.filter(c => ['won', 'lost'].includes(c.status) && c.closed_at && new Date(c.closed_at) > cut), won = cl.filter(c => c.status === 'won').length;
+    k.className = 'k4'; k.replaceChildren(kpi(BC.filter(c => !['won', 'lost'].includes(c.status)).length, 'Open cases'), kpi(open.length, 'Quoted'), kpi(pipe ? lakh(pipe) : '0', 'Open pipeline, INR'), kpi(cl.length ? Math.round(won / cl.length * 100) + '%' : '—', 'Win rate, 90 days'));
   } else {
-    k.replaceChildren(kpi(CASES.filter(c => ['draft', 'returned'].includes(c.status)).length, 'To do'), kpi(CASES.filter(c => c.status === 'submitted').length, 'With lead'), kpi(CASES.filter(c => ['quoted', 'revised'].includes(c.status)).length, 'Quoted'));
+    k.replaceChildren(kpi(BC.filter(c => ['draft', 'returned'].includes(c.status)).length, 'To do'), kpi(BC.filter(c => c.status === 'submitted').length, 'With lead'), kpi(BC.filter(c => ['quoted', 'revised'].includes(c.status)).length, 'Quoted'));
   }
   if (VIEWER()) $('notice').hidden = true; else drawNotice(lead);
   const by = st => rows.filter(c => st.includes(c.status));
@@ -1700,7 +1704,14 @@ function drawList() {
   const shown = groups.filter(g => g[2].length); if (LFILT !== 'all' && !shown.some(g => g[0] === LFILT)) LFILT = 'all';
   { const pills = $('filters'); pills.hidden = !CASES.length || shown.length < 2; pills.className = 'filters lpills'; pills.setAttribute('role', 'group'); pills.setAttribute('aria-label', 'Show');
     const pill = (k, t, n) => { const b = el('button', null, t + ' '), x = el('span', 'pn', String(n)); b.append(x); b.type = 'button'; b.setAttribute('aria-pressed', String(LFILT === k)); b.onclick = () => { LFILT = k; drawList(); }; return b; };
-    pills.replaceChildren(pill('all', 'All', rows.length), ...shown.map(([k, t, it]) => pill(k, PILL_NAMES[t] || t, it.length))); }
+    pills.replaceChildren(pill('all', 'All', rows.length), ...shown.map(([k, t, it]) => pill(k, PILL_NAMES[t] || t, it.length)));
+    // brand filter: only the brands that have cases
+    const brands = ['tvone', 'brightsign', 'greenhippo'].filter(b => CASES.some(c => c.brand === b));
+    if (brands.length > 1 || LBRAND !== 'all') {
+      const bp = (k, t) => { const b = el('button', 'bpill' + (k !== 'all' ? ' ' + k : ''), t + ' '); b.append(el('span', 'pn', String(CASES.filter(c => k === 'all' || c.brand === k).length))); b.type = 'button'; b.setAttribute('aria-pressed', String(LBRAND === k)); b.onclick = () => { LBRAND = k; ssSet('qd_brand', k === 'all' ? '' : k); drawList(); }; return b; };
+      pills.append(el('span', 'psep'), bp('all', 'All brands'), ...brands.map(b => bp(b, BRAND_NAMES[b] || b)));
+      pills.hidden = !CASES.length;
+    } }
   if (!CASES.length) { const e = el('div', 'card empty'); e.append(art('cases', ''), el('b', null, 'No cases yet'), el('span', 'note', lead ? 'Presales cases appear here when they start them.' : 'Tap New case to start your first quote.')); list.append(e); }
   const GH_IC = { need: 'inbox', fol: 'bell', quoted: 'filecheck', returned: 'undo', drafts: 'pencil', closed: 'folder', act: 'alert', rev: 'send', q: 'filecheck' };
   groups.forEach(([key, title, items, def]) => {
@@ -2917,7 +2928,7 @@ async function openView(id) {
   if (seq !== REVSEQ) return;
   route('case/' + id); LASTHASH = location.hash;
   show('vList'); ['kpis', 'search', 'notice', 'listHead'].forEach(i => $(i).hidden = true); $('filters').hidden = true;
-  const host = $('cases'), c = r.case, cq = r.customer_quote, root = el('div', 'list');
+  const host = $('cases'), c = r.case, cq = r.customer_quote, root = el('div', 'rv'), VH = el('div', 'list rvh'), VB = el('div', 'list rvbody');
   const back = el('button', 'btn ghost sm', 'Back to cases'); back.style.alignSelf = 'flex-start'; back.onclick = guarded(loadCases);
   const head = el('div', 'card'), t = el('div', 'row between'), h = el('h2'); h.append(brandChip(c.brand), document.createTextNode(' ' + c.project_name));
   t.append(h, chip(c.status)); head.append(t, el('div', 'note', `${c.partner_name || 'Direct (no partner)'}${c.partner_state ? ' (' + c.partner_state + ')' : ''} · ${c.case_no} · ${r.presales_name || ''}`));
@@ -2925,7 +2936,7 @@ async function openView(id) {
   if (c.tender_no || c.gem) head.append(artRow('tender', [el('b', null, c.gem ? 'GeM bid' : 'Tender'), [c.tender_no, c.bid_due ? 'due ' + fdate(c.bid_due) : null].filter(Boolean).join(' · ') || null], 'sm'));
   if (c.follow_up && ['quoted', 'revised'].includes(c.status)) head.append(el('div', 'note', 'Next follow-up: ' + fdate(c.follow_up)));
   head.append(el('span', 'chip', 'View only'));
-  root.append(back, head);
+  VH.append(back, head);
   const q = el('div', 'card');
   if (cq) {
     q.append(quoteHead(c, cq, 'Quote'));
@@ -2937,12 +2948,12 @@ async function openView(id) {
     if (g.childElementCount) q.append(g);
   } else q.append(el('h2', null, 'Quote'), el('p', 'note', c.status === 'submitted' ? 'With the product lead for pricing.' : 'Presales is still preparing this case.'));
   const cn = closedNote(c); if (cn) q.append(cn);
-  root.append(q);
+  VB.append(q);
   const hc = el('div', 'card'), hb = el('button', 'btn ghost sm', 'Show history'); hc.append(el('h3', null, 'History'), hb);
   hb.onclick = async () => { hb.disabled = true; try { const rows = await rpc('qd_case_history', { p_case: c.id }); const tl = el('div', 'tl'); rows.forEach(x => { const d = el('div'); d.append(el('span', 'mono', fdate(x.at) + ' · ' + (x.by || '')), el('span', null, (HIST[x.action] ? HIST[x.action](x) : x.action))); tl.append(d); }); hb.replaceWith(tl); } catch (e) { alert(e.message); hb.disabled = false; } };
-  root.append(hc);
-  { const dq = discReq(c, () => openView(c.id)); if (dq) { const dc = el('div', 'card'); dc.append(dq); root.append(dc); } }
-  host.replaceChildren(root); window.scrollTo(0, 0);
+  VB.append(hc);
+  { const dq = discReq(c, () => openView(c.id)); if (dq) { const dc = el('div', 'card'); dc.append(dq); VB.append(dc); } }
+  root.append(VH, VB); host.replaceChildren(root); paneLayout(root, r); window.scrollTo(0, 0);
 }
 async function openReview(id) {
   const seq = ++REVSEQ; CUR = id;
