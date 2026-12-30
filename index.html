@@ -931,6 +931,23 @@ nav.tabs #tabNew{width:46px;height:46px;min-height:46px;border-radius:14px}
   .seg button,.yn button{min-height:36px}.bseg button{min-height:34px}
 }
 @media (max-width:640px){.card{padding:12px 13px}.main{padding-left:12px;padding-right:12px}}
+/* v4.6.1 order page: tighter type, one-line builds */
+#bProducts .prod .note{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;font-size:12px}
+#bProducts .prod b{font-size:14px;font-weight:700}
+#bProducts .prod .chip{font-size:11px;padding:0 7px}
+#bProducts .prod .row{gap:6px!important;flex-wrap:wrap}
+#bProducts .dsl,#bProducts a[href*=datasheet],#bProducts .prod .row a{font-size:12px}
+.builds{gap:6px;padding-top:6px}
+.build{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:8px}
+.build:not(:has(.wifi)){grid-template-columns:auto minmax(0,1fr)}
+.build select{width:100%;min-height:34px;padding:5px 8px;font-size:13px}
+.build .wifi{min-height:34px;padding:0 10px;font-size:12px}
+.builds .addb{font-size:12.5px;padding:2px 0;min-height:28px;justify-self:start}
+#bHint{font-size:12.5px;color:var(--warn);font-weight:500}
+#bCms h2{font-size:15px}
+#bCms h3{font-size:12px;color:var(--mute);font-weight:600}
+#bCms .opt{padding:7px 10px;font-size:13px}#bCms .opt small{font-size:11px}
+@media (pointer:coarse){.build select,.build .wifi{min-height:36px}}
 /* ---------- reduced motion ---------- */
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
@@ -1288,7 +1305,7 @@ nav.tabs #tabNew{width:46px;height:46px;min-height:46px;border-radius:14px}
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v4.6.0';
+const APP_VERSION = 'v4.6.1';
 const CMS_CLOUD_ONLY = ['brightsign'];   // CMS vendors not offered on-premise
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
@@ -3948,7 +3965,7 @@ function drawBsState() {
   let bn = '';
   if (st === 'submitted') bn = `Your discount request of ${Number(BS.disc_request_pct)}% is with the product lead. The current quote stays valid meanwhile. Products and CMS are locked until the lead answers, or you withdraw the request.`;
   else if (['quoted', 'revised'].includes(st) && BS.return_note) bn = 'Discount request declined by the product lead: ' + BS.return_note;
-  else if (['quoted', 'revised'].includes(st) && dirty) bn = 'Products or CMS changed. Tap Update quote to price the new list. An approved discount stays if the order value changes by 10% or less.';
+  else if (['quoted', 'revised'].includes(st) && dirty) bn = 'Products changed. Tap Update quote to re-price.';
   else if (st === 'draft' && !BS.cq) bn = '';
   else if (['won', 'lost'].includes(st)) bn = 'This case is closed as ' + st + '.';
   setBanner($('bBanner'), bn, st === 'submitted' ? 'discount' : ['quoted', 'revised'].includes(st) && BS.return_note && !dirty ? 'returned' : null);
@@ -4047,10 +4064,10 @@ function buildList(p, editable) {
     if (opts.length) {
       const sel = el('select'); sel.setAttribute('aria-label', 'Storage for this build');
       const opt = (v, l, parent) => { const o = el('option', null, l); o.value = v; o.selected = (b.storage || '') === v; if (!v) o.disabled = true; (parent || sel).append(o); };
-      opt('', 'Choose storage…'); opt('none', 'No storage, customer has own');
+      opt('', 'Pick storage'); opt('none', 'No storage (customer has own)');
       [['local', 'Bought locally'], ['brightsign', 'From BrightSign, fitted by BrightSign']].forEach(([k, lab]) => {
         const xs = opts.filter(o => storageSrc(o) === k); if (!xs.length) return;
-        const g = document.createElement('optgroup'); g.label = lab; xs.forEach(o => opt(o.price_id, storageLabel(o) + (k === 'local' ? ' · local' : ' · BrightSign'), g)); sel.append(g); });
+        const g = document.createElement('optgroup'); g.label = lab; xs.forEach(o => opt(o.price_id, storageLabel(o), g)); sel.append(g); });
       sel.classList.toggle('miss', !b.storage);
       sel.onchange = () => { b.storage = sel.value; bsChanged(); }; r.append(sel);
     }
@@ -4061,7 +4078,7 @@ function buildList(p, editable) {
     [r.querySelectorAll('button, input, select')].forEach(xs => xs.forEach(x => x.disabled = !editable));
     box.append(r);
   });
-  if (editable) { const add = el('button', 'addb', '+ Another build with different storage or Wi-Fi'); add.type = 'button'; add.onclick = () => { BS.builds.push({ player: p.price_id, qty: 1, storage: '', wifi: false }); bsChanged(); }; box.append(add); }
+  if (editable) { const add = el('button', 'addb', '+ Another build'); add.title = 'Same player with a different storage or Wi-Fi'; add.type = 'button'; add.onclick = () => { BS.builds.push({ player: p.price_id, qty: 1, storage: '', wifi: false }); bsChanged(); }; box.append(add); }
   return box;
 }
 // Players whose storage is still undecided (a size, or No storage, must be picked).
@@ -4100,8 +4117,8 @@ function bsCount() {
   else if (players && !BS.cms && BS.cmsLast) { BS.cms = BS.cmsLast; BS.cmsLast = null; drawBsCms(); }    // players back: restore the CMS choice
   else if (players && players < CMS_MIN_PLAYERS && !BS.cms && !BS.cmsNone && isEditable(BS.status)) { BS.cmsNone = true; drawBsCms(); }    // below 25 players No CMS is the default
   const h = $('bHint'); let t = '';
-  if (players && !BS.cms && !BS.cmsNone) t = `CMS not chosen yet. Pick one below, or pick No CMS.`;
-  if (nostore) t = (t ? t + ' ' : '') + `Storage not chosen for ${nostore} player${nostore > 1 ? 's' : ''}: pick a size, or No storage.`;
+  if (players && !BS.cms && !BS.cmsNone) t = 'Pick a CMS, or No CMS.';
+  if (nostore) t = (t ? t + ' ' : '') + `Pick storage for ${nostore} player${nostore > 1 ? 's' : ''}.`;
   h.hidden = !t; h.textContent = t;
   drawBsCart();
 }
@@ -4326,14 +4343,14 @@ function drawBsCms() {
   // Below 25 players CMS is optional: No CMS is picked unless presales choose one (lead, 30 Dec 2026)
   if (small && editable && !BS.cms && !BS.cmsNone) BS.cmsNone = true;
   const c = BS.cms;
-  box.append(artRow('cms', [el('h2', null, 'Content management (CMS)'), 'Cloud or on-premise, one licence per player'], 'sm'));
-  if (!n) { box.append(el('p', 'note', 'Add players above first. CMS licences are one per player.')); return; }
-  box.append(el('p', 'note', small ? `${n} player${n > 1 ? 's' : ''}: below ${CMS_MIN_PLAYERS} players CMS is optional. The players can run their content locally (No CMS), or pick a CMS if the customer wants one: ${n} licence${n > 1 ? 's' : ''}, one per player.`
-    : `Licences are one per player: ${n} licences. Pick BrightSign CMS (AP), another CMS, or No CMS before generating the quote.`));
-  const grp = (title, items) => { const w = el('div', 'list'); w.style.gap = '6px'; w.append(el('h3', null, title)); const o = el('div', 'opts'); items.forEach(x => o.append(x)); w.append(o); box.append(w); };
+  box.append(el('h2', null, 'CMS'));
+  if (!n) { box.append(el('p', 'note', 'Add players first.')); return; }
+  box.append(el('p', 'note', small ? `Optional below ${CMS_MIN_PLAYERS} players · ${n} licence${n > 1 ? 's' : ''}`
+    : `${n} licences, one per player`));
+  const grp = (title, items) => { const w = el('div', 'list'); w.style.gap = '6px'; if (title) w.append(el('h3', null, title)); const o = el('div', 'opts'); items.forEach(x => o.append(x)); w.append(o); box.append(w); };
   const opt = (label, sub, on, enabled, fn) => { const b = el('button', 'opt', label); b.type = 'button'; if (sub) b.append(el('small', null, sub)); b.setAttribute('aria-pressed', !!on); b.disabled = !editable || !enabled; b.onclick = fn; return b; };
   const anyPriced = v => (CMS_CLOUD_ONLY.includes(v) ? ['cloud'] : ['cloud', 'onprem']).some(m => [1, 2, 3, 4, 5].some(y => cmsPriced(v, m, y)));
-  grp('CMS', [opt('No CMS', 'Customer manages content another way', !c && BS.cmsNone, true, () => setCms(null))].concat(Object.keys(CMS_NAMES).map(v => opt(CMS_NAMES[v], anyPriced(v) ? (small ? 'Optional' : null) : 'Rates not set yet', c && c.vendor === v, anyPriced(v), () => {
+  grp('', [opt('No CMS', 'Content runs locally', !c && BS.cmsNone, true, () => setCms(null))].concat(Object.keys(CMS_NAMES).map(v => opt(CMS_NAMES[v], anyPriced(v) ? (small ? 'Optional' : null) : 'Rates not set yet', c && c.vendor === v, anyPriced(v), () => {
     const m = c && c.vendor === v && cmsPriced(v, c.mode, c.years) ? c.mode : (CMS_CLOUD_ONLY.includes(v) ? ['cloud'] : ['cloud', 'onprem']).find(mm => [1, 2, 3, 4, 5].some(y => cmsPriced(v, mm, y)));
     const y = c && cmsPriced(v, m, c.years) ? c.years : [1, 2, 3, 4, 5].find(yy => cmsPriced(v, m, yy));
     setCms({ vendor: v, mode: m, years: y });
