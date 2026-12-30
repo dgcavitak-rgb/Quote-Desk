@@ -617,9 +617,16 @@ section.enter>:nth-child(2){animation-delay:.03s}section.enter>:nth-child(3){ani
 .case .r2 .note{flex:0 1 auto;min-width:0}
 .case .nx{display:inline-flex;align-items:baseline;gap:4px;white-space:nowrap}.case .nx small{font:500 12px var(--body);color:var(--mute)}.case .nx b{font:600 12.5px var(--body);font-variant-numeric:tabular-nums}
 .case .nx b.ok{color:var(--ok)}.case .nx b.bad{color:var(--bad)}.case .nx b.warn{color:var(--warn)}
-.lpills{padding:2px 0;flex-wrap:wrap}
-.lpills .psep{width:1px;align-self:stretch;margin:4px 4px;background:var(--line)}
-.lpills .bpill.tvone[aria-pressed=true]{background:var(--tv);border-color:var(--tv)}.lpills .bpill.brightsign[aria-pressed=true]{background:var(--bs);border-color:var(--bs)}.lpills .bpill.greenhippo[aria-pressed=true]{background:var(--gh);border-color:var(--gh)}.lpills .pn{font-variant-numeric:tabular-nums;opacity:.75}
+.lpills{padding:2px 0;flex-wrap:nowrap}
+/* brand: one segmented bar above the status pills */
+.bseg{display:flex;gap:4px;padding:4px;border-radius:12px;background:var(--panel2);border:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.bseg::-webkit-scrollbar{display:none}
+.bseg button{flex:1 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:0 12px;border:0;border-radius:var(--r-sm);background:none;color:var(--mute);font:600 13px var(--body);white-space:nowrap;cursor:pointer;transition:background-color .2s,color .2s,box-shadow .2s}
+.bseg button .pn{font-variant-numeric:tabular-nums;opacity:.7;font-weight:500}
+.bseg button.tvone::before,.bseg button.brightsign::before,.bseg button.greenhippo::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--tv)}
+.bseg button.brightsign::before{background:var(--bs)}.bseg button.greenhippo::before{background:var(--gh)}
+.bseg button[aria-pressed=true]{background:var(--panel);color:var(--fg);box-shadow:0 1px 2px rgb(20 22 26/.08),0 0 0 1px var(--line)}
+@media (pointer:coarse){.bseg button{min-height:40px}}.lpills .pn{font-variant-numeric:tabular-nums;opacity:.75}
 @media (min-width:900px){.split.lead .qact{display:none}}
 .paneacts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-left:auto}
 .paneacts .btn.wa{background:#157a40;border-color:#157a40;color:#fff}.paneacts .btn.wa:hover{background:#0f6634}
@@ -991,7 +998,7 @@ section.enter>:nth-child(2){animation-delay:.03s}section.enter>:nth-child(3){ani
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v4.2.1';
+const APP_VERSION = 'v4.2.2';
 const CMS_CLOUD_ONLY = ['brightsign'];   // CMS vendors not offered on-premise
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
@@ -1709,9 +1716,9 @@ function drawList() {
     const brands = ['tvone', 'brightsign', 'greenhippo'].filter(b => CASES.some(c => c.brand === b));
     if (brands.length > 1 || LBRAND !== 'all') {
       const bp = (k, t) => { const b = el('button', 'bpill' + (k !== 'all' ? ' ' + k : ''), t + ' '); b.append(el('span', 'pn', String(CASES.filter(c => k === 'all' || c.brand === k).length))); b.type = 'button'; b.setAttribute('aria-pressed', String(LBRAND === k)); b.onclick = () => { LBRAND = k; ssSet('qd_brand', k === 'all' ? '' : k); drawList(); }; return b; };
-      pills.append(el('span', 'psep'), bp('all', 'All brands'), ...brands.map(b => bp(b, BRAND_NAMES[b] || b)));
-      pills.hidden = !CASES.length;
-    } }
+      let bf = $('bfilters'); if (!bf) { bf = el('div', 'bseg'); bf.id = 'bfilters'; bf.setAttribute('role', 'group'); bf.setAttribute('aria-label', 'Brand'); pills.before(bf); }
+      bf.replaceChildren(bp('all', 'All brands'), ...brands.map(b => bp(b, BRAND_NAMES[b] || b))); bf.hidden = !CASES.length;
+    } else if ($('bfilters')) $('bfilters').hidden = true; }
   if (!CASES.length) { const e = el('div', 'card empty'); e.append(art('cases', ''), el('b', null, 'No cases yet'), el('span', 'note', lead ? 'Presales cases appear here when they start them.' : 'Tap New case to start your first quote.')); list.append(e); }
   const GH_IC = { need: 'inbox', fol: 'bell', quoted: 'filecheck', returned: 'undo', drafts: 'pencil', closed: 'folder', act: 'alert', rev: 'send', q: 'filecheck' };
   groups.forEach(([key, title, items, def]) => {
