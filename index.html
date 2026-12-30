@@ -1005,7 +1005,7 @@ section.enter>:nth-child(2){animation-delay:.03s}section.enter>:nth-child(3){ani
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v4.2.3';
+const APP_VERSION = 'v4.2.4';
 const CMS_CLOUD_ONLY = ['brightsign'];   // CMS vendors not offered on-premise
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
@@ -1716,7 +1716,7 @@ function drawList() {
   ];
   const list = $('cases'); list.replaceChildren();
   const shown = groups.filter(g => g[2].length); if (LFILT !== 'all' && !shown.some(g => g[0] === LFILT)) LFILT = 'all';
-  { const pills = $('filters'); pills.hidden = !CASES.length || shown.length < 2; pills.className = 'filters lpills'; pills.setAttribute('role', 'group'); pills.setAttribute('aria-label', 'Show');
+  { const pills = $('filters'); pills.hidden = true; LFILT = 'all';   // status pills removed (lead, 30 Dec 2026): the group headings already sort the list pills.className = 'filters lpills'; pills.setAttribute('role', 'group'); pills.setAttribute('aria-label', 'Show');
     const pill = (k, t, n) => { const b = el('button', null, t + ' '), x = el('span', 'pn', String(n)); b.append(x); b.type = 'button'; b.setAttribute('aria-pressed', String(LFILT === k)); b.onclick = () => { LFILT = k; drawList(); }; return b; };
     pills.replaceChildren(pill('all', 'All', rows.length), ...shown.map(([k, t, it]) => pill(k, PILL_NAMES[t] || t, it.length)));
     // brand filter: only the brands that have cases
