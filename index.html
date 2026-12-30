@@ -1464,7 +1464,7 @@ body,button,input,select,textarea{font-variant-numeric:tabular-nums lining-nums}
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v4.9.3';
+const APP_VERSION = 'v4.9.4';
 const CMS_CLOUD_ONLY = ['brightsign'];   // CMS vendors not offered on-premise
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
@@ -1928,7 +1928,7 @@ function termsCard(c) {
   const parse = t => { t = String(t || '').trim(); if (!t) return { a: 100, d: 30 }; const m = /^(\d+)% advance along with PO(?:, balance \d+% within (\d+) days of invoice)?$/.exec(t);
     return m && ADV.includes(+m[1]) && (+m[1] === 100 || DAYS.includes(+m[2])) ? { a: +m[1], d: +m[2] || 30 } : { custom: t }; };
   const d = el('details', 'tdet qset terms'), sm = el('summary'), chip = el('span', 'chip mut'), box = el('div', 'tbox');
-  sm.append(el('span', null, 'Payment and delivery'), chip); d.append(sm, box);
+  sm.append(el('span', null, 'Payment terms'), chip); d.append(sm, box);
   let P = parse(c.payment_terms), D = c.delivery_terms ? { custom: c.delivery_terms } : {};
   const save = async (pay, del) => {
     const p0 = pay === SET.payment_terms ? '' : pay, d0 = del === SET.delivery_terms ? '' : del;
@@ -1947,10 +1947,8 @@ function termsCard(c) {
       P = { a: k, d: P.d || 30 }; draw(); save(curPay(), curDel()); }));
     if (P.custom == null && P.a < 100) box.append(el('span', 'tlab', `Balance ${100 - P.a}%: credit days`), chips(DAYS.map(x => [x, x + ' days']), P.d, k => { P = { a: P.a, d: k }; draw(); save(curPay(), curDel()); }));
     if (P.custom != null) box.append(custom(P.custom, v => { P = { custom: v }; save(v, curDel()); }, 'Payment terms as they should print'));
-    box.append(el('span', 'tlab', 'Delivery'), chips([['s', SET.delivery_terms ? 'Standard · ' + SET.delivery_terms : 'Standard'], ['c', 'Custom']], D.custom != null ? 'c' : 's', k => {
-      if (k === 's') { D = {}; draw(); save(curPay(), SET.delivery_terms || ''); return; } D = { custom: D.custom || '' }; draw(); const i = box.querySelectorAll('.tcust input'); if (i.length) i[i.length - 1].focus(); }));
-    if (D.custom != null) box.append(custom(D.custom, v => { D = { custom: v }; save(curPay(), v); }, 'e.g. 2-3 weeks from PO'));
-    box.append(el('p', 'note tprev', 'Prints: ' + curPay() + (curDel() ? ' · ' + curDel() : '')));
+    // delivery is always the standard (6-8 weeks, lead 31 Dec 2026): no choice on screen
+    box.append(el('p', 'note tprev', 'Prints: ' + curPay()));
   };
   draw(); return d;
 }
