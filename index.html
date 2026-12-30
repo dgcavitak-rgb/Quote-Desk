@@ -1083,6 +1083,27 @@ body,button,input,select,textarea{font-variant-numeric:tabular-nums lining-nums}
 .tile1 .side1{display:grid;justify-items:end;gap:1px;text-align:right;font-size:12.5px}
 .tile1 .side1 small{color:var(--mute);font-size:12px}
 .tile1 .side1 .nx{white-space:nowrap}
+/* v4.9.2 case header */
+.hmeta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:4px;font-size:12.5px;color:var(--fg2)}
+.hmeta .hm+.hm::before,.hmeta .chip+.hm::before{content:'';display:none}
+.hmeta .mono{color:var(--mute)}
+.hmeta .chip.reg,.tile1 .chip.reg{background:var(--panel2);color:var(--fg2);border:1px solid var(--line2);font-weight:600}
+.hfacts{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:6px 14px;margin:10px 0 0;padding:10px 12px;border:1px solid var(--line2);border-radius:12px;background:var(--panel2);font-size:13px}
+.hfacts dt{color:var(--mute);font-size:12px;font-weight:600;padding-top:1px}
+.hfacts dd{margin:0;min-width:0;overflow-wrap:anywhere;color:var(--fg)}
+.hprods{display:flex;flex-wrap:wrap;gap:6px}
+.hprod{font-size:12.5px;font-weight:600;padding:3px 9px;border-radius:10px;background:var(--panel);border:1px solid var(--line)}
+.hedit{justify-self:start;align-self:flex-start;margin-top:6px;padding-left:2px!important}
+.pcwarn{display:grid!important;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:8px 12px!important;font-size:12.5px;margin-top:10px}
+.pcwarn .pcart{display:none}
+.pcwarn>b{grid-column:1;font-size:13px}
+.pcwarn>span{grid-column:1;color:var(--fg2)}
+.pcwarn>.btn{grid-column:2;grid-row:1/span 3}
+.paneacts{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:8px;width:100%;margin:10px 0 0!important}
+.paneacts .btn{width:100%;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 8px;min-height:38px;grid-column:auto!important}
+@media (max-width:640px){.paneacts{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media (min-width:641px) and (max-width:1299px){.pane2 .paneacts,.rvside .paneacts{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+.rvh .card>.row.between:first-child{flex-wrap:wrap}
 /* ---------- reduced motion ---------- */
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
@@ -1441,7 +1462,7 @@ body,button,input,select,textarea{font-variant-numeric:tabular-nums lining-nums}
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v4.9.1';
+const APP_VERSION = 'v4.9.2';
 const CMS_CLOUD_ONLY = ['brightsign'];   // CMS vendors not offered on-premise
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
@@ -5562,17 +5583,22 @@ function reviewBs(r, pane, host) {
   const head = el('div', 'card'), t = el('div', 'row between'), asks = c.status === 'submitted' && c.disc_request_pct != null;
   const sc = chip(c.status); if (asks) sc.textContent = 'Discount requested';
   const tt = el('div', 'row'); tt.style.gap = '8px'; tt.append(brandChip('brightsign'), el('h2', null, c.project_name)); t.append(tt, sc);
-  head.append(t, el('div', 'note', `${c.partner_name || 'Direct (no partner)'}${c.partner_state ? ' (' + c.partner_state + ')' : ''} · ${c.case_no} · ${r.presales_name || ''} · ${c.territory}`));
+  // Case header (lead, 31 Dec 2026): who and where as small pills, then the facts as a tidy label / value list
+  { const m = el('div', 'hmeta'); m.append(el('span', 'hm', (c.partner_name || 'Direct') + (c.partner_state ? ' · ' + c.partner_state : '')), el('span', 'chip reg', regionOf(c)), el('span', 'mono hm', c.case_no));
+    if (r.presales_name && ME && r.presales_name !== ME.full_name) m.append(el('span', 'hm', 'by ' + r.presales_name)); head.append(t, m); }
   { const pn = pcNote(r.price_changes); if (pn) head.append(pn); }
-  if (c.end_customer || c.consultant) head.append(el('div', 'note', [c.end_customer ? 'End customer: ' + c.end_customer : '', c.consultant ? 'Consultant: ' + c.consultant : ''].filter(Boolean).join(' · ')));
+  const facts = el('dl', 'hfacts'), fact = (k, v) => { if (!v) return; facts.append(el('dt', null, k), el('dd', null, v)); };
+  fact('End customer', c.end_customer); fact('Consultant', c.consultant);
   if (c.tender_no || c.bid_due || c.gem) head.append(artRow('tender', [el('b', null, c.gem ? 'GeM bid' : 'Tender'), [c.tender_no, c.bid_due ? 'due ' + fdate(c.bid_due) : '', c.emd_inr ? 'EMD INR ' + inr(c.emd_inr) : '', c.maf_needed ? 'MAF needed' : ''].filter(Boolean).join(' · ') || null], 'sm'));
   const req = c.bs_req || {};
-  if (req.cms) head.append(el('div', 'note mono', `CMS: ${CMS_NAMES[req.cms.vendor]} · ${req.cms.mode === 'onprem' ? 'on-premise' : 'cloud'} · ${req.cms.years} year${req.cms.years > 1 ? 's' : ''}`));
   const sku = id => { const x = (b.lines || []).find(l => l.price_id === id); return x ? x.sku : ''; };
-  (req.builds || []).forEach(x => { const st = x.storage ? sku(x.storage) : ''; head.append(el('div', 'note mono', `${x.qty} × ${x.sku}` + (st ? ' · ' + st : ' · no storage') + (x.wifi ? ' · Wi-Fi' : ''))); });
+  { const pl = el('div', 'hprods'); (req.builds || []).forEach(x => { const st = x.storage ? sku(x.storage) : ''; pl.append(el('span', 'hprod', `${x.qty} × ${x.sku}` + (st ? ' · ' + st : ' · no storage') + (x.wifi ? ' · Wi-Fi' : ''))); });
+    if (pl.childElementCount) { const dd = el('dd'); dd.append(pl); facts.append(el('dt', null, 'Products'), dd); } }
+  if (req.cms) fact('CMS', `${CMS_NAMES[req.cms.vendor]} · ${req.cms.mode === 'onprem' ? 'on-premise' : 'cloud'} · ${req.cms.years} year${req.cms.years > 1 ? 's' : ''}` + (req.cms.qty ? ' · ' + req.cms.qty + ' licences' : ''));
+  if (facts.childElementCount) head.append(facts);
   if (asks) { const bn = el('div', 'banner artrow'); { const im = document.createElement('img'); setArt(im, 'discount'); im.alt = ''; im.width = 56; im.height = 56; bn.append(im); } bn.append(el('b', null, `Presales asks for ${Number(c.disc_request_pct)}% discount`), document.createTextNode((c.disc_request_note ? ' · ' + c.disc_request_note : '') + ` · ${ageDays(c.disc_requested_at)}d ago`)); head.append(bn); }
   if (c.return_note && !asks) head.append(el('div', 'note', 'Last decline note: ' + c.return_note));
-  if (isEditable(c.status)) { const eb = el('button', 'btn ghost sm', 'Edit products'); eb.onclick = guarded(() => openBsEditor(c.id, 'products')); const rr = el('div', 'row'); rr.append(eb); head.append(rr); }
+  if (isEditable(c.status)) { const eb = el('button', 'btn ghost sm hedit', 'Edit products'); eb.onclick = guarded(() => openBsEditor(c.id, 'products')); head.append(eb); }
   if (c.brand !== 'brightsign') { const tc = termsCard(c); if (tc) head.append(tc); const xc = extrasCard(c, () => refreshAfter(c.id)); if (xc) head.append(xc); }
   if (false) {
     const bl = el('label', 'chk'), bx = el('input'); bx.type = 'checkbox'; bx.checked = !!c.bs_bundle;
