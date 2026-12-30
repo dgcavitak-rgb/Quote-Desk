@@ -653,6 +653,50 @@ section.enter>:nth-child(2){animation-delay:.03s}section.enter>:nth-child(3){ani
 @media (max-width:1599px) and (min-width:700px){.pane2 .rvside{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}.pane2 .rvside>.card:has(.qfields),.pane2 .rvside>.card:has(textarea){grid-column:1/-1}}
 @keyframes flash{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 45%,transparent)}100%{box-shadow:0 0 0 12px transparent}}
 .card.flash{animation:flash .8s var(--ease)}
+/* ---------- v4.3 BrightSign wizard: cart beside products, review step, deal page ---------- */
+#vBs{max-width:1240px!important}
+.bshop{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);align-items:start}
+.bshop .bmain{display:flex;flex-direction:column;gap:16px;min-width:0}
+@media (min-width:1100px){.bshop{grid-template-columns:minmax(0,1fr) 320px}.bshop>.bcart{position:sticky;top:84px}}
+.bcart{gap:10px}
+.bcart .clines{display:flex;flex-direction:column;gap:2px;max-height:46vh;overflow:auto}
+.cline{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:var(--r);background:var(--panel2);animation:rowIn .25s var(--ease) both}
+.cline:nth-child(2){animation-delay:.03s}.cline:nth-child(3){animation-delay:.06s}.cline:nth-child(n+4){animation-delay:.09s}
+.cline .ct{display:flex;flex-direction:column;min-width:0}.cline .ct b{font-size:13.5px}.cline .ct .note{font-size:12px}
+.cline .cq{font:700 14px var(--body);font-variant-numeric:tabular-nums;white-space:nowrap}
+.cline.cms{background:var(--bs-soft)}.cline.open{background:var(--warn-soft)}
+.cartn.pop{animation:dotpop .4s var(--spring)}
+.cok{margin:0;padding:8px 12px;border-radius:var(--r);background:var(--ok-soft);color:var(--ok);font:600 13px var(--body)}
+.cok::before{content:'✓ '}
+.cartnext{width:100%}
+@media (max-width:1099px){.bcart .cartnext{display:none}}
+#bNext::after,.cartnext::after{content:'→';display:inline-block;margin-left:2px;transition:transform .2s var(--ease)}
+@media (hover:hover){#bNext:hover::after,.cartnext:hover:not(:disabled)::after{transform:translateX(4px)}}
+@media (min-width:1100px){#vBs[data-pane=products] #bNext{display:none}}
+[data-bpane].fromL:not([hidden]),[data-pane].fromL:not([hidden]){animation:inL .26s var(--ease) both}
+[data-bpane]:not([hidden]):not(.fromL){animation:inR .26s var(--ease) both}
+.bom{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--panel)}
+.bom .ql{grid-template-columns:minmax(0,1fr) 60px}.bom .ql>span:last-child{text-align:right;font-weight:700}
+.bomr{animation:rowIn .25s var(--ease) both}
+.ask2 summary{font-size:14px}
+/* deal page */
+#bQuote.deal{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+#bQuote.deal>.dl,#bQuote.deal>.dr{display:flex;flex-direction:column;gap:14px;min-width:0}
+@media (min-width:1100px){#bQuote.deal{grid-template-columns:minmax(0,1.5fr) minmax(300px,1fr);align-items:start}#bQuote.deal>.dr{position:sticky;top:84px}}
+#bQuote.deal>.dr>*{animation:rise .3s var(--ease) both}#bQuote.deal>.dr>:nth-child(2){animation-delay:.05s}#bQuote.deal>.dr>:nth-child(3){animation-delay:.1s}#bQuote.deal>.dr>:nth-child(n+4){animation-delay:.15s}
+#bQuote.deal .docs{grid-template-columns:2fr 1fr 1fr}#bQuote.deal .docs .btn.wa{grid-column:auto}
+@media (max-width:640px){#bQuote.deal .docs{grid-template-columns:1fr 1fr}#bQuote.deal .docs .btn.wa{grid-column:1/-1}}
+/* v4.3.1 phone case screen: no list chrome around an open case, compact actions */
+#cases:has(> .rv),#cases:has(> .list > .rv){background:none;border:0;border-radius:0;overflow:visible}
+body:has(#cases > .rv) #bfilters,body:has(#cases > .rv) #kpis{display:none!important}
+@media (max-width:640px){
+  .paneacts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;gap:8px}
+  .paneacts .btn{padding:0 8px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .paneacts .btn.wa{grid-column:1/-1}
+  .phead2 h2{font-size:20px}
+  .phead2>.row:first-child>.row{gap:8px}
+  .rvh>.btn.ghost{margin-bottom:-4px}
+}
 /* ---------- reduced motion ---------- */
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
@@ -802,8 +846,10 @@ section.enter>:nth-child(2){animation-delay:.03s}section.enter>:nth-child(3){ani
 
     <div class="err" id="eErr" hidden></div>
     <div class="sticky">
+      <button class="btn ghost" id="eBack" hidden>Back</button>
       <button class="btn ghost" id="eSave">Save draft</button>
       <button class="btn" id="eSubmit">Send to lead</button>
+      <button class="btn" id="eNext" hidden>Next</button>
     </div>
   </section>
 
@@ -952,7 +998,6 @@ section.enter>:nth-child(2){animation-delay:.03s}section.enter>:nth-child(3){ani
     <div class="seg steps bsteps" role="group" aria-label="Case steps">
       <button data-btab="details" aria-pressed="true">Details</button>
       <button data-btab="products" aria-pressed="false">Products</button>
-      <button data-btab="cms" aria-pressed="false">CMS</button>
       <button data-btab="quote" aria-pressed="false">Quote</button>
     </div>
     <div class="card" data-bpane="details">
@@ -971,19 +1016,23 @@ section.enter>:nth-child(2){animation-delay:.03s}section.enter>:nth-child(3){ani
         <div class="row"><label class="chk"><input type="checkbox" id="bGem"> GeM bid</label><label class="chk"><input type="checkbox" id="bMaf"> Authorisation letter (MAF) needed</label></div>
       </details>
     </div>
-    <div class="card" data-bpane="products" hidden>
+    <div class="bshop" data-bpane="products" hidden><div class="bmain">
+    <div class="card">
       <div class="row between"><h2>Products</h2><span class="chip info" id="bCount">0 selected</span></div>
       <input id="bSearch" type="search" placeholder="Search model or feature, e.g. XD, PoE, 4K, touch" aria-label="Search products">
       <div class="filters" id="bGroups"></div>
       <div class="prods" id="bProducts"></div>
       <p class="note" id="bHint" hidden></p>
     </div>
-    <div class="card" data-bpane="cms" hidden><div class="list" id="bCms"></div></div>
+    <div class="card" id="bCmsCard"><div class="list" id="bCms"></div></div>
+    </div><aside class="card bcart" id="bCart" aria-label="Your selection" aria-live="polite"></aside></div>
     <div class="card" data-bpane="quote" hidden><div class="list" id="bQuote"></div></div>
     <div class="err" id="bErr" hidden></div>
     <div class="sticky">
+      <button class="btn ghost" id="bBack" hidden>Back</button>
       <button class="btn ghost" id="bSave">Save draft</button>
       <button class="btn" id="bGo">Generate quote</button>
+      <button class="btn" id="bNext" hidden>Next</button>
     </div>
   </section>
 </main>
@@ -1005,7 +1054,7 @@ section.enter>:nth-child(2){animation-delay:.03s}section.enter>:nth-child(3){ani
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v4.2.5';
+const APP_VERSION = 'v4.3.1';
 const CMS_CLOUD_ONLY = ['brightsign'];   // CMS vendors not offered on-premise
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
@@ -2076,7 +2125,7 @@ async function openEditor(id) {
   $('eLed').value = (ED.led || []).length; $('eDisp').value = ED.n_display; $('eProj').value = ED.n_projector;
   $('eIn60').value = ED.req_in_4k60; $('eIn30').value = ED.req_in_4k30; setAudio(!!ED.audio_required);
   document.querySelectorAll('#vEdit input, #vEdit select, #vEdit .stp button, #vEdit .yn button').forEach(x => { if (x.id !== 'ePdf') x.disabled = !editable; });
-  $('ePdf').disabled = !editable; $('eSave').hidden = !editable; $('eSubmit').hidden = !['draft', 'returned'].includes(ED.status); $('eSubmit').lastChild.textContent = sendLabel();
+  $('ePdf').disabled = !editable; $('eSave').hidden = !editable; $('eSubmit').hidden = !['draft', 'returned'].includes(ED.status); $('eSubmit').lastChild.textContent = sendLabel(); edButtons();
   $('eSave').textContent = ['draft', 'returned'].includes(ED.status) ? 'Save draft' : 'Save changes';
   ED.ledList = (ED.led || []).map(l => ({ p: Number(l.pixel_pitch), w: l.width_px, h: l.height_px }));
   drawLeds(); drawCorio(); calcTotals(); drawCfg(); drawCorio(); edDocs(); showPc('vEdit', ED.pc);
@@ -2175,7 +2224,18 @@ $('eLed').addEventListener('input', () => { drawLeds(); calcTotals(); });
 ['eDisp', 'eProj', 'eIn60', 'eIn30'].forEach(i => $(i).addEventListener('input', calcTotals));
 ['eProject', 'ePartner'].forEach(i => $(i).addEventListener('input', () => { $(i).classList.remove('miss'); drawSummary(); }));
 document.querySelectorAll('#vEdit .seg button').forEach(b => b.onclick = () => setPane(b.dataset.tab));
-function setPane(t) { document.querySelectorAll('#vEdit .seg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === t)); document.querySelectorAll('[data-pane]').forEach(p => p.hidden = p.dataset.pane !== t); }
+const ESTEPS = ['details', 'ports', 'submit']; let EPANE = 'details';
+function setPane(t) { const fwd = ESTEPS.indexOf(t) >= ESTEPS.indexOf(EPANE); EPANE = t; document.querySelectorAll('#vEdit .seg button').forEach(b => b.setAttribute('aria-pressed', b.dataset.tab === t)); document.querySelectorAll('[data-pane]').forEach(p => { const on = p.dataset.pane === t; p.hidden = !on; p.classList.toggle('fromL', on && !fwd); }); edButtons(); }
+// tvONE / CORIO: Details → Next → Ports → Next → Review → Send to lead
+function edButtons() {
+  if (!ED || !$('eNext')) return; const wz = ['draft', 'returned'].includes(ED.status) && isEditable(ED.status), p = EPANE;
+  $('eBack').hidden = !wz || p === 'details'; $('eNext').hidden = !wz || p === 'submit';
+  if (wz) { $('eSave').hidden = p !== 'details'; $('eSubmit').hidden = p !== 'submit'; }
+}
+$('eBack').onclick = () => { errBox('eErr', null); setPane(EPANE === 'submit' ? 'ports' : 'details'); window.scrollTo({ top: 0, behavior: REDUCED ? 'auto' : 'smooth' }); };
+$('eNext').onclick = () => { errBox('eErr', null);
+  if (EPANE === 'details' && (!$('eProject').value.trim() || !$('ePartner').value.trim() || !$('eState').value)) { ['eProject', 'ePartner', 'eState'].forEach(i => { if (!$(i).value.trim()) $(i).classList.add('miss'); }); errBox('eErr', new Error('Fill the project name, partner and partner\'s state.')); return; }
+  setPane(EPANE === 'details' ? 'ports' : 'submit'); window.scrollTo({ top: 0, behavior: REDUCED ? 'auto' : 'smooth' }); };
 
 let AUD = false;
 function setAudio(v) { AUD = !!v; $('eAudYes').setAttribute('aria-pressed', AUD); $('eAudNo').setAttribute('aria-pressed', !AUD); }
@@ -3494,7 +3554,24 @@ function bsLines() {
 }
 const bsSig = () => JSON.stringify([bsLines(), BS.cms || null, !!BS.cmsNone, BS.builds.map(b => b.storage === 'none')]);
 const bsDirty = () => BS.saved !== bsSig();
-function setBPane(t) { document.querySelectorAll('[data-btab]').forEach(b => b.setAttribute('aria-pressed', b.dataset.btab === t)); document.querySelectorAll('[data-bpane]').forEach(p => p.hidden = p.dataset.bpane !== t); }
+const BSTEPS = ['details', 'products', 'quote'];
+let BPANE = 'details';
+function setBPane(t) {
+  if (t === 'cms') { setBPane('products'); const cc = $('bCmsCard'); if (cc) { cc.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'center' }); cc.classList.remove('flash'); void cc.offsetWidth; cc.classList.add('flash'); } return; }
+  const fwd = BSTEPS.indexOf(t) >= BSTEPS.indexOf(BPANE); BPANE = t; $('vBs').dataset.pane = t;
+  document.querySelectorAll('[data-btab]').forEach(b => b.setAttribute('aria-pressed', b.dataset.btab === t));
+  document.querySelectorAll('[data-bpane]').forEach(p => { const on = p.dataset.bpane === t; p.hidden = !on; p.classList.toggle('fromL', on && !fwd); });
+  if (BS) { bsButtons(); if (t === 'products') drawBsCart(); }
+}
+/* First quote = a three-step wizard: Details → Next → Products and CMS (cart) → Next → Review (BOM, one-line option, ORC, discount) → Generate quote */
+function bsWizard() { return !!BS && !BS.cq && ['draft', 'returned'].includes(BS.status) && isEditable(BS.status); }
+function bsButtons() {
+  if (!BS) return; const wz = bsWizard(), p = BPANE;
+  $('bBack').hidden = !wz || p === 'details'; $('bNext').hidden = !wz || p === 'quote';
+  if (wz) { $('bSave').hidden = p !== 'details'; $('bGo').hidden = p !== 'quote'; $('bGo').textContent = 'Generate quote'; }
+  const n = bsLines().length;
+  $('bNext').textContent = p === 'products' && n ? 'Next · review' : 'Next';
+}
 document.querySelectorAll('[data-btab]').forEach(b => b.onclick = () => setBPane(b.dataset.btab));
 
 async function openBsEditor(id, pane) {
@@ -3537,7 +3614,7 @@ function drawBsState() {
   if (st === 'submitted') bn = `Your discount request of ${Number(BS.disc_request_pct)}% is with the product lead. The current quote stays valid meanwhile. Products and CMS are locked until the lead answers, or you withdraw the request.`;
   else if (['quoted', 'revised'].includes(st) && BS.return_note) bn = 'Discount request declined by the product lead: ' + BS.return_note;
   else if (['quoted', 'revised'].includes(st) && dirty) bn = 'Products or CMS changed. Tap Update quote to price the new list. An approved discount stays if the order value changes by 10% or less.';
-  else if (st === 'draft' && !BS.cq) bn = bsLines().length ? 'Tap Generate quote to get the price straight away. No approval is needed.' : 'Add products, then tap Generate quote. The price comes straight away.';
+  else if (st === 'draft' && !BS.cq) bn = 'Three steps: details, products, then review and generate. The price comes straight away, no approval needed.';
   else if (['won', 'lost'].includes(st)) bn = 'This case is closed as ' + st + '.';
   setBanner($('bBanner'), bn, st === 'submitted' ? 'discount' : ['quoted', 'revised'].includes(st) && BS.return_note && !dirty ? 'returned' : null);
   const namesChanged = !!BS.id && (JSON.stringify(tenderPayload('b')) !== JSON.stringify(tenderOf(BS)) || $('bProject').value.trim() !== (BS.project_name || '') || (BS.partner_id || null) !== (BS.saved_pid || null) || $('bState').value !== (BS.partner_state || '') || $('bEnd').value.trim() !== (BS.end_customer || '') || $('bCons').value.trim() !== (BS.consultant || ''));
@@ -3546,7 +3623,7 @@ function drawBsState() {
   $('bSave').hidden = !editable || (['quoted', 'revised', 'submitted'].includes(st) && (!namesChanged || dirty));
   const go = editable && (['draft', 'returned'].includes(st) || (['quoted', 'revised'].includes(st) && dirty));
   $('bGo').hidden = !go; $('bGo').textContent = ['quoted', 'revised'].includes(st) ? 'Update quote' : 'Generate quote';
-  drawBsQuote();
+  drawBsQuote(); bsButtons();
 }
 function bsMatches(p) {
   const q = BQ.trim().toLowerCase();
@@ -3648,6 +3725,31 @@ function buildList(p, editable) {
 }
 // Players whose storage is still undecided (a size, or No storage, must be picked).
 const storageOpen = () => BS.builds.filter(b => b.qty > 0 && !b.storage && storageFor(catById(b.player)).length).reduce((t, b) => t + b.qty, 0);
+function drawBsCart() {
+  const box = $('bCart'); if (!box || !BS) return;
+  const sel = bsLines(), cms = cmsItems(), np = nPlayers(), prev = box.dataset.n;
+  const builds = BS.builds.filter(b => b.qty > 0), others = Object.keys(BS.qty || {}).filter(k => BS.qty[k] > 0 && catById(k));
+  const head = el('div', 'row between'), cnt = el('span', 'chip info cartn', np ? `${np} player${np > 1 ? 's' : ''}` : sel.length ? `${sel.length} item${sel.length > 1 ? 's' : ''}` : 'Empty');
+  head.append(el('h3', null, 'Your selection'), cnt); box.replaceChildren(head);
+  if (prev != null && prev !== cnt.textContent) cnt.classList.add('pop'); box.dataset.n = cnt.textContent;
+  if (!sel.length) box.append(el('p', 'note', 'Add players with + and they appear here, each with its storage and Wi-Fi.'));
+  else {
+    const ul = el('div', 'clines'), line = (t1, t2, q, cls) => { const d = el('div', 'cline' + (cls ? ' ' + cls : '')), t = el('div', 'ct'); t.append(el('b', null, t1)); if (t2) t.append(el('span', 'note', t2)); d.append(t, el('span', 'cq', '× ' + q)); ul.append(d); };
+    builds.forEach(b => { const p = catById(b.player) || {}, st = b.storage && b.storage !== 'none' ? catById(b.storage) : null;
+      line(p.sku || '', [st ? (st.desc || st.sku) : b.storage === 'none' ? 'No storage' : 'Storage not chosen', b.wifi ? 'Wi-Fi' : ''].filter(Boolean).join(' · '), b.qty, !b.storage ? 'open' : ''); });
+    others.forEach(k => { const p = catById(k); line(p.sku, p.group, BS.qty[k]); });
+    if (cms.length) cms.forEach(x => line(x.desc.split(',')[0], 'CMS licence', x.qty, 'cms'));
+    else if (np && BS.cmsNone) line('No CMS', 'Players run content locally', np, 'cms');
+    box.append(ul);
+    const todo = [];
+    if (storageOpen()) todo.push(`storage for ${storageOpen()} player${storageOpen() > 1 ? 's' : ''}`);
+    if (np && !BS.cms && !BS.cmsNone) todo.push('CMS (or No CMS)');
+    box.append(el('p', todo.length ? 'wnote' : 'cok', todo.length ? 'Still to pick: ' + todo.join(' · ') : 'Ready to review'));
+  }
+  if (np) { const cmsL = el('button', 'addb', BS.cms || BS.cmsNone ? 'Change CMS' : 'Choose CMS'); cmsL.type = 'button'; cmsL.onclick = () => setBPane('cms'); box.append(cmsL); }
+  if (bsWizard()) { const nx = el('button', 'btn cartnext', 'Next · review'); nx.type = 'button'; nx.disabled = !sel.length; nx.onclick = () => $('bNext').click(); box.append(nx); }
+  bsButtons();
+}
 function bsCount() {
   const sel = bsLines(), units = sel.reduce((s, l) => s + l.qty, 0);
   const players = sel.filter(l => PLAYER_GROUPS.includes((catById(l.price_id) || {}).group)).reduce((s, l) => s + l.qty, 0);
@@ -3655,10 +3757,12 @@ function bsCount() {
   const nostore = storageOpen();
   if (!players && BS.cms) { BS.cmsLast = BS.cms; BS.cms = null; drawBsCms(); }    // no players, no licences
   else if (players && !BS.cms && BS.cmsLast) { BS.cms = BS.cmsLast; BS.cmsLast = null; drawBsCms(); }    // players back: restore the CMS choice
+  else if (players && players < CMS_MIN_PLAYERS && !BS.cms && !BS.cmsNone && isEditable(BS.status)) { BS.cmsNone = true; drawBsCms(); }    // below 25 players No CMS is the default
   const h = $('bHint'); let t = '';
-  if (players && !BS.cms && !BS.cmsNone) t = `CMS not chosen yet. Pick one on the CMS tab, or pick No CMS.`;
+  if (players && !BS.cms && !BS.cmsNone) t = `CMS not chosen yet. Pick one below, or pick No CMS.`;
   if (nostore) t = (t ? t + ' ' : '') + `Storage not chosen for ${nostore} player${nostore > 1 ? 's' : ''}: pick a size, or No storage.`;
   h.hidden = !t; h.textContent = t;
+  drawBsCart();
 }
 $('bSearch').addEventListener('input', e => { BQ = e.target.value; drawBsProducts(); });
 ['bProject', 'bPartner'].forEach(i => $(i).addEventListener('input', () => $(i).classList.remove('miss')));
@@ -3687,13 +3791,26 @@ function drawBsQuote() {
   { const dd = delDraft(BS); if (dd) $('bQuote').append(dd); }
   if (ME.role === 'presales' && BS.id) { const xc = extrasCard(BS, () => drawBsState()); if (xc) $('bQuote').append(xc); }
   if (BS.cq && BS.status !== 'draft') $('bQuote').append(caseTools(BS, () => drawBsState()));
+  dealLayout();
+}
+// After a quote: quote, figures and sharing on the left; requests, close and follow-up on the right
+function dealLayout() {
+  const box = $('bQuote'); box.classList.remove('deal'); if (!BS.cq || BS.status === 'draft') return;
+  const kids = [...box.children], qh = kids.find(x => x.classList.contains('qhead') || x.querySelector && x.querySelector('.qhead')), tiles = kids.find(x => x.classList.contains('ptiles'));
+  const docs = kids.find(x => x.classList.contains('docs')); if (!tiles || !docs) return;
+  const L = el('div', 'dl'), R = el('div', 'dr');
+  const first = kids.filter(x => x === qh || x === tiles || x === docs); const ti = kids.indexOf(docs);
+  kids.forEach((x, i) => { if (x.classList.contains('banner')) L.append(x); });
+  if (qh) L.append(qh); L.append(docs, tiles);
+  kids.forEach((x, i) => { if (x.parentNode !== box || first.includes(x)) return; if (i < ti) L.append(x); else R.append(x); });
+  box.replaceChildren(L, R); box.classList.add('deal');
 }
 // Before the first quote: print each player with its storage as one line (on unless unticked) and the consultant's ORC
 function bsFirstOpts() {
   const w = el('div', 'sub');
   if (BS.bundle_want == null) BS.bundle_want = BS.cq ? !!BS.bs_bundle : true;
   const bl = el('label', 'chk'), bx = el('input'); bx.type = 'checkbox'; bx.checked = BS.bundle_want;
-  bl.append(bx, document.createTextNode(' Quote each player with its storage as one line')); bx.onchange = () => { BS.bundle_want = bx.checked; };
+  bl.append(bx, document.createTextNode(' Quote each player with its storage as one line')); bx.onchange = () => { BS.bundle_want = bx.checked; if (!BS.cq) drawBsQuote(); };
   w.append(bl);
   if (ME.role === 'lead') {
     const ol = el('label', null, 'ORC %'), oi = el('input'), on = el('span', 'note', 'Consultant commission, added on top of each product price. Never printed. 0 for none.');
@@ -3702,8 +3819,15 @@ function bsFirstOpts() {
     oi.oninput = () => { const v = +oi.value; oi.classList.toggle('miss', !(v >= 0 && v <= 30)); BS.orc_want = v >= 0 && v <= 30 ? v : Number(BS.orc_pct || 0); };
     ol.append(oi, on); w.append(ol);
   } else if (ME.role === 'presales') {
-    const r = BS.id ? orcReq(BS, () => drawBsQuote()) : null;
-    if (r) w.append(r); else w.append(el('p', 'note', 'Consultant ORC: save the draft, then ask the product lead for it here.'));
+    // ask once, here: both requests go to the product lead together with the first quote
+    BS.orc_ask = BS.orc_ask || { pct: '', note: '' }; BS.disc_ask = BS.disc_ask || { pct: '', note: '' };
+    const ask = (title, help, o, ph1, ph2) => { const d = el('details', 'tdet ask2'); if (o.pct) d.open = true; d.append(el('summary', null, title));
+      const r = el('div', 'row'), pl = el('label', null, '%'), pi = el('input'), nl = el('label', null, 'Why / for whom'), ni = el('input');
+      pi.type = 'number'; pi.step = 'any'; pi.placeholder = ph1; pi.value = o.pct; pl.style.flex = '0 0 110px'; pl.append(pi); ni.maxLength = 300; ni.placeholder = ph2; ni.value = o.note; nl.append(ni); r.append(pl, nl);
+      pi.oninput = () => { o.pct = pi.value; pi.classList.remove('miss'); }; ni.oninput = () => { o.note = ni.value; ni.classList.remove('miss'); };
+      d.append(el('p', 'note', help), r); return d; };
+    w.append(ask('Consultant ORC (optional)', 'Commission for a consultant, added on top of the price once the product lead approves. Never printed.', BS.orc_ask, 'e.g. 10', 'e.g. Dasoniq, consultant on the project'),
+             ask('Ask for a discount (optional)', 'The quote is issued at the standard price now. The product lead gets your request and sends a revised quote if approved.', BS.disc_ask, 'e.g. 5', 'e.g. competitor price, project size'));
   }
   return w;
 }
@@ -3716,11 +3840,20 @@ function drawBsQuoteBody() {
   const box = $('bQuote'); box.replaceChildren();
   const st = BS.status, cq = BS.cq, sel = bsLines();
   if (!cq || st === 'draft') {
-    box.append(el('h2', null, 'Quote'));
-    if (!sel.length) { box.append(el('p', 'note', 'Pick products on the Products tab, then generate the quote here.')); return; }
-    const s = el('div', 'sub'); sel.forEach(l => { const d = el('div', 'kv'); d.append(el('span', null, catById(l.price_id).sku), el('span', null, '× ' + l.qty)); s.append(d); });
-    cmsItems().forEach(x => { const d = el('div', 'kv'); d.append(el('span', null, x.desc), el('span', null, '× ' + x.qty)); s.append(d); });
-    box.append(s, bsFirstOpts(), el('p', 'note', 'Tap Generate quote to price these items. No approval is needed.'));
+    const hh = el('div', 'row between'); hh.append(el('h2', null, 'Review and generate'), el('span', 'chip mut', BS.case_no || 'New case')); box.append(hh);
+    if (!sel.length) { box.append(el('p', 'note', 'Pick products on the Products step, then generate the quote here.')); return; }
+    // Bill of materials: what the quote will contain
+    const bom = el('div', 'bom'), bh = el('div', 'row between'), ed = el('button', 'addb', 'Edit products'); ed.type = 'button'; ed.onclick = () => setBPane('products');
+    bh.append(el('h3', null, 'Bill of materials'), ed); bom.append(bh, qline(['Item', 'Qty'], 'h bomh'));
+    if (BS.bundle_want == null) BS.bundle_want = true;
+    const row = (t, d, q) => { const it = el('span'); it.append(el('b', 'mono', t), el('span', 'note qdesc open', String(d || '').slice(0, 110))); bom.append(qline([it, String(q)], 'bomr')); };
+    if (BS.bundle_want) {   // one line per player build, storage and Wi-Fi folded in, as the quote will print it
+      BS.builds.filter(b => b.qty > 0).forEach(b => { const p = catById(b.player) || {}, st = b.storage && b.storage !== 'none' ? catById(b.storage) : null;
+        row([p.sku, st ? 'with ' + (st.desc || st.sku) : '', b.wifi ? '+ Wi-Fi' : ''].filter(Boolean).join(' '), p.desc, b.qty); });
+      Object.keys(BS.qty || {}).filter(k => BS.qty[k] > 0 && catById(k)).forEach(k => row(catById(k).sku, catById(k).desc, BS.qty[k]));
+    } else sel.forEach(l => { const p = catById(l.price_id) || {}; row(p.sku || l.price_id, p.desc, l.qty); });
+    cmsItems().forEach(x => { const it = el('span'); it.append(el('b', null, x.desc)); bom.append(qline([it, String(x.qty)], 'bomr')); });
+    box.append(bom, bsFirstOpts(), el('p', 'note', 'Generate quote prices these items at the standard price straight away. A discount or ORC you ask for goes to the product lead with it.'));
     return;
   }
   const h = el('div', 'row between'); h.append(el('h2', null, `Quote ${BS.case_no}-R${cq.revision}`), el('span', 'chip ok', cq.valid_till ? 'Valid till ' + fdate(cq.valid_till) : 'Current'));
@@ -3773,7 +3906,7 @@ async function saveBsNow() {
     const c = await rpc('qd_case_save', { p: { id: BS.id, new_id: newKey(BS), brand: 'brightsign', project_name: $('bProject').value.trim(), partner_name: $('bPartner').value.trim(), partner_id: BS.partner_id || null,
       partner_state: $('bState').value, end_customer: $('bEnd').value.trim(), consultant: $('bCons').value.trim(), ...tenderPayload('b'),
       bs_lines: bsLines(), bs_req: { builds: BS.builds.filter(b => b.qty > 0).map(b => ({ player: b.player, qty: b.qty, storage: b.storage && b.storage !== 'none' ? b.storage : null, no_storage: b.storage === 'none', wifi: !!b.wifi })), cms: BS.cms || null, cms_none: !BS.cms && !!BS.cmsNone } } });
-    const keep = { qty: BS.qty, builds: BS.builds, cms: BS.cms, cmsNone: BS.cmsNone, cmsLast: BS.cmsLast, partner_id: BS.partner_id, cq: c.status === 'draft' ? null : BS.cq, presales_name: BS.presales_name, presales_phone: BS.presales_phone, pc: BS.pc, bundle_want: BS.bundle_want, orc_want: BS.orc_want };
+    const keep = { qty: BS.qty, builds: BS.builds, cms: BS.cms, cmsNone: BS.cmsNone, cmsLast: BS.cmsLast, partner_id: BS.partner_id, cq: c.status === 'draft' ? null : BS.cq, presales_name: BS.presales_name, presales_phone: BS.presales_phone, pc: BS.pc, bundle_want: BS.bundle_want, orc_want: BS.orc_want, orc_ask: BS.orc_ask, disc_ask: BS.disc_ask };
     BS = Object.assign(c, keep); BS.saved = bsSig(); BS.saved_pid = BS.partner_id || null; UNSAVED = false; $('bCaseNo').textContent = c.case_no; if (/^#new/.test(location.hash)) { history.replaceState(null, '', '#case/' + c.id); LASTHASH = location.hash; } drawBsState(); return true;
   } catch (e) { errBox('bErr', e); return false; }
   finally { $('bSave').disabled = false; }
@@ -3785,11 +3918,17 @@ $('bGo').onclick = async () => {
   if (!$('bState').value) { setBPane('details'); $('bState').classList.add('miss'); errBox('bErr', new Error('Choose the partner\'s state on the Details step before generating the quote.')); return; }
   if (storageOpen()) { setBPane('products'); errBox('bErr', new Error('Choose the storage for every player (a size, or No storage) before generating the quote.')); return; }
   if (nPlayers() && !BS.cms && !BS.cmsNone) { setBPane('cms'); errBox('bErr', new Error('Choose the CMS before generating the quote: a CMS, or No CMS.')); return; }
+  const oa = ME.role === 'presales' && BS.orc_ask && String(BS.orc_ask.pct).trim() !== '' ? BS.orc_ask : null, da = ME.role === 'presales' && BS.disc_ask && String(BS.disc_ask.pct).trim() !== '' ? BS.disc_ask : null;
+  if (oa && !(+oa.pct > 0 && +oa.pct <= 30 && String(oa.note).trim())) { setBPane('quote'); errBox('bErr', new Error('ORC: enter 0.1% to 30% and say who it is for, or clear the ORC box.')); return; }
+  if (da && !(+da.pct >= 0.5 && +da.pct <= 50 && String(da.note).trim())) { setBPane('quote'); errBox('bErr', new Error('Discount: enter 0.5% to 50% and a reason, or clear the discount box.')); return; }
   $('bGo').disabled = true;
   try {
     if (!(await saveBs())) return;
     if (!BS.cq || BS.status === 'draft') await bsApplyFirstOpts();
+    if (oa) { await rpc('qd_orc_request', { p_case: BS.id, p_pct: +oa.pct, p_note: String(oa.note).trim() }); BS.orc_ask = null; }
     const sq = await rpc('qd_bs_quote_self', { p_case: BS.id });
+    if (da) { try { await rpc('qd_bs_request_discount', { p_case: BS.id, p_pct: +da.pct, p_note: String(da.note).trim() }); BS.disc_ask = null; } catch (x) { alert('The quote is ready, but the discount request did not go: ' + x.message); } }
+    if (sq && !sq.discount_dropped) toast('Quote R' + sq.revision + ' ready' + (oa || da ? ' · request sent to the product lead' : ''));
     if (sq && sq.discount_dropped) alert('The order changed by more than 10%, so the approved discount no longer applies. Ask for a discount again if you need one.');
     else if (sq && sq.discount_kept) toast('Quote updated with your approved discount');
     await openBsEditor(BS.id, 'quote');
@@ -3797,6 +3936,21 @@ $('bGo').onclick = async () => {
   finally { $('bGo').disabled = false; }
 };
 $('backFromBs').onclick = guarded(loadCases);
+$('bBack').onclick = () => { errBox('bErr', null); setBPane(BPANE === 'quote' ? 'products' : 'details'); window.scrollTo({ top: 0, behavior: REDUCED ? 'auto' : 'smooth' }); };
+$('bNext').onclick = async () => {
+  errBox('bErr', null);
+  if (BPANE === 'details') {
+    if (!bsNamesOk()) return;
+    if (!$('bState').value) { $('bState').classList.add('miss'); $('bState').focus(); errBox('bErr', new Error('Choose the partner\'s state.')); return; }
+  } else if (BPANE === 'products') {
+    if (!bsLines().length) { errBox('bErr', new Error('Add at least one product.')); return; }
+    if (storageOpen()) { errBox('bErr', new Error('Choose the storage for every player (a size, or No storage).')); return; }
+    if (nPlayers() && !BS.cms && !BS.cmsNone) { setBPane('cms'); errBox('bErr', new Error('Choose the CMS: a CMS, or No CMS.')); return; }
+  }
+  $('bNext').disabled = true;
+  try { if (!(await saveBs())) return; } finally { $('bNext').disabled = false; }
+  setBPane(BPANE === 'details' ? 'products' : 'quote'); window.scrollTo({ top: 0, behavior: REDUCED ? 'auto' : 'smooth' });
+};
 
 /* ---------- CMS tab (BrightSign case) ----------
    One CMS per case: BrightSign, Korbyt or Pickcel; cloud or on-premise; 1 to 5 years. Licences = players.
@@ -3817,7 +3971,7 @@ function cmsItems() {
   if (c.mode === 'onprem') { const i = cmsRate(c.vendor, 'onprem', 'install', 0); if (i) out.push({ sku: i.sku, desc: i.desc, qty: 1 }); }
   return out;
 }
-function setCms(next) { BS.cms = next; BS.cmsNone = !next; BS.cmsLast = null; touched('bs'); drawBsCms(); drawBsState(); bsCount(); }
+function setCms(next) { BS.cms = next; BS.cmsNone = !next; BS.cmsLast = null; touched('bs'); drawBsCms(); drawBsState(); bsCount(); drawBsCart(); }
 function drawBsCms() {
   const box = $('bCms'); if (!box || !BS) return; box.replaceChildren();
   const editable = bsEditable(), n = nPlayers(), small = n > 0 && n < CMS_MIN_PLAYERS;
@@ -3825,7 +3979,7 @@ function drawBsCms() {
   if (small && editable && !BS.cms && !BS.cmsNone) BS.cmsNone = true;
   const c = BS.cms;
   box.append(artRow('cms', [el('h2', null, 'Content management (CMS)'), 'Cloud or on-premise, one licence per player'], 'sm'));
-  if (!n) { box.append(el('p', 'note', 'Add players on the Products tab first. CMS licences are one per player.')); return; }
+  if (!n) { box.append(el('p', 'note', 'Add players above first. CMS licences are one per player.')); return; }
   box.append(el('p', 'note', small ? `${n} player${n > 1 ? 's' : ''}: below ${CMS_MIN_PLAYERS} players CMS is optional. The players can run their content locally (No CMS), or pick a CMS if the customer wants one: ${n} licence${n > 1 ? 's' : ''}, one per player.`
     : `Licences are one per player: ${n} licences. Pick BrightSign CMS (AP), another CMS, or No CMS before generating the quote.`));
   const grp = (title, items) => { const w = el('div', 'list'); w.style.gap = '6px'; w.append(el('h3', null, title)); const o = el('div', 'opts'); items.forEach(x => o.append(x)); w.append(o); box.append(w); };
@@ -4301,7 +4455,7 @@ function stepMarks() {
   }
   if (!$('vBs').hidden && BS) {
     const named = !!$('bProject').value.trim() && !!BS.partner_id && !!$('bState').value, n = parseInt(($('bCount').textContent || '0'), 10) || 0;
-    mark('#vBs .seg button', [named ? 1 : -1, n > 0 && !storageOpen() ? 1 : -1, n > 0 ? (BS.cms || BS.cmsNone ? 1 : -1) : 0, BS.cq ? 1 : 0]);
+    mark('#vBs .seg button', [named ? 1 : -1, n > 0 && !storageOpen() && (BS.cms || BS.cmsNone || !nPlayers()) ? 1 : -1, BS.cq ? 1 : 0]);
   }
 }
 let SMT = null; const stepSoon = () => { cancelAnimationFrame(SMT); SMT = requestAnimationFrame(stepMarks); };
