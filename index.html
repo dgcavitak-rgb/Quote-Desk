@@ -1094,6 +1094,8 @@ body,button,input,select,textarea{font-variant-numeric:tabular-nums lining-nums}
 .hprods{display:flex;flex-wrap:wrap;gap:6px}
 .hprod{font-size:12.5px;font-weight:600;padding:3px 9px;border-radius:10px;background:var(--panel);border:1px solid var(--line)}
 .hedit{justify-self:start;align-self:flex-start;margin-top:6px;padding-left:2px!important}
+.heditrow{display:flex;justify-content:flex-start;margin:-4px 0 0}
+.heditrow .hedit{margin:0}
 .pcwarn{display:grid!important;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:8px 12px!important;font-size:12.5px;margin-top:10px}
 .pcwarn .pcart{display:none}
 .pcwarn>b{grid-column:1;font-size:13px}
@@ -1462,7 +1464,7 @@ body,button,input,select,textarea{font-variant-numeric:tabular-nums lining-nums}
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v4.9.2';
+const APP_VERSION = 'v4.9.3';
 const CMS_CLOUD_ONLY = ['brightsign'];   // CMS vendors not offered on-premise
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
@@ -3571,7 +3573,9 @@ function paneLayout(root, r) {
   const c = r.case, cq = r.customer_quote, H = root.querySelector(':scope > .rvh'), S = root.querySelector(':scope > .rvside'), B = root.querySelector(':scope > .rvbody');
   if (!H || !B) return; root.classList.add('pane2');
   const head = H.querySelector(':scope > .card'); if (head) head.classList.add('phead2');
-  const qc = cq ? [...B.children].find(x => x.querySelector('.qhead')) : null; if (qc) B.prepend(qc);
+  // Order (lead, 31 Dec 2026): case header, then the quote itself, then Edit products (which leads to a re-quote)
+  const qc = cq ? [...B.children].find(x => x.querySelector('.qhead')) : null;
+  if (qc) { if (head) head.after(qc); else B.prepend(qc); const he = head && head.querySelector('.hedit'); if (he) { const w = el('div', 'heditrow'); w.append(he); qc.after(w); } }
   const t = head && head.firstElementChild;
   if (t && t.classList.contains('row')) {
     const tt = t.firstElementChild, sc = t.lastElementChild; if (tt && sc && tt !== sc) tt.append(sc);
@@ -3610,8 +3614,8 @@ function paneLayout(root, r) {
     tile('Valid till', cq.valid_till ? fdate(cq.valid_till) : 'Current', null, cq.valid_till && cq.valid_till < todayISO() ? 'bad' : '');
     head.after(tiles);
   }
-  // the customer quote sits right under the figures, before the pricing tools
-  if (qc) H.append(qc);
+  // the customer quote sits right under the figures, before the pricing tools; Edit products follows it
+  if (qc) { H.append(qc); const er = H.querySelector('.heditrow'); if (er) qc.after(er); }
 }
 function revRow(x, i, byPresales, brand) {
   const d = el('div', 'rev'), t = el('div', 'revt');
@@ -5593,8 +5597,8 @@ function reviewBs(r, pane, host) {
   const req = c.bs_req || {};
   const sku = id => { const x = (b.lines || []).find(l => l.price_id === id); return x ? x.sku : ''; };
   { const pl = el('div', 'hprods'); (req.builds || []).forEach(x => { const st = x.storage ? sku(x.storage) : ''; pl.append(el('span', 'hprod', `${x.qty} × ${x.sku}` + (st ? ' · ' + st : ' · no storage') + (x.wifi ? ' · Wi-Fi' : ''))); });
-    if (pl.childElementCount) { const dd = el('dd'); dd.append(pl); facts.append(el('dt', null, 'Products'), dd); } }
-  if (req.cms) fact('CMS', `${CMS_NAMES[req.cms.vendor]} · ${req.cms.mode === 'onprem' ? 'on-premise' : 'cloud'} · ${req.cms.years} year${req.cms.years > 1 ? 's' : ''}` + (req.cms.qty ? ' · ' + req.cms.qty + ' licences' : ''));
+    if (pl.childElementCount && !last) { const dd = el('dd'); dd.append(pl); facts.append(el('dt', null, 'Products'), dd); } }   // once quoted, the quote below lists them
+  if (req.cms && !last) fact('CMS', `${CMS_NAMES[req.cms.vendor]} · ${req.cms.mode === 'onprem' ? 'on-premise' : 'cloud'} · ${req.cms.years} year${req.cms.years > 1 ? 's' : ''}` + (req.cms.qty ? ' · ' + req.cms.qty + ' licences' : ''));
   if (facts.childElementCount) head.append(facts);
   if (asks) { const bn = el('div', 'banner artrow'); { const im = document.createElement('img'); setArt(im, 'discount'); im.alt = ''; im.width = 56; im.height = 56; bn.append(im); } bn.append(el('b', null, `Presales asks for ${Number(c.disc_request_pct)}% discount`), document.createTextNode((c.disc_request_note ? ' · ' + c.disc_request_note : '') + ` · ${ageDays(c.disc_requested_at)}d ago`)); head.append(bn); }
   if (c.return_note && !asks) head.append(el('div', 'note', 'Last decline note: ' + c.return_note));
