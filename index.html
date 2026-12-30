@@ -1005,7 +1005,7 @@ section.enter>:nth-child(2){animation-delay:.03s}section.enter>:nth-child(3){ani
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v4.2.4';
+const APP_VERSION = 'v4.2.5';
 const CMS_CLOUD_ONLY = ['brightsign'];   // CMS vendors not offered on-premise
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
@@ -3821,17 +3821,17 @@ function setCms(next) { BS.cms = next; BS.cmsNone = !next; BS.cmsLast = null; to
 function drawBsCms() {
   const box = $('bCms'); if (!box || !BS) return; box.replaceChildren();
   const editable = bsEditable(), n = nPlayers(), small = n > 0 && n < CMS_MIN_PLAYERS;
-  // Below 25 players no CMS is offered: the players run their content locally (lead, 25 Dec 2026)
-  if (small && editable && (BS.cms || !BS.cmsNone)) { BS.cms = null; BS.cmsNone = true; }
+  // Below 25 players CMS is optional: No CMS is picked unless presales choose one (lead, 30 Dec 2026)
+  if (small && editable && !BS.cms && !BS.cmsNone) BS.cmsNone = true;
   const c = BS.cms;
   box.append(artRow('cms', [el('h2', null, 'Content management (CMS)'), 'Cloud or on-premise, one licence per player'], 'sm'));
   if (!n) { box.append(el('p', 'note', 'Add players on the Products tab first. CMS licences are one per player.')); return; }
-  box.append(el('p', 'note', small ? `${n} player${n > 1 ? 's' : ''}: below ${CMS_MIN_PLAYERS} players no CMS is needed, the players run their content locally. CMS options open at ${CMS_MIN_PLAYERS} players or more.`
+  box.append(el('p', 'note', small ? `${n} player${n > 1 ? 's' : ''}: below ${CMS_MIN_PLAYERS} players CMS is optional. The players can run their content locally (No CMS), or pick a CMS if the customer wants one: ${n} licence${n > 1 ? 's' : ''}, one per player.`
     : `Licences are one per player: ${n} licences. Pick BrightSign CMS (AP), another CMS, or No CMS before generating the quote.`));
   const grp = (title, items) => { const w = el('div', 'list'); w.style.gap = '6px'; w.append(el('h3', null, title)); const o = el('div', 'opts'); items.forEach(x => o.append(x)); w.append(o); box.append(w); };
   const opt = (label, sub, on, enabled, fn) => { const b = el('button', 'opt', label); b.type = 'button'; if (sub) b.append(el('small', null, sub)); b.setAttribute('aria-pressed', !!on); b.disabled = !editable || !enabled; b.onclick = fn; return b; };
   const anyPriced = v => (CMS_CLOUD_ONLY.includes(v) ? ['cloud'] : ['cloud', 'onprem']).some(m => [1, 2, 3, 4, 5].some(y => cmsPriced(v, m, y)));
-  grp('CMS', [opt('No CMS', 'Customer manages content another way', !c && BS.cmsNone, true, () => setCms(null))].concat(Object.keys(CMS_NAMES).map(v => opt(CMS_NAMES[v], small ? `From ${CMS_MIN_PLAYERS} players` : anyPriced(v) ? null : 'Rates not set yet', c && c.vendor === v, !small && anyPriced(v), () => {
+  grp('CMS', [opt('No CMS', 'Customer manages content another way', !c && BS.cmsNone, true, () => setCms(null))].concat(Object.keys(CMS_NAMES).map(v => opt(CMS_NAMES[v], anyPriced(v) ? (small ? 'Optional' : null) : 'Rates not set yet', c && c.vendor === v, anyPriced(v), () => {
     const m = c && c.vendor === v && cmsPriced(v, c.mode, c.years) ? c.mode : (CMS_CLOUD_ONLY.includes(v) ? ['cloud'] : ['cloud', 'onprem']).find(mm => [1, 2, 3, 4, 5].some(y => cmsPriced(v, mm, y)));
     const y = c && cmsPriced(v, m, c.years) ? c.years : [1, 2, 3, 4, 5].find(yy => cmsPriced(v, m, yy));
     setCms({ vendor: v, mode: m, years: y });
