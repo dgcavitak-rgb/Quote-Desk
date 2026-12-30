@@ -983,6 +983,16 @@ button[hidden],.btn[hidden]{display:none!important}
 .dask .drow{display:grid;grid-template-columns:96px minmax(0,1fr);gap:8px}
 .dask{margin-top:8px}
 .qsets h3 small{font-weight:400;font-size:12px}
+/* v4.8.3 follow-up: chip + one-tap row */
+.fubox{display:grid;gap:8px;border:1px solid var(--line2);border-radius:12px;background:var(--panel2);padding:10px 12px}
+.fuhd{display:flex;align-items:center;gap:8px}.fuhd h3{margin:0;font-size:13.5px}.fuhd .chip{margin-left:auto}
+.fuq{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.fuq .opt{min-height:40px;justify-content:center;text-align:center;padding:6px 4px;font-weight:600}
+.fupick{position:relative;display:inline-flex!important;flex-direction:row!important;align-items:center;justify-content:center;gap:4px;cursor:pointer}
+.fupick .ic{width:15px;height:15px}
+.fupick input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;min-height:0;padding:0;border:0}
+.cfoot{justify-content:flex-start;gap:4px;border-top:1px solid var(--line2);padding-top:6px;margin-top:2px}
+.cfoot .btn.ghost.sm{padding-left:6px;padding-right:6px}
 /* ---------- reduced motion ---------- */
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
@@ -1340,7 +1350,7 @@ button[hidden],.btn[hidden]{display:none!important}
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v4.8.2';
+const APP_VERSION = 'v4.8.3';
 const CMS_CLOUD_ONLY = ['brightsign'];   // CMS vendors not offered on-premise
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
@@ -4768,16 +4778,20 @@ function caseTools(c, after) {
   { const dq = discReq(c, after); if (dq) w.append(dq); }
   { const oq = orcReq(c, after); if (oq) w.append(oq); }
   if (['quoted', 'revised'].includes(c.status)) {
-    w.append(el('h3', null, 'Next follow-up'));
-    const r = el('div', 'row'), i = el('input'), sv = el('button', 'btn ghost sm', 'Save'), cl = el('button', 'btn ghost sm', 'Clear');
-    i.type = 'date'; i.min = todayISO(); i.max = plusDaysISO(365); i.value = c.follow_up || ''; i.setAttribute('aria-label', 'Next follow-up date'); i.style.maxWidth = '190px';
-    const set = async v => { sv.disabled = cl.disabled = true; try { const x = await rpc('qd_case_follow_up', { p_case: c.id, p_date: v || null }); c.follow_up = x.follow_up; toast(v ? 'Follow-up set for ' + fdate(v) : 'Follow-up cleared'); if (after) after(); } catch (e) { alert(e.message); } finally { sv.disabled = cl.disabled = false; } };
-    sv.onclick = () => { if (!i.value) { i.classList.add('miss'); i.focus(); return; } set(i.value); }; cl.onclick = () => { i.value = ''; set(null); };
-    const quick = el('div', 'opts');
-    [3, 7, 14].forEach(n => { const b = el('button', 'opt', '+' + n + ' days'); b.type = 'button'; b.onclick = () => { i.value = plusDaysISO(n); set(i.value); }; quick.append(b); });
-    w.append(quick); i.setAttribute('aria-label', 'Or pick a date'); r.append(i, sv); if (c.follow_up) r.append(cl); w.append(r);
+    // Follow-up: one tap saves (lead, 31 Dec 2026). Current date as a chip with ×, then +3 / +7 / +14 / Pick date in one row
+    const fu = el('div', 'fubox'), hd = el('div', 'fuhd'), chip = el('span', 'chip'), i = el('input'), cl = el('button', 'xdel', '×');
+    i.type = 'date'; i.min = todayISO(); i.max = plusDaysISO(365); i.value = c.follow_up || ''; i.setAttribute('aria-label', 'Pick a follow-up date');
+    cl.type = 'button'; cl.setAttribute('aria-label', 'Clear the follow-up'); cl.title = 'Clear';
+    const paint = () => { const v = c.follow_up, od = v && v < todayISO(); chip.className = 'chip ' + (!v ? 'mut' : od ? 'bad' : v === todayISO() ? 'warn' : 'info'); chip.textContent = !v ? 'Not set' : (od ? 'Overdue · ' : v === todayISO() ? 'Today · ' : '') + fdate(v); cl.hidden = !v; };
+    hd.append(el('h3', null, 'Next follow-up'), chip, cl); paint();
+    const quick = el('div', 'fuq'), btns = [];
+    const set = async v => { btns.forEach(b => b.disabled = true); try { const x = await rpc('qd_case_follow_up', { p_case: c.id, p_date: v || null }); c.follow_up = x.follow_up; paint(); toast(v ? 'Follow-up set for ' + fdate(v) : 'Follow-up cleared'); if (after) after(); } catch (e) { alert(e.message); } finally { btns.forEach(b => b.disabled = false); } };
+    [3, 7, 14].forEach(n => { const b = el('button', 'opt', '+' + n + 'd'); b.type = 'button'; b.title = 'In ' + n + ' days, ' + fdate(plusDaysISO(n)); b.onclick = () => set(plusDaysISO(n)); quick.append(b); btns.push(b); });
+    const pk = el('label', 'opt fupick'); pk.append(icon('calendar'), document.createTextNode(' Date'), i); quick.append(pk);
+    i.onchange = () => { if (i.value) set(i.value); }; cl.onclick = () => { i.value = ''; set(null); }; btns.push(cl);
+    fu.append(hd, quick); w.append(fu);
   }
-  const r2 = el('div', 'row'), cp = el('button', 'btn ghost sm', 'Copy as a new case'), hb = el('button', 'btn ghost sm', 'Show history');
+  const r2 = el('div', 'row cfoot'), cp = el('button', 'btn ghost sm', 'Copy as new case'), hb = el('button', 'btn ghost sm', 'Show history');
   cp.onclick = guarded(async () => {
     if (!(await askConfirm('Make a new draft case with the same partner, end customer and requirement? Use it for a repeat site.', 'Copy'))) return;
     cp.disabled = true;
