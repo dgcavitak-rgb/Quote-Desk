@@ -801,7 +801,6 @@ html,body{overflow-x:hidden}
 .qitems .qline>span:first-child{grid-column:1/-1;flex:none;font-weight:600;color:var(--fg)}
 .qitems .qline .qlr{display:contents}
 .qitems .qline .qlr b{justify-self:start;font:700 15px var(--body);font-variant-numeric:tabular-nums}
-.qitems .qline .qlr b::after{content:' each';font-weight:500;font-size:12.5px;color:var(--mute)}
 .qitems .qline .qlr input{width:100%;min-height:40px;padding:6px 10px;text-align:right}
 .qitems .qline .qlr .note{grid-column:1}
 .qitems .qhint:not([hidden]){padding:8px 0 0}
@@ -842,6 +841,20 @@ html,body{overflow-x:hidden}
 .dial .dtxt small:first-child{font:600 13px var(--body);color:var(--fg2)}
 /* phone: WhatsApp full width, then three equal buttons */
 @media (max-width:640px){.pane2 .paneacts{grid-template-columns:repeat(3,minmax(0,1fr))}.pane2 .paneacts .btn.wa{grid-column:1/-1}}
+/* v4.5.1: revision rows aligned; extra lines compact */
+.tl .rev .revt,.tl .rev .revf{justify-content:flex-start}
+.tl .rev .revt .note{margin-left:auto}
+.tl .rev{gap:6px;padding:12px 14px}
+.rev .revf{gap:6px}.rev .revf span{font-size:12px;padding:3px 9px}
+.xlines{gap:8px}
+.xlines h3 .chip{margin-left:6px;vertical-align:1px}
+.xlines .xrow{grid-template-columns:minmax(0,1fr) 70px 120px 74px 36px;align-items:end;gap:8px;padding:0 0 10px}
+.xlines .xrow .xdesc{grid-column:auto}
+.xlines .xrow label{font-size:12px;gap:4px}.xlines .xrow input{min-height:40px;padding:8px 10px}
+.xdel{width:36px;height:40px;border:0;border-radius:var(--r-sm);background:none;color:var(--mute);font:500 20px/1 var(--body);cursor:pointer}
+.xdel:hover{background:var(--bad-soft);color:var(--bad)}
+.xlines .xact{justify-content:space-between}.xlines .xact .btn.ghost.sm{padding-left:0}
+@media (max-width:640px){.xlines .xrow{grid-template-columns:repeat(3,minmax(0,1fr)) 36px}.xlines .xrow .xdesc{grid-column:1/-1}}
 /* keyboard: shortcut palette and help */
 .sheet.palette{align-items:flex-start;padding-top:12vh}
 .sheet.palette>.card{width:min(620px,94vw);padding:0;gap:0;border-radius:16px;overflow:hidden;animation:upc .2s var(--ease-spring)}
@@ -862,6 +875,62 @@ kbd{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 
 .case.kfocus{box-shadow:inset 0 0 0 2px var(--accent)}
 .side .khint{font-size:12px;color:var(--mute);padding:0 4px}
 @media (pointer:coarse){.side .khint{display:none}}
+/* ---------- v4.6 compact density (lead, 30 Dec 2026): smaller elements, thinner layout ---------- */
+html,body{font-size:13.5px}
+h1{font-size:22px}h2{font-size:17px;letter-spacing:-.005em}h3{font-size:13.5px}
+.note,.qhint{font-size:12.5px}
+.card{padding:14px 16px;gap:8px;border-radius:12px}
+.sub{padding:10px 12px;gap:8px;border-radius:10px}
+.main{gap:12px}
+.list{gap:10px}
+.btn{min-height:36px;padding:0 14px;font-size:13.5px;gap:6px;border-radius:9px}
+.btn.sm{min-height:30px;padding:0 10px;font-size:12.5px}
+.btn .ic{width:15px;height:15px}.btn.sm .ic{width:14px;height:14px}
+input,select,textarea{min-height:36px;padding:7px 10px;font-size:14px;border-radius:9px}
+textarea{min-height:70px}
+label{font-size:12.5px;gap:4px}
+.kv{padding:6px 0;font-size:13px}
+.total b,.qtotal b{font-size:24px}
+.total,.qtotal{padding-top:8px}
+.chip{font-size:11.5px;line-height:16px;padding:1px 8px}
+.bchip.logo img{height:12px}
+.seg button,.yn button{min-height:32px;font-size:12.5px;padding:6px}
+.seg.steps button{min-height:34px}
+.seg.steps button::before{width:19px;height:19px;font-size:10.5px}
+.opt{padding:8px 12px;font-size:13px}
+.filters button{min-height:30px;font-size:12.5px;padding:0 10px}
+.bseg button{min-height:30px;font-size:12.5px}.bseg button img{height:15px}
+.kpi{padding:10px 12px!important}.kpi b{font-size:18px!important}.kpi span{font-size:11.5px}
+.ptile{padding:10px 12px!important;gap:4px}.ptile>b{font-size:17px!important}.ptile>small{font-size:11.5px}
+.case{padding:10px 12px 10px 13px;gap:4px}.case .ttl{font-size:14px}.case .r1 .amt{font-size:14px}.case .r2{font-size:12px}
+.ghead{padding:7px 12px;font-size:11.5px}
+.qact{padding:0 12px 10px 13px}.qact .btn{min-height:30px}
+header.top{padding-top:calc(7px + env(safe-area-inset-top,0px));padding-bottom:7px}
+.iconbtn{width:34px;height:34px}#whoPill{height:34px}#whoPill::before{width:24px;height:24px}
+#search{height:36px;min-height:36px}
+.appicon{width:32px;height:32px}
+nav.tabs{padding:4px;border-radius:16px}nav.tabs button{min-height:42px;font-size:10.5px}nav.tabs button .ic{width:19px;height:19px}
+nav.tabs #tabNew{width:46px;height:46px;min-height:46px;border-radius:14px}
+.sticky .btn{min-height:40px}
+.qty button{width:30px;height:30px}.qty input{width:40px;font-size:14px}
+.stp button{width:30px;height:30px}
+.prod{padding:8px 10px;border-radius:10px}.prod b{font-size:13.5px}
+.dial{padding:8px 12px}.dial .gwrap,.dial .gwrap svg{width:126px}.dial .gwrap svg{height:78px}.dial .gval{font-size:19px;bottom:13px}
+.tl .rev{padding:10px 12px}.rev .reva{font-size:15px}
+.qitems .qline{padding:9px 0}.qitems .qline .qlr b{font-size:14px}.qitems .qline .qlr input{min-height:34px}
+.qitems .trow .btn{min-height:36px}
+.closeform>p.note,.ctools>p.note{display:none}
+.docs .btn,.paneacts .btn{min-height:34px}
+.tickopt{padding:10px 12px}
+.banner{padding:8px 12px;font-size:12.5px}
+.empty{padding:18px 10px}
+@media (pointer:coarse){
+  .btn{min-height:40px}.btn.sm,.btn.ghost.sm,.addb,.filters button,.tdet summary,#backFromBs,#backFromEdit{min-height:36px}
+  .qty button{width:36px;height:36px}.qty.sm button{width:32px;height:32px}.qty input{min-height:36px}
+  input,select,textarea{min-height:40px;font-size:15px}
+  .seg button,.yn button{min-height:36px}.bseg button{min-height:34px}
+}
+@media (max-width:640px){.card{padding:12px 13px}.main{padding-left:12px;padding-right:12px}}
 /* ---------- reduced motion ---------- */
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
@@ -1219,7 +1288,7 @@ kbd{display:inline-grid;place-items:center;min-width:22px;height:22px;padding:0 
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v4.5.0';
+const APP_VERSION = 'v4.6.0';
 const CMS_CLOUD_ONLY = ['brightsign'];   // CMS vendors not offered on-premise
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
@@ -1638,21 +1707,22 @@ function extrasCard(c, after) {
   if (!c || !c.id || !ME || !['lead', 'presales'].includes(ME.role)) return null;
   const open = !['won', 'lost'].includes(c.status), rows = (c.extra_lines || []).map(x => ({ ...x }));
   const card = el('div', 'sub xlines'), head = el('div', 'row between');
-  head.append(el('h3', null, 'Extra lines'), el('span', 'note', rows.length ? rows.length + ' on this case' : 'Installation, cable kit, freight'));
+  const cnt = el('span', 'chip mut'); cnt.textContent = rows.length; cnt.hidden = !rows.length; const ht = el('h3', null, 'Extra lines '); ht.append(cnt); head.append(ht);
   const list = el('div', 'list'), msg = el('div', 'qhint'); msg.hidden = true;
-  const save = el('button', 'btn sm', 'Save extra lines'), add = el('button', 'btn ghost sm', 'Add a line'); add.type = save.type = 'button';
+  const save = el('button', 'btn sm', 'Save extra lines'), add = el('button', 'btn ghost sm', '+ Add extra line'); add.type = save.type = 'button';
+  const dirty = on => { save.disabled = !on; save.hidden = !on; };
   const draw = () => {
     list.replaceChildren(...rows.map((x, i) => {
       const r = el('div', 'xrow'), f = (lab, type, key, attrs) => { const l = el('label', null, lab), inp = el('input'); inp.type = type; Object.assign(inp, attrs || {}); inp.value = x[key] ?? ''; inp.disabled = !open;
-        inp.oninput = () => { x[key] = type === 'number' ? (inp.value === '' ? '' : +inp.value) : inp.value; save.disabled = !open; }; l.append(inp); r.append(l); return inp; };
-      f('Description', 'text', 'desc', { maxLength: 200, placeholder: 'e.g. Installation by Cavitak engineer, per site' }).closest('label').classList.add('xdesc');
-      f('Qty', 'number', 'qty', { min: 1, step: 1 }); f('Price each, ₹', 'number', 'price', { min: 1, step: 1 });
+        inp.oninput = () => { x[key] = type === 'number' ? (inp.value === '' ? '' : +inp.value) : inp.value; dirty(open); }; l.append(inp); r.append(l); return inp; };
+      f('Item', 'text', 'desc', { maxLength: 200, placeholder: 'e.g. Installation, cable kit, freight' }).closest('label').classList.add('xdesc');
+      f('Qty', 'number', 'qty', { min: 1, step: 1 }); f('Price each ₹', 'number', 'price', { min: 1, step: 1 });
       const g = f('GST %', 'number', 'gst', { min: 0, max: 40, step: 'any' }); g.setAttribute('list', 'gstRates');
-      if (open) { const del = el('button', 'btn ghost sm', 'Remove'); del.type = 'button'; del.setAttribute('aria-label', 'Remove this line'); del.onclick = () => { rows.splice(i, 1); draw(); save.disabled = false; }; r.append(del); }
+      if (open) { const del = el('button', 'xdel', '×'); del.type = 'button'; del.setAttribute('aria-label', 'Remove this line'); del.title = 'Remove'; del.onclick = () => { rows.splice(i, 1); draw(); dirty(true); }; r.append(del); }
       return r; }));
   };
-  add.onclick = () => { rows.push({ desc: '', qty: 1, price: '', gst: 18 }); draw(); save.disabled = false; const last = list.querySelector('.xrow:last-child input'); if (last) last.focus(); };
-  save.disabled = true;
+  add.onclick = () => { rows.push({ desc: '', qty: 1, price: '', gst: 18 }); draw(); dirty(true); const last = list.querySelector('.xrow:last-child input'); if (last) last.focus(); };
+  dirty(false);
   // every line needs a description, a whole quantity of 1 or more, a price above 0 and a GST rate of 0 to 40%
   const lineErr = () => { for (let i = 0; i < rows.length; i++) { const x = rows[i], n = `Line ${i + 1}: `, has = v => v !== '' && v != null;
     if (!String(x.desc || '').trim()) { if (has(x.price)) return n + 'add a description, or remove the line.'; continue; }
@@ -1666,8 +1736,8 @@ function extrasCard(c, after) {
       toast(was !== r.status ? 'Extra lines saved. Generate a new quote to include them.' : 'Extra lines saved'); if (after) after(); }
     catch (e) { msg.hidden = false; msg.className = 'qhint bad'; msg.textContent = e.message; save.disabled = false; }
   };
-  draw(); card.append(head, el('p', 'note', 'Selling price is final: margin and discount do not apply. GST is 18% unless you change it. A change here needs a new quote revision.'), list, msg);
-  if (open) { const b = el('div', 'row'); b.append(add, save); card.append(b); }
+  draw(); card.append(head, list, msg);
+  if (open) { const b = el('div', 'row xact'); b.append(add, save); card.append(b); }
   return card;
 }
 function termsCard(c) {
