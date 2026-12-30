@@ -955,6 +955,13 @@ nav.tabs #tabNew{width:46px;height:46px;min-height:46px;border-radius:14px}
 #bCms .liclabel .note{font-size:12px;display:flex;gap:8px;align-items:center}
 .qsets{gap:8px;padding-top:6px;border-top:1px solid var(--line2)}
 .qsets>h3{font-size:13px}
+/* v4.7.1 brand bar on top, export in Admin */
+#exportBtn{display:none!important}
+#bfilters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:0 0 10px}
+#bfilters .bpill{justify-content:center;gap:5px;padding:6px 4px;min-width:0}
+#bfilters .bpill img{max-width:100%;height:16px;width:auto;object-fit:contain;min-width:0;flex:0 1 auto}
+#bfilters .bpill .pn{flex:none;font-size:11.5px}
+@media (max-width:420px){#bfilters .bpill img{height:13px}}
 /* ---------- reduced motion ---------- */
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
@@ -1114,7 +1121,7 @@ nav.tabs #tabNew{width:46px;height:46px;min-height:46px;border-radius:14px}
   <!-- Admin (lead) -->
   <section id="vAdmin" class="list" hidden>
     <nav class="navpills secnav" data-on="admin" aria-label="Sections"></nav><button class="btn ghost sm" id="backFromAdmin" hidden>Back to cases</button>
-    <div class="card phead"><img class="phart" id="admArt" alt="" width="72" height="72"><div><h2>Admin</h2><p class="note">Quote terms, prices, people and partners. Only you see this page.</p></div><button class="btn sec sm" id="openRates">CMS rates</button></div>
+    <div class="card phead"><img class="phart" id="admArt" alt="" width="72" height="72"><div><h2>Admin</h2><p class="note">Quote terms, prices, people and partners. Only you see this page.</p></div><div class="row"><button class="btn sec sm" id="openRates">CMS rates</button><button class="btn sec sm" id="admExport">Export cases</button></div></div>
     <div class="card" id="testCard">
       <h2>Test mode</h2>
       <p class="note">Go through the whole journey as a presales person would: create cases, quote BrightSign, send tvONE and Green Hippo to yourself. Test cases are numbered TEST-, never count in the dashboard or margin report, and can be deleted all at once. Switch off to price them as the product lead.</p>
@@ -1312,7 +1319,7 @@ nav.tabs #tabNew{width:46px;height:46px;min-height:46px;border-radius:14px}
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v4.7.0';
+const APP_VERSION = 'v4.7.1';
 const CMS_CLOUD_ONLY = ['brightsign'];   // CMS vendors not offered on-premise
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
@@ -2030,10 +2037,10 @@ function drawList() {
     const pill = (k, t, n) => { const b = el('button', null, t + ' '), x = el('span', 'pn', String(n)); b.append(x); b.type = 'button'; b.setAttribute('aria-pressed', String(LFILT === k)); b.onclick = () => { LFILT = k; drawList(); }; return b; };
     pills.replaceChildren(pill('all', 'All', rows.length), ...shown.map(([k, t, it]) => pill(k, PILL_NAMES[t] || t, it.length)));
     // brand filter: only the brands that have cases
-    const brands = ['tvone', 'brightsign', 'greenhippo'].filter(b => CASES.some(c => c.brand === b));
-    if (brands.length > 1 || LBRAND !== 'all') {
-      const bp = (k, t) => { const b = el('button', 'bpill' + (k !== 'all' ? ' ' + k : ''), k === 'all' || !UILOGO[k] ? t + ' ' : null); if (k !== 'all' && UILOGO[k]) { const im = document.createElement('img'); im.src = UILOGO[k].src; im.alt = t; im.height = 18; im.width = Math.round(18 * UILOGO[k].w / UILOGO[k].h); b.append(im); b.setAttribute('aria-label', t); b.title = t; } b.append(el('span', 'pn', String(CASES.filter(c => k === 'all' || c.brand === k).length))); b.type = 'button'; b.setAttribute('aria-pressed', String(LBRAND === k)); b.onclick = () => { LBRAND = k; ssSet('qd_brand', k === 'all' ? '' : k); drawList(); }; return b; };
-      let bf = $('bfilters'); if (!bf) { bf = el('div', 'bseg'); bf.id = 'bfilters'; bf.setAttribute('role', 'group'); bf.setAttribute('aria-label', 'Brand'); pills.before(bf); }
+    const brands = ['tvone', 'brightsign', 'greenhippo'];   // all three always, Green Hippo too (lead, 31 Dec 2026)
+    if (CASES.length) {
+      const bp = (k, t) => { const lk = k === 'all' ? 'cavitak' : k; const b = el('button', 'bpill ' + (k !== 'all' ? k : 'ball'), !UILOGO[lk] ? t + ' ' : null); if (UILOGO[lk]) { const lg = UILOGO[lk], im = document.createElement('img'); im.src = lg.src; im.alt = t; im.height = 16; im.width = Math.round(16 * lg.w / lg.h); b.append(im); b.setAttribute('aria-label', t); b.title = t; } b.append(el('span', 'pn', String(CASES.filter(c => k === 'all' || c.brand === k).length))); b.type = 'button'; b.setAttribute('aria-pressed', String(LBRAND === k)); b.onclick = () => { LBRAND = k; ssSet('qd_brand', k === 'all' ? '' : k); drawList(); }; return b; };
+      let bf = $('bfilters'); if (!bf) { bf = el('div', 'bseg'); bf.id = 'bfilters'; bf.setAttribute('role', 'group'); bf.setAttribute('aria-label', 'Brand'); } if (bf.parentNode !== $('listHead').parentNode || bf.nextElementSibling !== $('listHead')) $('listHead').before(bf);
       const prevX = bf.dataset.x, prevW = bf.dataset.w;
       bf.replaceChildren(el('span', 'bind'), bp('all', 'All brands'), ...brands.map(b => bp(b, BRAND_NAMES[b] || b))); bf.hidden = !CASES.length;
       requestAnimationFrame(() => { const on = bf.querySelector('button[aria-pressed=true]'), ind = bf.querySelector('.bind'); if (!on || !ind) return;
@@ -2107,6 +2114,7 @@ async function exportList() {
   ws.eachRow((r, i) => { if (i > 1) r.eachCell(cl => { if (cl.value instanceof Date) cl.numFmt = 'dd-mmm-yy'; else if (typeof cl.value === 'number' && cl.col > 10) cl.numFmt = INRFMT; }); });
   xlFont(wb); await saveWb(wb, `Quote_Desk_cases_${todayISO()}.xlsx`);
 }
+$('admExport') && ($('admExport').onclick = () => $('exportBtn').click());
 $('exportBtn').onclick = async () => { $('exportBtn').disabled = true; try { await exportList(); } catch (e) { alert('Could not export: ' + e.message); } finally { $('exportBtn').disabled = false; } };
 
 /* ---------- Keyboard (Superhuman-style): ⌘K / Ctrl+K palette, j / k through cases, single-key actions, ? for help ---------- */
