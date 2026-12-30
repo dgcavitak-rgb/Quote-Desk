@@ -697,6 +697,51 @@ body:has(#cases > .rv) #bfilters,body:has(#cases > .rv) #kpis{display:none!impor
   .phead2>.row:first-child>.row{gap:8px}
   .rvh>.btn.ghost{margin-bottom:-4px}
 }
+/* ---------- v4.4 high-craft motion (Dipenkumar's motion guide, 30 Dec 2026) ---------- */
+:root{--ease-spring:cubic-bezier(.22,1,.36,1);--ease-bounce:cubic-bezier(.25,1.15,.45,1.05);--dur-micro:160ms;--dur-slide:280ms;--dur-expand:340ms;--dur-gauge:420ms;--ease:var(--ease-spring);interpolate-size:allow-keywords}
+.mono,.case .r0l .mono,.qhn,.ql b.mono{font-variant-numeric:slashed-zero tabular-nums}
+.btn,.opt,.filters button,.seg button,.yn button,.bseg button,.iconbtn,nav.tabs button,.qty button,.stp button{transition:transform 150ms var(--ease-bounce),background-color var(--dur-micro),border-color var(--dur-micro),color var(--dur-micro),box-shadow var(--dur-micro)}
+.btn:active:not(:disabled),.opt:active:not(:disabled),.bseg button:active,.iconbtn:active{transform:scale(.96)}
+/* button morph: spinner while working, a tick that draws when done */
+.btn.prog:not(.hold)::after,.btn.busy:not(.hold)::after{content:none}
+.btn.prog:not(.hold)::before,.btn.busy:not(.hold)::before{content:'';width:15px;height:15px;flex:none;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:spin .7s linear infinite}
+.btn.prog>.ic,.btn.busy>.ic{display:none}
+.btn.donebtn:not(.hold)::before{content:'';width:12px;height:6px;flex:none;margin:-3px 2px 0 0;border-left:2.4px solid currentColor;border-bottom:2.4px solid currentColor;transform:rotate(-45deg) scale(1);animation:tickin .35s var(--ease-bounce) both}
+.btn.donebtn>.ic{display:none}
+@keyframes tickin{from{transform:rotate(-45deg) scale(0);opacity:0}to{transform:rotate(-45deg) scale(1);opacity:1}}
+/* figures as separate cards, as in the prototype */
+.k3,.k4{gap:10px;background:none;border:0;border-radius:0;overflow:visible}
+.k3 .kpi,.k4 .kpi,.k3 button.kpi,.k4 button.kpi{background:var(--panel);border:1px solid var(--line)!important;border-radius:var(--r-lg);box-shadow:0 1px 2px rgb(15 23 42/.04),0 4px 12px rgb(15 23 42/.03);padding:14px 16px}
+.k3 .kpi:nth-child(2),.k4 .kpi:nth-child(2){animation-delay:.03s}.k3 .kpi:nth-child(3),.k4 .kpi:nth-child(3){animation-delay:.06s}.k4 .kpi:nth-child(4){animation-delay:.09s}
+.kpi b{font-size:22px}
+@media (max-width:640px){.kpi:nth-child(-n+2){border-bottom:1px solid var(--line)}}
+.split.lead .k4{grid-template-columns:repeat(2,minmax(0,1fr))}
+/* brand bar: a single pill glides to the chosen brand */
+.bseg{position:relative}
+.bseg .bind{position:absolute;left:0;top:4px;bottom:4px;width:0;border-radius:var(--r-sm);background:var(--panel);box-shadow:0 1px 2px rgb(15 23 42/.08),0 0 0 1px var(--line);transition:transform var(--dur-slide) var(--ease-bounce),width var(--dur-slide) var(--ease-bounce);pointer-events:none}
+.bseg button{position:relative;z-index:1}
+.bseg button[aria-pressed=true]{background:none!important;box-shadow:none!important}
+/* steps already done get a soft green tile */
+.seg.steps button.done:not([aria-pressed=true]){background:color-mix(in srgb,var(--ok) 7%,transparent)}
+/* accordions open and close smoothly */
+details::details-content{block-size:0;overflow:hidden;transition:block-size var(--dur-slide) var(--ease-spring),content-visibility var(--dur-slide) allow-discrete}
+details[open]::details-content{block-size:auto}
+/* layered shadows on cards; tinted glow under the main action */
+.card{box-shadow:0 1px 2px rgb(15 23 42/.04),0 4px 12px rgb(15 23 42/.03)}
+.btn:not(.ghost):not(.sec):not(:disabled):not(.danger){box-shadow:0 4px 14px color-mix(in srgb,var(--accent) 28%,transparent)}
+.btn.wa{box-shadow:0 4px 14px rgb(21 122 64/.25)}
+/* ready to generate: a slow sheen on the Generate quote button */
+#vBs[data-pane=quote] #bGo:not(:disabled):not(.prog){background-image:linear-gradient(110deg,transparent 30%,rgb(255 255 255/.22) 45%,transparent 60%);background-size:220% 100%;animation:sheen 2.6s var(--ease-spring) infinite}
+@keyframes sheen{from{background-position:120% 0}to{background-position:-120% 0}}
+/* the newest revision arrives on top of the stack */
+.tl>.rev:first-child{animation:revIn var(--dur-expand) var(--ease-bounce) both}
+@keyframes revIn{from{opacity:0;transform:translateY(-10px) scale(.98)}to{opacity:1;transform:none}}
+/* wizard steps slide on the slide token */
+[data-bpane]:not([hidden]):not(.fromL),[data-pane]:not([hidden]):not(.fromL){animation:inR var(--dur-slide) var(--ease-spring) both}
+[data-bpane].fromL:not([hidden]),[data-pane].fromL:not([hidden]){animation:inL var(--dur-slide) var(--ease-spring) both}
+.dial.sweep path:nth-of-type(2){stroke-dasharray:400;stroke-dashoffset:400;animation:gauge var(--dur-gauge) var(--ease-bounce) .05s forwards}
+@keyframes gauge{to{stroke-dashoffset:0}}
+html,body{overflow-x:hidden}
 /* ---------- reduced motion ---------- */
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
@@ -1054,7 +1099,7 @@ body:has(#cases > .rv) #bfilters,body:has(#cases > .rv) #kpis{display:none!impor
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v4.3.1';
+const APP_VERSION = 'v4.4.0';
 const CMS_CLOUD_ONLY = ['brightsign'];   // CMS vendors not offered on-premise
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
@@ -1773,7 +1818,12 @@ function drawList() {
     if (brands.length > 1 || LBRAND !== 'all') {
       const bp = (k, t) => { const b = el('button', 'bpill' + (k !== 'all' ? ' ' + k : ''), k === 'all' || !UILOGO[k] ? t + ' ' : null); if (k !== 'all' && UILOGO[k]) { const im = document.createElement('img'); im.src = UILOGO[k].src; im.alt = t; im.height = 18; im.width = Math.round(18 * UILOGO[k].w / UILOGO[k].h); b.append(im); b.setAttribute('aria-label', t); b.title = t; } b.append(el('span', 'pn', String(CASES.filter(c => k === 'all' || c.brand === k).length))); b.type = 'button'; b.setAttribute('aria-pressed', String(LBRAND === k)); b.onclick = () => { LBRAND = k; ssSet('qd_brand', k === 'all' ? '' : k); drawList(); }; return b; };
       let bf = $('bfilters'); if (!bf) { bf = el('div', 'bseg'); bf.id = 'bfilters'; bf.setAttribute('role', 'group'); bf.setAttribute('aria-label', 'Brand'); pills.before(bf); }
-      bf.replaceChildren(bp('all', 'All brands'), ...brands.map(b => bp(b, BRAND_NAMES[b] || b))); bf.hidden = !CASES.length;
+      const prevX = bf.dataset.x, prevW = bf.dataset.w;
+      bf.replaceChildren(el('span', 'bind'), bp('all', 'All brands'), ...brands.map(b => bp(b, BRAND_NAMES[b] || b))); bf.hidden = !CASES.length;
+      requestAnimationFrame(() => { const on = bf.querySelector('button[aria-pressed=true]'), ind = bf.querySelector('.bind'); if (!on || !ind) return;
+        const x = on.offsetLeft, w = on.offsetWidth; ind.style.transition = 'none';
+        if (prevW && !CALM()) { ind.style.transform = `translateX(${prevX}px)`; ind.style.width = prevW + 'px'; void ind.offsetWidth; ind.style.transition = ''; }
+        ind.style.transform = `translateX(${x}px)`; ind.style.width = w + 'px'; bf.dataset.x = x; bf.dataset.w = w; });
     } else if ($('bfilters')) $('bfilters').hidden = true; }
   if (!CASES.length) { const e = el('div', 'card empty'); e.append(art('cases', ''), el('b', null, 'No cases yet'), el('span', 'note', lead ? 'Presales cases appear here when they start them.' : 'Tap New case to start your first quote.')); list.append(e); }
   const GH_IC = { need: 'inbox', fol: 'bell', quoted: 'filecheck', returned: 'undo', drafts: 'pencil', closed: 'folder', act: 'alert', rev: 'send', q: 'filecheck' };
@@ -2644,7 +2694,7 @@ function drawDial(box, eff, floor, show) {
   if (v > 0) g += `<path d="${arc(0, Math.max(v / max, 0.005))}" stroke="${col}" stroke-width="12" fill="none" stroke-linecap="round"/>`;
   if (floor > 0) { const [a, b] = pt(floor / max, R - 11), [c2, d] = pt(floor / max, R + 11); g += `<line x1="${a}" y1="${b}" x2="${c2}" y2="${d}" stroke="var(--fg)" stroke-width="2.5" stroke-linecap="round"/>`; }
   g += `<text x="12" y="80" font-size="11" fill="var(--mute)" text-anchor="middle" font-family="var(--mono)">0</text><text x="118" y="80" font-size="11" fill="var(--mute)" text-anchor="middle" font-family="var(--mono)">${max}%</text>`;
-  box.className = 'dial ' + cls;
+  box.className = 'dial ' + cls + (box._eff == null ? ' sweep' : '');   // the arc sweeps in once, not on every keystroke
   box.innerHTML = `<svg viewBox="0 0 132 82" aria-hidden="true">${g}</svg><div class="dtxt"><b>${eff.toFixed(1)}%</b><small>Net margin</small><small>${floor > 0 ? (eff < floor ? `Below your ${floor}% floor` : `Floor ${floor}%`) : 'No floor set for this brand'}</small></div>`;
   { const nb = box.querySelector('.dtxt b'); rollTo(nb, eff, v => v.toFixed(1) + '%', box._eff); box._eff = eff; }
   box.setAttribute('role', 'img'); box.setAttribute('aria-label', `Net margin ${eff.toFixed(1)}%` + (floor > 0 ? (eff < floor ? `, below the ${floor}% floor` : `, floor ${floor}%`) : ''));
@@ -2971,7 +3021,10 @@ function paneLayout(root, r) {
   }
   if (cq && head) {
     const last = (r.quotes || [])[0], tiles = el('div', 'ptiles');
-    const tile = (lab, val, extra, cls) => { const d = el('div', 'ptile' + (cls ? ' ' + cls : '')); d.append(el('small', null, lab), el('b', null, val)); if (extra) d.append(extra); tiles.append(d); return d; };
+    const tile = (lab, val, extra, cls) => { const d = el('div', 'ptile' + (cls ? ' ' + cls : '')), b = el('b', null, val); d.append(el('small', null, lab), b); if (extra) d.append(extra); tiles.append(d);
+      const m = /^₹([\d,]+)$/.exec(val) || /^([\d.]+)%$/.exec(val);   // money and percentages roll up from zero
+      if (m && !CALM()) { const n = Number(m[1].replace(/,/g, '')), pct = /%$/.test(val); rollTo(b, n, v => pct ? v.toFixed(1) + '%' : '₹' + inr(Math.round(v)), 0); }
+      return d; };
     tile('Quote, before GST', '₹' + inr(cq.quote_inr));
     const net = !last || ME.role !== 'lead' ? null : last.net_margin_pct != null ? Number(last.net_margin_pct) : netMargin(last.margin_pct != null ? Number(last.margin_pct) : null, Number(last.discount_pct ?? 0));
     if (net != null) {
