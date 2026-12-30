@@ -991,7 +991,7 @@ section.enter>:nth-child(2){animation-delay:.03s}section.enter>:nth-child(3){ani
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v4.2.0';
+const APP_VERSION = 'v4.2.1';
 const CMS_CLOUD_ONLY = ['brightsign'];   // CMS vendors not offered on-premise
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
@@ -3709,6 +3709,12 @@ function drawBsQuoteBody() {
   }
   const h = el('div', 'row between'); h.append(el('h2', null, `Quote ${BS.case_no}-R${cq.revision}`), el('span', 'chip ok', cq.valid_till ? 'Valid till ' + fdate(cq.valid_till) : 'Current'));
   box.append(['quoted', 'revised', 'won', 'lost', 'submitted'].includes(st) ? quoteHead(BS, cq, 'Quote') : h, bsQuoteTable(bundleLines(BS, cq.lines || []), cq.quote_inr, cq, BS.partner_state, billOf(BS)));
+  { // the same figures as the case screen: quote, with GST, valid till
+    const qt = box.lastElementChild, gt = qt && qt.querySelector('.gst.gtot span:last-child'), gl = qt ? [...qt.querySelectorAll('.gst:not(.gtot) span:first-child')].map(x => x.textContent.split(' @')[0]).join(' + ') : '';
+    const tiles = el('div', 'ptiles'), tile = (lab, val, cls) => { const d = el('div', 'ptile' + (cls ? ' ' + cls : '')); d.append(el('small', null, lab), el('b', null, val)); tiles.append(d); };
+    tile('Quote, before GST', '₹' + inr(cq.quote_inr)); if (gt) tile('With GST' + (gl ? ' (' + gl + ')' : ''), '₹' + gt.textContent);
+    tile('Valid till', cq.valid_till ? fdate(cq.valid_till) : 'Current', cq.valid_till && cq.valid_till < todayISO() ? 'bad' : '');
+    box.insertBefore(tiles, qt); }
   if (Number(cq.discount_pct) > 0) box.append(el('p', 'note', `Includes the ${Number(cq.discount_pct)}% discount approved by the product lead.`));
   const g = el('div', 'docs'), ctx = { c: BS, cq, presales: BS.presales_name || ME.full_name, phone: BS.presales_phone || (!BS.presales_name || BS.presales_name === ME.full_name ? ME.phone : null) };
   const mk = (label, fn) => { const b = el('button', 'btn ghost', label); b.onclick = async () => { b.disabled = true; try { await fn(ctx); } catch (e) { alert('Could not create the file: ' + e.message); } finally { b.disabled = false; } }; return b; };
