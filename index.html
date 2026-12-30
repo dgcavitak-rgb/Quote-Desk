@@ -962,6 +962,10 @@ nav.tabs #tabNew{width:46px;height:46px;min-height:46px;border-radius:14px}
 #bfilters .bpill img{max-width:100%;height:16px;width:auto;object-fit:contain;min-width:0;flex:0 1 auto}
 #bfilters .bpill .pn{flex:none;font-size:11.5px}
 @media (max-width:420px){#bfilters .bpill img{height:13px}}
+/* v4.8.0 hide money */
+#moneyBtn[aria-pressed=true]{color:var(--warn);background:color-mix(in srgb,var(--warn) 12%,transparent)}
+body.moneyhide [data-own] .bar,body.moneyhide [data-own] .gwrap svg{visibility:hidden}
+body.moneyhide input[data-pv]:not(:focus){color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:0 0 8px rgba(100,116,139,.55)}
 /* ---------- reduced motion ---------- */
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
@@ -977,7 +981,7 @@ nav.tabs #tabNew{width:46px;height:46px;min-height:46px;border-radius:14px}
   <header class="top">
     <div class="brandmark"><img class="appicon" src="icon-192.png?v=3" alt="" width="44" height="44"><div><div class="eyebrow"><img id="hdrLogo" alt="Cavitak" height="16" width="67"><span class="eyb-full"><span class="bchip">tvONE</span><span class="bchip">BrightSign</span><span class="bchip">Green Hippo</span></span></div><h1>Quote <span>Desk</span></h1></div></div>
     <div class="tsearch" id="tsearch"><input id="search" type="search" placeholder="Search project, partner or case no." aria-label="Search cases"><button type="button" class="sclear" id="sClear" aria-label="Clear search" tabindex="-1">×</button></div>
-    <div class="row" id="who" hidden><button type="button" class="btn sm newbtn" id="newTop">New case</button><button type="button" class="iconbtn" id="bellBtn" aria-label="Updates" aria-haspopup="dialog" aria-expanded="false"><span class="dot" id="bellDot" hidden></span></button><button type="button" class="pill" id="whoPill" title="My details" aria-haspopup="dialog"></button><button class="btn ghost sm" id="signOut" aria-label="Sign out" title="Sign out">Sign out</button></div>
+    <div class="row" id="who" hidden><button type="button" class="btn sm newbtn" id="newTop">New case</button><button type="button" class="iconbtn" id="moneyBtn" hidden aria-pressed="true" aria-label="Show margins" title="Show margins (H)"></button><button type="button" class="iconbtn" id="bellBtn" aria-label="Updates" aria-haspopup="dialog" aria-expanded="false"><span class="dot" id="bellDot" hidden></span></button><button type="button" class="pill" id="whoPill" title="My details" aria-haspopup="dialog"></button><button class="btn ghost sm" id="signOut" aria-label="Sign out" title="Sign out">Sign out</button></div>
   </header>
   <div class="bellpop" id="bellPop" role="dialog" aria-label="Updates" hidden><div class="card" id="inbox"></div></div>
 <main class="main" id="main">
@@ -1319,7 +1323,7 @@ nav.tabs #tabNew{width:46px;height:46px;min-height:46px;border-radius:14px}
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v4.7.1';
+const APP_VERSION = 'v4.8.1';
 const CMS_CLOUD_ONLY = ['brightsign'];   // CMS vendors not offered on-premise
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
@@ -1349,6 +1353,8 @@ const ICONS = {
   pencil: '<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
   undo: '<path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-4"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  eyeoff: '<path d="M9.9 5.2A10.6 10.6 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-2.9 3.9M6.6 6.6C3.9 8.4 2 12 2 12s3.6 7 10 7a9.8 9.8 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18"/>',
   bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>',
   calendar: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
   copy: '<rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
@@ -1952,6 +1958,7 @@ async function boot() {
   $('listSplit').classList.toggle('lead', LEADISH());
   BOOTED = session.user.id;
   pushSync();
+  privInit();
   $('adminBtn').hidden = ME.role !== 'lead'; $('snAdmin').hidden = $('tabAdmin').hidden = ME.role !== 'lead'; $('side').hidden = false; drawSecNav(); $('testBar').hidden = !ME.test_mode; document.body.classList.toggle('testing', !!ME.test_mode);
   try { SET = await rpc('qd_settings'); } catch (e) { SET = { gst_rate: 18, billing_state: 'Gujarat', states: [] }; }
   SIG = null; rpc('qd_signature').then(x => { SIG = x || null; }).catch(() => {});
@@ -2123,7 +2130,7 @@ const visBtn = sel => [...document.querySelectorAll(sel)].find(b => b.offsetPare
 const clickText = (root, re) => { const b = [...document.querySelectorAll(root + ' button, ' + root + ' a.btn')].find(x => x.offsetParent && !x.disabled && re.test(x.textContent.trim())); if (b) { b.click(); return true; } return false; };
 const KEYS = [
   ['Anywhere', [['⌘K', 'Command palette: cases and actions'], ['/', 'Search cases'], ['C', 'New case'], ['G then C', 'Go to cases'], ['G then D', 'Go to dashboard'], ['G then L', 'Go to library'], ['G then A', 'Go to admin (lead)'], ['?', 'This list'], ['Esc', 'Close, or back to cases']]],
-  ['Case list', [['J / K', 'Next / previous case'], ['Enter or O', 'Open the case'], ['E', 'Export to Excel']]],
+  ['Case list', [['J / K', 'Next / previous case'], ['Enter or O', 'Open the case'], ['E', 'Export to Excel'], ['H', 'Show or hide margins (lead)']]],
   ['Open case', [['W', 'Share on WhatsApp'], ['P', 'Quote PDF'], ['X', 'Quote Excel'], ['R', 'Re-quote (lead)'], ['F', 'Follow up in 3 days']]],
   ['New case steps', [['⌘ Enter', 'Next, or Generate quote'], ['Alt ←', 'Back a step']]]
 ];
@@ -2376,7 +2383,7 @@ function caseRow(c, lead) {
   { const cs = caseStats(c, lead), cells = [...cs.children].map(d => [d.querySelector('small').textContent, d.querySelector('b')]);
     const r0 = el('div', 'r0'), rl = el('span', 'r0l'); rl.append(brandChip(c.brand), el('span', 'mono', c.case_no)); r0.append(rl, stc);
     const rt = el('div', 'r1'), amt = cells[0] && cells[0][1]; rt.append(ttl); if (amt) { amt.className = 'amt'; rt.append(amt); }
-    const rw = el('div', 'r2'), who = el('span', 'note ellip', [c.presales, c.territory].filter(Boolean).join(' · ')); rw.append(who);
+    const rw = el('div', 'r2'), who = el('span', 'note ellip', regionOf(c)); rw.append(who);
     cells.slice(1).forEach(([k, v]) => { const sp = el('span', 'nx'); sp.append(el('small', null, k + ' '), v); rw.append(sp); });
     b.append(r0, rt, rw); }
   { const lk = linkedCases(c); if (lk.length) b.append(el('span', 'note ellip', 'Same project: ' + lk.map(x => x.case_no + ' (' + (BRAND_NAMES[x.brand] || x.brand) + ')').join(', '))); }
@@ -2680,6 +2687,54 @@ $('snAdmin').onclick = guarded(() => openAdmin()); $('tabAdmin').onclick = guard
 $('newTop').onclick = guarded(() => pickBrand()); $('snOut').onclick = () => $('signOut').click();
 $('snCases').prepend(icon('folder')); $('snDash').prepend(icon('trend')); $('snLib').prepend(icon('book')); $('snAdmin').prepend(icon('cog')); $('tabAdmin').prepend(icon('cog')); $('snOut').prepend(icon('logout'));
 $('bellBtn').prepend(icon('bell'));
+// Region of a case, as the team says it: West region, South region; National for the lead's own cases
+function regionOf(c) { const z = (c.zone || '').trim(), t = (c.territory || '').trim(); return z && !/^national$/i.test(z) ? z + ' region' : t && !/^national$/i.test(t) ? t : 'National'; }
+
+/* ---------- Hide money (lead only; as in Cavitak One) ----------
+   Margin, ORC, CF, landing, floor, buy prices and USD figures are masked on screen ("₹ ••••", "••%"), in place so nothing jumps.
+   On every time the app opens; the eye in the header (or H) shows them until the app is closed. Display only: PDFs, Excel and
+   WhatsApp text are built from the data, never from the screen. Quote values (what the partner pays) stay in view. */
+const PRIV = { on: true, nodes: new Set(), obs: null, raf: 0 };
+const OWN_RE = /\b(net margin|margins?|floor|CF|landing|landed|ORC|buy|cost|USD)\b/i;
+const FIG_RE = /(?:[\u2212-]\s?)?(?:(?:₹|INR|USD|\$)\s?[\d,]+(?:\.\d+)?(?:\s?(?:L|Cr)\b)?|[\d,]*\d(?:\.\d+)?\s?%|\b\d[\d,]*(?:\.\d+)?\b)/g;
+const maskFig = m => /%$/.test(m) ? '••%' : /USD|\$/.test(m) ? 'USD ••••' : /₹|INR/.test(m) ? '₹ ••••' : '••••';
+const maskSeg = t => String(t).split(/(\s·\s|,\s(?=[A-Za-z]))/).map(x => OWN_RE.test(x) ? x.replace(FIG_RE, maskFig) : x).join('');
+function privOwn(n) {   // owner-only: inside data-own, or the value right after a short label that names margin, CF, ORC, cost...
+  const p = n.parentNode; if (p.closest('[data-own]')) return true;
+  const lab = x => x && (x.textContent || '').length < 40 && OWN_RE.test(x.textContent || '');
+  for (let e = n, i = 0; e && i < 2; e = e.parentNode, i++) {   // the value itself, or its wrapper (tile, kv row)
+    let prev = e.previousSibling; while (prev && prev.nodeType === 3 && !prev.nodeValue.trim()) prev = prev.previousSibling;
+    if (lab(prev)) return true;
+    if (e.parentNode && e.parentNode.childNodes.length > 3) break;
+  }
+  return false;
+}
+function privPass() {
+  PRIV.raf = 0; if (!PRIV.on) return; if (PRIV.obs) PRIV.obs.disconnect();
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, { acceptNode: x => /\d/.test(x.nodeValue) && !x.parentNode.closest('script,style,#moneyBtn,.toast') ? 1 : 2 });
+  for (let n; (n = w.nextNode());) {
+    if (n.__qo != null && n.nodeValue !== n.__qm) n.__qo = null;   // the app rewrote it: start again from its new text
+    const src = n.__qo != null ? n.__qo : n.nodeValue;
+    const out = OWN_RE.test(src) ? maskSeg(src) : /^\s*[\u2212-]?[₹$]?\s?(USD|INR)?\s?[\d,.]+\s?(%|L|Cr)?\s*$/.test(src) && privOwn(n) ? src.replace(FIG_RE, maskFig) : src;
+    if (out !== src) { n.__qo = src; n.__qm = out; if (n.nodeValue !== out) n.nodeValue = out; PRIV.nodes.add(n); }
+  }
+  document.querySelectorAll('input[type=number], input[inputmode=decimal]').forEach(i => { const l = i.closest('label'); i.toggleAttribute('data-pv', !!(l && OWN_RE.test(l.textContent))); });
+  if (PRIV.obs) PRIV.obs.observe(document.body, { childList: true, subtree: true, characterData: true });
+}
+function privSet(on) {
+  PRIV.on = on; document.body.classList.toggle('moneyhide', on);
+  const b = $('moneyBtn'); b.replaceChildren(icon(on ? 'eyeoff' : 'eye')); b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-label', on ? 'Show margins' : 'Hide margins'); b.title = (on ? 'Show margins' : 'Hide margins') + ' (H)';
+  if (on) privPass();
+  else { if (PRIV.obs) PRIV.obs.disconnect(); PRIV.nodes.forEach(n => { if (n.__qo != null && n.nodeValue === n.__qm) n.nodeValue = n.__qo; n.__qo = null; }); PRIV.nodes.clear(); document.querySelectorAll('[data-pv]').forEach(i => i.removeAttribute('data-pv')); if (PRIV.obs) PRIV.obs.observe(document.body, { childList: true, subtree: true, characterData: true }); }
+}
+function privInit() {
+  const lead = ME && ME.role === 'lead'; $('moneyBtn').hidden = !lead;
+  if (!lead) { if (PRIV.obs) PRIV.obs.disconnect(); PRIV.obs = null; document.body.classList.remove('moneyhide'); return; }
+  if (!PRIV.obs) PRIV.obs = new MutationObserver(() => { if (PRIV.on && !PRIV.raf) PRIV.raf = requestAnimationFrame(privPass); });
+  privSet(true);
+}
+$('moneyBtn').onclick = () => { privSet(!PRIV.on); toast(PRIV.on ? 'Margins hidden' : 'Margins shown until you close the app'); };
+document.addEventListener('keydown', e => { if ((e.key === 'h' || e.key === 'H') && !e.ctrlKey && !e.metaKey && !e.altKey && ME && ME.role === 'lead' && !e.target.closest('input,textarea,select,[contenteditable]')) { e.preventDefault(); $('moneyBtn').click(); } });
 function bellOpen(on) { const p = $('bellPop'); p.hidden = !on; $('bellBtn').setAttribute('aria-expanded', String(on)); if (on) { const f = p.querySelector('button'); if (f) f.focus({ preventScroll: true }); } }
 $('bellBtn').onclick = e => { e.stopPropagation(); bellOpen($('bellPop').hidden); };
 document.addEventListener('click', e => { if (!$('bellPop').hidden && !$('bellPop').contains(e.target) && e.target !== $('bellBtn')) bellOpen(false); });
@@ -3008,7 +3063,7 @@ function drawDial(box, eff, floor, show) {
   if (floor > 0) { const [a, b] = pt(floor / max, R - 11), [c2, d] = pt(floor / max, R + 11); g += `<line x1="${a}" y1="${b}" x2="${c2}" y2="${d}" stroke="var(--fg)" stroke-width="2.5" stroke-linecap="round"/>`; }
   g += `<text x="12" y="80" font-size="11" fill="var(--mute)" text-anchor="middle" font-family="var(--mono)">0</text><text x="118" y="80" font-size="11" fill="var(--mute)" text-anchor="middle" font-family="var(--mono)">${max}%</text>`;
   box.className = 'dial ' + cls + (box._eff == null ? ' sweep' : '');   // the arc sweeps in once, not on every keystroke
-  box.innerHTML = `<div class="gwrap"><svg viewBox="0 0 132 82" aria-hidden="true">${g}</svg><b class="gval">${eff.toFixed(1)}%</b></div><div class="dtxt"><small>Net margin</small><small>${floor > 0 ? (eff < floor ? `Below your ${floor}% floor` : `Floor ${floor}%`) : 'No floor set for this brand'}</small></div>`;
+  box.setAttribute('data-own', ''); box.innerHTML = `<div class="gwrap"><svg viewBox="0 0 132 82" aria-hidden="true">${g}</svg><b class="gval">${eff.toFixed(1)}%</b></div><div class="dtxt"><small>Net margin</small><small>${floor > 0 ? (eff < floor ? `Below your ${floor}% floor` : `Floor ${floor}%`) : 'No floor set for this brand'}</small></div>`;
   { const nb = box.querySelector('.gval'); rollTo(nb, eff, v => v.toFixed(1) + '%', box._eff); box._eff = eff; }
   box.setAttribute('role', 'img'); box.setAttribute('aria-label', `Net margin ${eff.toFixed(1)}%` + (floor > 0 ? (eff < floor ? `, below the ${floor}% floor` : `, floor ${floor}%`) : ''));
 }
@@ -3335,7 +3390,7 @@ function paneLayout(root, r) {
   }
   if (cq && head) {
     const last = (r.quotes || [])[0], tiles = el('div', 'ptiles');
-    const tile = (lab, val, extra, cls) => { const d = el('div', 'ptile' + (cls ? ' ' + cls : '')), b = el('b', null, val); d.append(el('small', null, lab), b); if (extra) d.append(extra); tiles.append(d);
+    const tile = (lab, val, extra, cls) => { const d = el('div', 'ptile' + (cls ? ' ' + cls : '')), b = el('b', null, val); if (OWN_RE.test(lab)) d.setAttribute('data-own', ''); d.append(el('small', null, lab), b); if (extra) d.append(extra); tiles.append(d);
       const m = /^₹([\d,]+)$/.exec(val) || /^([\d.]+)%$/.exec(val);   // money and percentages roll up from zero
       if (m && !CALM()) { const n = Number(m[1].replace(/,/g, '')), pct = /%$/.test(val); rollTo(b, n, v => pct ? v.toFixed(1) + '%' : '₹' + inr(Math.round(v)), 0); }
       return d; };
@@ -4065,6 +4120,12 @@ function setPlayerQty(id, v) {
 // Redraw after the current event finishes, once, so a blur during a redraw can not start a second one.
 let BSREDRAW = false;
 function bsChanged() { touched('bs'); if (BSREDRAW) return; BSREDRAW = true; setTimeout(() => { BSREDRAW = false; const y = window.scrollY; drawBsProducts(); drawBsCms(); drawBsState(); window.scrollTo(0, y); }, 0); }
+const STORE3 = [/^64\s?GB.*micro\s?SD/i, /^128\s?GB.*micro\s?SD/i, /^256\s?GB.*SSD/i];
+function bsStorage3(p) {
+  const all = storageFor(p), out = [];
+  STORE3.forEach(re => { const xs = all.filter(o => re.test(storageLabel(o))); const x = xs.find(o => storageSrc(o) === 'brightsign') || xs[0]; if (x) out.push(x); });
+  return out;
+}
 function buildList(p, editable) {
   const box = el('div', 'builds'), opts = storageFor(p), wifi = canWifi(p), mine = BS.builds.filter(b => b.player === p.price_id);
   if (!opts.length && !wifi) return box;
@@ -4079,10 +4140,13 @@ function buildList(p, editable) {
     if (opts.length) {
       const sel = el('select'); sel.setAttribute('aria-label', 'Storage for this build');
       const opt = (v, l, parent) => { const o = el('option', null, l); o.value = v; o.selected = (b.storage || '') === v; if (!v) o.disabled = true; (parent || sel).append(o); };
-      opt('', 'Pick storage'); opt('none', 'No storage (customer has own)');
-      [['local', 'Bought locally'], ['brightsign', 'From BrightSign, fitted by BrightSign']].forEach(([k, lab]) => {
-        const xs = opts.filter(o => storageSrc(o) === k); if (!xs.length) return;
-        const g = document.createElement('optgroup'); g.label = lab; xs.forEach(o => opt(o.price_id, storageLabel(o), g)); sel.append(g); });
+      // only three storage choices (lead, 31 Dec 2026): 64 GB microSD, 128 GB microSD, 256 GB SSD; one of each, BrightSign-fitted first
+      const three = bsStorage3(p);
+      if (!b.storage || (b.storage !== 'none' && !three.some(o => o.price_id === b.storage))) { if (b.storage && !catById(b.storage)) b.storage = ''; }
+      if (editable && !b.storage && three.length) b.storage = three[0].price_id;
+      if (b.storage === 'none') opt('none', 'No storage (customer has own)');
+      if (b.storage && b.storage !== 'none' && !three.some(o => o.price_id === b.storage) && catById(b.storage)) opt(b.storage, storageLabel(catById(b.storage)));
+      three.forEach(o => opt(o.price_id, storageLabel(o)));
       sel.classList.toggle('miss', !b.storage);
       sel.onchange = () => { b.storage = sel.value; bsChanged(); }; r.append(sel);
     }
