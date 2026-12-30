@@ -1106,6 +1106,22 @@ body,button,input,select,textarea{font-variant-numeric:tabular-nums lining-nums}
 @media (max-width:640px){.paneacts{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 @media (min-width:641px) and (max-width:1299px){.pane2 .paneacts,.rvside .paneacts{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 .rvh .card>.row.between:first-child{flex-wrap:wrap}
+/* v4.9.5 case page columns follow the space the case actually has (container queries), not the window width */
+:has(> .rv){container-type:inline-size;container-name:case}
+.rv{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:auto!important;grid-template-areas:"h" "side" "body"!important}
+.rv .rvside{position:static!important;max-height:none!important;overflow:visible!important;display:flex!important;flex-direction:column;gap:14px}
+@container case (min-width:1000px){
+  .rv{grid-template-columns:minmax(0,1fr) 360px!important;grid-template-rows:auto 1fr!important;grid-template-areas:"h side" "body side"!important;align-items:start}
+  .rv .rvside{position:sticky!important;top:76px;max-height:calc(100svh - 92px)!important;overflow-y:auto!important;overflow-x:hidden!important;scrollbar-width:thin;padding-bottom:4px}
+}
+@container case (min-width:640px) and (max-width:999.98px){
+  .rv .rvside{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+  .rv .rvside>.card:has(.qfields),.rv .rvside>.card:has(textarea),.rv .rvside>.card.pricing{grid-column:1/-1}
+}
+@container case (max-width:700px){.paneacts{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@container case (min-width:701px){.paneacts{grid-template-columns:repeat(4,minmax(0,1fr))!important}}
+.rv .card,.rv .sub{min-width:0}
+.fuq{grid-template-columns:repeat(4,minmax(0,1fr))}.fuhd{flex-wrap:wrap}
 /* ---------- reduced motion ---------- */
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
@@ -1464,7 +1480,7 @@ body,button,input,select,textarea{font-variant-numeric:tabular-nums lining-nums}
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v4.9.4';
+const APP_VERSION = 'v4.9.5';
 const CMS_CLOUD_ONLY = ['brightsign'];   // CMS vendors not offered on-premise
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
