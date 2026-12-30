@@ -608,6 +608,34 @@ section.enter.back>:not(.sticky){animation:inL .26s var(--ease) both}
 section.enter>:nth-child(2){animation-delay:.03s}section.enter>:nth-child(3){animation-delay:.06s}section.enter>:nth-child(n+4){animation-delay:.09s}
 [data-pane]:not([hidden]),[data-bpane]:not([hidden]){animation:rise .24s var(--ease) both}
 
+/* ---------- v4.1 case pane and list rows, as in the approved sample ---------- */
+.case .r0{display:flex;justify-content:space-between;align-items:center;gap:8px;min-width:0}
+.case .r0l{display:inline-flex;align-items:center;gap:8px;min-width:0;overflow:hidden}.case .r0l .mono{color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.case .r0 .chip{flex:none}
+.case .r1 .amt{display:block;font:700 15px var(--body);font-variant-numeric:tabular-nums;white-space:nowrap;flex:none;color:var(--fg)}
+.case .r2{display:flex;flex-wrap:wrap;justify-content:flex-start;gap:2px 14px;font-size:12.5px}
+.case .r2 .note{flex:0 1 auto;min-width:0}
+.case .nx{display:inline-flex;align-items:baseline;gap:4px;white-space:nowrap}.case .nx small{font:500 12px var(--body);color:var(--mute)}.case .nx b{font:600 12.5px var(--body);font-variant-numeric:tabular-nums}
+.case .nx b.ok{color:var(--ok)}.case .nx b.bad{color:var(--bad)}.case .nx b.warn{color:var(--warn)}
+.lpills{padding:2px 0}.lpills .pn{font-variant-numeric:tabular-nums;opacity:.75}
+@media (min-width:900px){.split.lead .qact{display:none}}
+.paneacts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-left:auto}
+.paneacts .btn.wa{background:#157a40;border-color:#157a40;color:#fff}.paneacts .btn.wa:hover{background:#0f6634}
+.phead2>.row:first-child{align-items:flex-start;row-gap:10px}
+.phead2>.row:first-child>.row{flex-wrap:wrap;row-gap:4px}
+.phead2 h2{font-size:22px}
+.ptiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.ptile{display:flex;flex-direction:column;gap:6px;min-width:0;padding:14px 16px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg);animation:rise .3s var(--ease) both}
+.ptile:nth-child(2){animation-delay:.04s}.ptile:nth-child(3){animation-delay:.08s}.ptile:nth-child(4){animation-delay:.12s}
+.ptile>small{font:600 12px var(--body);color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ptile>b{font:700 22px/1.15 var(--body);font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--fg)}
+.ptile.ok>b{color:var(--ok)}.ptile.warn>b{color:var(--warn)}.ptile.bad>b{color:var(--bad)}
+.ptile .bar{height:6px}.ptile .bar u{top:-3px;height:12px}.ptile div small{display:block;margin-top:4px;font:500 11.5px var(--body);color:var(--mute)}
+@media (max-width:640px){.ptiles{grid-template-columns:repeat(2,minmax(0,1fr))}.ptile>b{font-size:19px}.paneacts{justify-content:flex-start;margin-left:0}}
+.pane2 .rvh>.card:has(.qhead){border-color:var(--accent-line)}
+@media (max-width:1599px) and (min-width:700px){.pane2 .rvside{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}.pane2 .rvside>.card:has(.qfields),.pane2 .rvside>.card:has(textarea){grid-column:1/-1}}
+@keyframes flash{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 45%,transparent)}100%{box-shadow:0 0 0 12px transparent}}
+.card.flash{animation:flash .8s var(--ease)}
 /* ---------- reduced motion ---------- */
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
@@ -960,7 +988,7 @@ section.enter>:nth-child(2){animation-delay:.03s}section.enter>:nth-child(3){ani
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v4.0.2';
+const APP_VERSION = 'v4.1.0';
 const CMS_CLOUD_ONLY = ['brightsign'];   // CMS vendors not offered on-premise
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
@@ -1622,7 +1650,9 @@ const ageChip = d => el('span', 'chip ' + (d >= 4 ? 'bad' : d >= 2 ? 'warn' : 'm
 const lakh = n => n >= 1e7 ? (n / 1e7).toFixed(2) + ' Cr' : (n / 1e5).toFixed(1) + ' L';
 // The search is kept for this browser tab, so a refresh keeps the same filtered list beside the open case
 const ssGet = k => { try { return sessionStorage.getItem(k) || ''; } catch (e) { return ''; } }, ssSet = (k, v) => { try { v ? sessionStorage.setItem(k, v) : sessionStorage.removeItem(k); } catch (e) { } };
-let SEARCH = ssGet('qd_search'), OPEN = {}, CUR = null;
+let SEARCH = ssGet('qd_search'), OPEN = {}, CUR = null, LFILT = 'all';
+// short names for the filter pills (the group headings keep their full names)
+const PILL_NAMES = { 'Waiting for you': 'Waiting', 'Follow up today': 'Follow up', 'Follow-up due': 'Follow up', 'Quoted · awaiting outcome': 'Quoted', 'Returned to presales': 'Returned', 'With the product lead': 'With lead', 'With product lead': 'With lead', 'Being prepared': 'Drafts', 'Needs your action': 'To do' };
 $('search').value = SEARCH;
 $('search').addEventListener('input', e => { SEARCH = e.target.value; ssSet('qd_search', SEARCH); drawList(); });
 function drawList() {
@@ -1667,10 +1697,15 @@ function drawList() {
     ['closed', 'Closed', by(['won', 'lost']), false]
   ];
   const list = $('cases'); list.replaceChildren();
+  const shown = groups.filter(g => g[2].length); if (LFILT !== 'all' && !shown.some(g => g[0] === LFILT)) LFILT = 'all';
+  { const pills = $('filters'); pills.hidden = !CASES.length || shown.length < 2; pills.className = 'filters lpills'; pills.setAttribute('role', 'group'); pills.setAttribute('aria-label', 'Show');
+    const pill = (k, t, n) => { const b = el('button', null, t + ' '), x = el('span', 'pn', String(n)); b.append(x); b.type = 'button'; b.setAttribute('aria-pressed', String(LFILT === k)); b.onclick = () => { LFILT = k; drawList(); }; return b; };
+    pills.replaceChildren(pill('all', 'All', rows.length), ...shown.map(([k, t, it]) => pill(k, PILL_NAMES[t] || t, it.length))); }
   if (!CASES.length) { const e = el('div', 'card empty'); e.append(art('cases', ''), el('b', null, 'No cases yet'), el('span', 'note', lead ? 'Presales cases appear here when they start them.' : 'Tap New case to start your first quote.')); list.append(e); }
   const GH_IC = { need: 'inbox', fol: 'bell', quoted: 'filecheck', returned: 'undo', drafts: 'pencil', closed: 'folder', act: 'alert', rev: 'send', q: 'filecheck' };
   groups.forEach(([key, title, items, def]) => {
     if (!items.length) return;
+    if (LFILT !== 'all') { if (key === LFILT) items.forEach(c => list.append(caseRow(c, lead))); return; }
     const open = key in OPEN ? OPEN[key] : (def || !!q);
     const h = el('button', 'ghead'), gt = el('span', null, title), gi = GH_IC[key]; if (gi) gt.prepend(icon(gi)); h.setAttribute('aria-expanded', open); h.append(gt, el('span', 'mono', String(items.length)));
     h.onclick = () => { OPEN[key] = !open; drawList(); }; list.append(h);
@@ -1901,11 +1936,12 @@ function caseRow(c, lead) {
   const stc = c.status === 'submitted' ? (!lead && c.disc_request_pct != null ? el('span', 'chip info', 'Discount requested') : ageChip(ageDays(waitT(c)))) : chip(c.status);
   const dotCls = c.status === 'submitted' ? (stc.className.match(/\b(bad|warn|mut|info)\b/) || [, 'info'])[1] : (STATUS[c.status] || [, 'mut'])[1];
   const ttl = el('span', 'ttl'); ttl.append(el('span', 'sdot ' + (dotCls === 'mut' && c.status === 'submitted' ? 'info' : dotCls)), el('span', 'ellip', c.project_name + (c.partner_name ? ' · ' + c.partner_name : ' · Direct')));
-  const l1 = el('div', 'r1'); l1.append(ttl);
-  const l2 = el('div', 'r2'), ini = (c.presales || '').split(' ').map(x => x[0]).join('').slice(0, 3);
-  const bsc = c.brand === 'brightsign', lt = el('span', 'note'); lt.append(brandChip(c.brand), document.createTextNode(' ' + c.case_no + (lead ? ' · ' + ini : '') + ' · ' + c.territory)); l2.append(lt);
-  l2.append(stc);
-  b.append(l1, l2, caseStats(c, lead));
+  { const cs = caseStats(c, lead), cells = [...cs.children].map(d => [d.querySelector('small').textContent, d.querySelector('b')]);
+    const r0 = el('div', 'r0'), rl = el('span', 'r0l'); rl.append(brandChip(c.brand), el('span', 'mono', c.case_no)); r0.append(rl, stc);
+    const rt = el('div', 'r1'), amt = cells[0] && cells[0][1]; rt.append(ttl); if (amt) { amt.className = 'amt'; rt.append(amt); }
+    const rw = el('div', 'r2'), who = el('span', 'note ellip', [c.presales, c.territory].filter(Boolean).join(' · ')); rw.append(who);
+    cells.slice(1).forEach(([k, v]) => { const sp = el('span', 'nx'); sp.append(el('small', null, k + ' '), v); rw.append(sp); });
+    b.append(r0, rt, rw); }
   { const lk = linkedCases(c); if (lk.length) b.append(el('span', 'note ellip', 'Same project: ' + lk.map(x => x.case_no + ' (' + (BRAND_NAMES[x.brand] || x.brand) + ')').join(', '))); }
   if ((c.flags || []).some(x => FLAG_CLS[x.code] === 'bad')) b.append(el('span', 'chip bad', 'Short on ports'));
   if (c.status === 'returned' && c.return_note) b.append(el('span', 'note ellip', 'Note: ' + c.return_note));
@@ -2822,6 +2858,50 @@ function quoteFloor(brand, items) {
   return w > 0 ? Math.round(wf / w * 100) / 100 : fb;
 }
 const netMargin = (m, dsc) => (m == null || dsc == null || Number(dsc) >= 100) ? null : (1 - (1 - m / 100) / (1 - dsc / 100)) * 100;
+/* Case pane, as in the approved sample: actions beside the title, four figures, then the customer quote.
+   Only moves and mirrors what each review already built; every button still runs its own original action. */
+function paneLayout(root, r) {
+  const c = r.case, cq = r.customer_quote, H = root.querySelector(':scope > .rvh'), S = root.querySelector(':scope > .rvside'), B = root.querySelector(':scope > .rvbody');
+  if (!H || !B) return; root.classList.add('pane2');
+  const head = H.querySelector(':scope > .card'); if (head) head.classList.add('phead2');
+  const qc = cq ? [...B.children].find(x => x.querySelector('.qhead')) : null; if (qc) B.prepend(qc);
+  const t = head && head.firstElementChild;
+  if (t && t.classList.contains('row')) {
+    const tt = t.firstElementChild, sc = t.lastElementChild; if (tt && sc && tt !== sc) tt.append(sc);
+    const bar = el('div', 'paneacts');
+    const docs = qc && qc.querySelector('.docs');
+    if (docs) [...docs.querySelectorAll(':scope > button')].forEach(b0 => { const nb = el('button', 'btn sm ' + (b0.classList.contains('wa') ? 'wa' : 'sec'), b0.textContent); nb.type = 'button'; nb.onclick = () => b0.click(); bar.append(nb); });
+    const qp = S && [...S.children].find(x => x.querySelector('.qfields'));
+    if (qp && ME.role === 'lead') {
+      const go = el('button', 'btn sm', (qp.querySelector('h3') || {}).textContent && /^approve/i.test(qp.querySelector('h3').textContent) ? 'Approve discount' : cq ? 'Re-quote' : 'Price it');
+      go.type = 'button'; go.onclick = () => { qp.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'start' }); const i = qp.querySelector('input:not([disabled])'); if (i) setTimeout(() => i.focus({ preventScroll: true }), REDUCED ? 0 : 350); qp.classList.remove('flash'); void qp.offsetWidth; qp.classList.add('flash'); };
+      bar.append(go);
+    }
+    if (bar.childElementCount) t.append(bar);
+  }
+  // quote settings (payment terms, extra lines, one-line printing) move out of the header into their own card under the quote
+  if (head) {
+    const moving = [...head.children].filter(x => x.matches('details.tdet, .xlines, label.chk'));
+    if (moving.length) { const sc = el('div', 'card'); sc.append(el('h3', null, 'Quote settings'), ...moving); B.prepend(sc); }
+  }
+  if (cq && head) {
+    const last = (r.quotes || [])[0], tiles = el('div', 'ptiles');
+    const tile = (lab, val, extra, cls) => { const d = el('div', 'ptile' + (cls ? ' ' + cls : '')); d.append(el('small', null, lab), el('b', null, val)); if (extra) d.append(extra); tiles.append(d); return d; };
+    tile('Quote, before GST', '₹' + inr(cq.quote_inr));
+    const net = !last || ME.role !== 'lead' ? null : last.net_margin_pct != null ? Number(last.net_margin_pct) : netMargin(last.margin_pct != null ? Number(last.margin_pct) : null, Number(last.discount_pct ?? 0));
+    if (net != null) {
+      const floor = last.floor_pct != null ? Number(last.floor_pct) : brandFloor(c.brand), cls = floor > 0 ? (net < floor ? 'bad' : net < floor + 3 ? 'warn' : 'ok') : '';
+      const bar = el('div', 'bar'), fill = el('i'), mk = el('u'); fill.style.width = Math.max(0, Math.min(100, net * 2)) + '%'; fill.style.background = 'var(--' + (cls || 'accent') + ')'; mk.style.left = Math.min(100, floor * 2) + '%'; bar.append(fill, mk);
+      const w = el('div'); w.append(bar, el('small', null, 'Floor ' + floor + '%')); tile('Net margin', net.toFixed(1) + '%', w, cls);
+    }
+    const gt = qc && qc.querySelector('.gst.gtot span:last-child'), gl = qc && [...qc.querySelectorAll('.gst:not(.gtot) span:first-child')].map(x => x.textContent.split(' @')[0]).join(' + ');
+    if (gt) tile('With GST' + (gl ? ' (' + gl + ')' : ''), '₹' + gt.textContent);
+    tile('Valid till', cq.valid_till ? fdate(cq.valid_till) : 'Current', null, cq.valid_till && cq.valid_till < todayISO() ? 'bad' : '');
+    head.after(tiles);
+  }
+  // the customer quote sits right under the figures, before the pricing tools
+  if (qc) H.append(qc);
+}
 function revRow(x, i, byPresales, brand) {
   const d = el('div', 'rev'), t = el('div', 'revt');
   t.append(el('b', null, 'R' + x.revision)); if (i === 0) t.append(el('span', 'chip ok', 'Current')); t.append(el('span', 'note', fdate(x.created_at) + (byPresales ? ' · by presales' : '')));
@@ -2836,7 +2916,7 @@ async function openView(id) {
   let r; try { r = await rpc('qd_case_get', { p_case: id }); } catch (e) { if (seq === REVSEQ) alert(e.message); return; }
   if (seq !== REVSEQ) return;
   route('case/' + id); LASTHASH = location.hash;
-  show('vList'); ['kpis', 'search', 'notice', 'listHead', 'inbox'].forEach(i => $(i).hidden = true); $('filters').hidden = true;
+  show('vList'); ['kpis', 'search', 'notice', 'listHead'].forEach(i => $(i).hidden = true); $('filters').hidden = true;
   const host = $('cases'), c = r.case, cq = r.customer_quote, root = el('div', 'list');
   const back = el('button', 'btn ghost sm', 'Back to cases'); back.style.alignSelf = 'flex-start'; back.onclick = guarded(loadCases);
   const head = el('div', 'card'), t = el('div', 'row between'), h = el('h2'); h.append(brandChip(c.brand), document.createTextNode(' ' + c.project_name));
@@ -2993,7 +3073,7 @@ async function openReview(id) {
   const dc = el('div', 'card'); dc.append(el('h3', null, 'Documents')); const dbox = el('div', 'list'); dc.append(dbox);
   drawDocs(dbox, { c, cfg, cq: r.customer_quote, presales: r.presales_name, phone: r.presales_phone }); B.append(dc);
 
-  root.append(H, S, B); host.replaceChildren(root);
+  root.append(H, S, B); host.replaceChildren(root); paneLayout(root, r);
   if (!pane) window.scrollTo(0, 0);
   done();
 }
@@ -4586,7 +4666,7 @@ function reviewGh(r, pane, host) {
     const mk = (label, fn) => { const bt = el('button', 'btn ghost', label); bt.onclick = async () => { bt.disabled = true; try { await fn(ctx); } catch (e) { alert('Could not create the file: ' + e.message); } finally { bt.disabled = false; } }; return bt; };
     g.append(waButton(c, r.customer_quote), mk('Quote PDF', bsQuotePdf), mk('Quote Excel', bsQuoteXlsx)); dc.append(g); B.append(dc);
   }
-  root.append(H, S, B); host.replaceChildren(root);
+  root.append(H, S, B); host.replaceChildren(root); paneLayout(root, r);
   if (!pane) window.scrollTo(0, 0);
 }
 
@@ -4712,7 +4792,7 @@ function reviewBs(r, pane, host) {
     const mk = (label, fn) => { const bt = el('button', 'btn ghost', label); bt.onclick = async () => { bt.disabled = true; try { await fn(ctx); } catch (e) { alert('Could not create the file: ' + e.message); } finally { bt.disabled = false; } }; return bt; };
     g.append(waButton(c, r.customer_quote), mk('Quote PDF', bsQuotePdf), mk('Quote Excel', bsQuoteXlsx)); dc.append(g); B.append(dc);
   }
-  root.append(H, S, B); host.replaceChildren(root);
+  root.append(H, S, B); host.replaceChildren(root); paneLayout(root, r);
   if (!pane) window.scrollTo(0, 0);
 }
 
