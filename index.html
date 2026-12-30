@@ -672,7 +672,7 @@ section.enter>:nth-child(2){animation-delay:.03s}section.enter>:nth-child(3){ani
 @media (max-width:1099px){.bcart .cartnext{display:none}}
 #bNext::after,.cartnext::after{content:'→';display:inline-block;margin-left:2px;transition:transform .2s var(--ease)}
 @media (hover:hover){#bNext:hover::after,.cartnext:hover:not(:disabled)::after{transform:translateX(4px)}}
-@media (min-width:1100px){#vBs[data-pane=products] #bNext{display:none}}
+@media (min-width:1100px){#vBs[data-step=products] #bNext{display:none}}
 [data-bpane].fromL:not([hidden]),[data-pane].fromL:not([hidden]){animation:inL .26s var(--ease) both}
 [data-bpane]:not([hidden]):not(.fromL){animation:inR .26s var(--ease) both}
 .bom{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--panel)}
@@ -731,7 +731,7 @@ details[open]::details-content{block-size:auto}
 .btn:not(.ghost):not(.sec):not(:disabled):not(.danger){box-shadow:0 4px 14px color-mix(in srgb,var(--accent) 28%,transparent)}
 .btn.wa{box-shadow:0 4px 14px rgb(21 122 64/.25)}
 /* ready to generate: a slow sheen on the Generate quote button */
-#vBs[data-pane=quote] #bGo:not(:disabled):not(.prog){background-image:linear-gradient(110deg,transparent 30%,rgb(255 255 255/.22) 45%,transparent 60%);background-size:220% 100%;animation:sheen 2.6s var(--ease-spring) infinite}
+#vBs[data-step=quote] #bGo:not(:disabled):not(.prog){background-image:linear-gradient(110deg,transparent 30%,rgb(255 255 255/.22) 45%,transparent 60%);background-size:220% 100%;animation:sheen 2.6s var(--ease-spring) infinite}
 @keyframes sheen{from{background-position:120% 0}to{background-position:-120% 0}}
 /* the newest revision arrives on top of the stack */
 .tl>.rev:first-child{animation:revIn var(--dur-expand) var(--ease-bounce) both}
@@ -1117,7 +1117,7 @@ html,body{overflow-x:hidden}
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v4.4.1';
+const APP_VERSION = 'v4.4.2';
 const CMS_CLOUD_ONLY = ['brightsign'];   // CMS vendors not offered on-premise
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
@@ -3632,7 +3632,7 @@ const BSTEPS = ['details', 'products', 'quote'];
 let BPANE = 'details';
 function setBPane(t) {
   if (t === 'cms') { setBPane('products'); const cc = $('bCmsCard'); if (cc) { cc.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'center' }); cc.classList.remove('flash'); void cc.offsetWidth; cc.classList.add('flash'); } return; }
-  const fwd = BSTEPS.indexOf(t) >= BSTEPS.indexOf(BPANE); BPANE = t; $('vBs').dataset.pane = t;
+  const fwd = BSTEPS.indexOf(t) >= BSTEPS.indexOf(BPANE); BPANE = t; $('vBs').dataset.step = t;
   document.querySelectorAll('[data-btab]').forEach(b => b.setAttribute('aria-pressed', b.dataset.btab === t));
   document.querySelectorAll('[data-bpane]').forEach(p => { const on = p.dataset.bpane === t; p.hidden = !on; p.classList.toggle('fromL', on && !fwd); });
   if (BS) { bsButtons(); if (t === 'products') drawBsCart(); }
