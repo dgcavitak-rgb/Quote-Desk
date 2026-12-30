@@ -776,6 +776,19 @@ html,body{overflow-x:hidden}
 .btn.pulse{animation:pulse 2.2s var(--ease-spring) infinite}
 @keyframes pulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 45%,transparent)}70%{box-shadow:0 0 0 10px transparent}100%{box-shadow:0 0 0 0 transparent}}
 .empty .btn{margin-top:6px}
+/* v4.4.4 skills pass: touch targets 44px on phones, quantity pop, search clear on products, no number spinners */
+@media (pointer:coarse){
+  .btn.ghost.sm,.addb,.filters button,.tdet summary,#backFromBs,#backFromEdit{min-height:44px}
+  .qty button{width:44px;height:44px}.qty.sm button{width:40px;height:40px}
+  .qty input{min-height:44px}
+}
+.qty input.bump{animation:qbump .28s var(--ease-bounce)}
+@keyframes qbump{0%{transform:scale(1)}40%{transform:scale(1.25)}100%{transform:scale(1)}}
+.bsrch{max-width:none;justify-content:stretch}.bsrch #bSearch{width:100%;padding-right:40px}
+#bSearch::-webkit-search-cancel-button{display:none}
+.tickopt input[type=number]::-webkit-inner-spin-button,.tickopt input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.tickopt input[type=number]{-moz-appearance:textfield;appearance:textfield}
+#bProducts .empty{padding:20px 12px}
 /* ---------- reduced motion ---------- */
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
@@ -1098,7 +1111,7 @@ html,body{overflow-x:hidden}
     <div class="bshop" data-bpane="products" hidden><div class="bmain">
     <div class="card">
       <div class="row between"><h2>Products</h2><span class="chip info" id="bCount">0 selected</span></div>
-      <input id="bSearch" type="search" placeholder="Search model or feature, e.g. XD, PoE, 4K, touch" aria-label="Search products">
+      <div class="tsearch bsrch" id="bSrchWrap"><input id="bSearch" type="search" placeholder="Search model or feature, e.g. XD, PoE, 4K, touch" aria-label="Search products"><button type="button" class="sclear" id="bSClear" aria-label="Clear product search" tabindex="-1">×</button></div>
       <div class="filters" id="bGroups"></div>
       <div class="prods" id="bProducts"></div>
       <p class="note" id="bHint" hidden></p>
@@ -1133,7 +1146,7 @@ html,body{overflow-x:hidden}
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v4.4.3';
+const APP_VERSION = 'v4.4.4';
 const CMS_CLOUD_ONLY = ['brightsign'];   // CMS vendors not offered on-premise
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
@@ -3660,7 +3673,7 @@ function bsButtons() {
   $('bBack').hidden = !wz || p === 'details'; $('bNext').hidden = !wz || p === 'quote';
   if (wz) { $('bSave').hidden = p !== 'details'; $('bGo').hidden = p !== 'quote'; $('bGo').textContent = 'Generate quote'; }
   const n = bsLines().length;
-  $('bNext').textContent = p === 'products' && n ? 'Next · review' : 'Next';
+  const np = nPlayers(); $('bNext').textContent = p === 'products' && n ? (np ? `Next · ${np} player${np > 1 ? 's' : ''}` : 'Next · review') : 'Next';
 }
 document.querySelectorAll('[data-btab]').forEach(b => b.onclick = () => setBPane(b.dataset.btab));
 
@@ -3745,7 +3758,8 @@ function drawBsProducts() {
   });
   const list = $('bProducts'); list.replaceChildren();
   const items = (CAT || []).filter(p => pickable(p) && bsMatches(p) && !(eosLeft(p) === 0 && !inCase(p))).map((p, i) => [p, i]).sort((a, b) => isEos(a[0]) - isEos(b[0]) || a[1] - b[1]).map(x => x[0]);
-  if (!items.length) list.append(el('p', 'note', BGRP === 'sel' ? 'Nothing selected yet.' : 'No product matches.'));
+  if (!items.length) { const e = el('div', 'empty'); e.append(el('b', null, BGRP === 'sel' && !BQ.trim() ? 'Nothing selected yet' : 'No product matches'), el('span', 'note', BQ.trim() ? 'Try a model (XD, HD, LS) or a feature (PoE, 4K, touch).' : 'Pick players from the list.'));
+    const cb = el('button', 'btn sec sm', BQ.trim() ? 'Clear search' : 'Show all players'); cb.type = 'button'; cb.onclick = () => { BQ = ''; BGRP = 'players'; $('bSearch').value = ''; $('bSrchWrap').classList.remove('has'); drawBsProducts(); }; e.append(cb); list.append(e); }
   // Fewer choices first: the 6 most-used items (catalogue order) plus anything already in the case; the rest one tap away
   const FEW = 6, cut = !BQ.trim() && BGRP !== 'sel' && !BSMORE && items.length > FEW + 2;
   const shown = cut ? items.filter((p, i) => i < FEW || inCase(p)) : items;
@@ -3775,7 +3789,7 @@ function drawBsProducts() {
   });
   if (cut) { const more = el('button', 'btn ghost sm', `Show all ${items.length} ${BGRP === 'players' ? 'players' : 'items'}`); more.type = 'button'; more.onclick = () => { BSMORE = true; drawBsProducts(); }; list.append(more); }
   bsCount();
-  if (anchor) { const nr = list.querySelector(`.prod[data-k="${CSS.escape(anchor.k)}"]`); if (nr) { const d = nr.getBoundingClientRect().top - anchor.top; if (Math.abs(d) > 0.5) window.scrollBy(0, d); if (anchor.ctl >= 0) { const c = nr.querySelectorAll('.qty > *')[anchor.ctl]; if (c) c.focus({ preventScroll: true }); } } }
+  if (anchor) { const nr = list.querySelector(`.prod[data-k="${CSS.escape(anchor.k)}"]`); if (nr) { const d = nr.getBoundingClientRect().top - anchor.top; if (Math.abs(d) > 0.5) window.scrollBy(0, d); if (anchor.ctl >= 0) { const c = nr.querySelectorAll('.qty > *')[anchor.ctl]; if (c) c.focus({ preventScroll: true }); } const qi = nr.querySelector('.qty input'); if (qi && !CALM()) qi.classList.add('bump'); } }
 }
 // Total for a player: grow the last build, shrink from the last build backwards.
 function setPlayerQty(id, v) {
@@ -3859,7 +3873,8 @@ function bsCount() {
   h.hidden = !t; h.textContent = t;
   drawBsCart();
 }
-$('bSearch').addEventListener('input', e => { BQ = e.target.value; drawBsProducts(); });
+$('bSearch').addEventListener('input', e => { BQ = e.target.value; $('bSrchWrap').classList.toggle('has', !!BQ); drawBsProducts(); });
+$('bSClear').onclick = () => { $('bSearch').value = ''; $('bSearch').dispatchEvent(new Event('input')); $('bSearch').focus(); };
 ['bProject', 'bPartner'].forEach(i => $(i).addEventListener('input', () => $(i).classList.remove('miss')));
 ['eState', 'bState', 'gState'].forEach(i => $(i).addEventListener('change', () => { $(i).classList.remove('miss'); stepMarks(); }));
 
@@ -3916,19 +3931,19 @@ function bsFirstOpts() {
     lab.append(cb, document.createTextNode(' ' + title)); const inner = el('div', 'tobody'), wrap = el('div', 'toin'); wrap.append(el('p', 'note', help), ...body); inner.append(wrap);
     cb.onchange = () => { box.classList.toggle('on', cb.checked); onToggle(cb.checked); if (cb.checked) { const f = inner.querySelector('input'); if (f) setTimeout(() => f.focus({ preventScroll: true }), 120); } };
     box.append(lab, inner); return box; };
-  const pctIn = (val, max, ph, onv) => { const l = el('label', null, '%'), i = el('input'); i.type = 'number'; i.min = 0; i.max = max; i.step = 'any'; i.inputMode = 'decimal'; i.placeholder = ph; i.value = val; l.style.flex = '0 0 120px'; l.append(i); i.oninput = () => { i.classList.remove('miss'); onv(i.value); }; return l; };
+  const pctIn = (val, max, ph, onv, lab) => { const l = el('label', null, lab || '%'), i = el('input'); i.type = 'number'; i.min = 0; i.max = max; i.step = 'any'; i.inputMode = 'decimal'; i.placeholder = ph; i.value = val; l.style.flex = '0 0 120px'; l.append(i); i.oninput = () => { i.classList.remove('miss'); onv(i.value); }; return l; };
   const noteIn = (val, ph, onv) => { const l = el('label', null, 'For whom / why'), i = el('input'); i.maxLength = 300; i.placeholder = ph; i.value = val; l.append(i); i.oninput = () => { i.classList.remove('miss'); onv(i.value); }; return l; };
   if (ME.role === 'lead') {
     if (BS.orc_want == null) BS.orc_want = Number(BS.orc_pct || 0);
     BS.orc_last = BS.orc_last || (BS.orc_want || '');
-    const r = el('div', 'row'); r.append(pctIn(BS.orc_want || '', 30, 'e.g. 10', v => { const n = +v; BS.orc_want = n >= 0 && n <= 30 ? n : 0; BS.orc_last = v; }));
+    const r = el('div', 'row'); r.append(pctIn(BS.orc_want || '', 30, 'e.g. 10', v => { const n = +v; BS.orc_want = n >= 0 && n <= 30 ? n : 0; BS.orc_last = v; }, 'ORC %'));
     w.append(tickBox('Add ORC for a consultant', 'Added on top of each product price. Never printed on the quote.', !!BS.orc_want, on => { BS.orc_want = on ? (+BS.orc_last || 0) : 0; }, [r]));
   } else if (ME.role === 'presales') {
     BS.orc_ask = BS.orc_ask || { pct: '', note: '', on: false }; BS.disc_ask = BS.disc_ask || { pct: '', note: '', on: false };
-    const ask = (o, title, help, ph1, ph2, max) => { const r = el('div', 'row'); r.append(pctIn(o.pct, max, ph1, v => o.pct = v), noteIn(o.note, ph2, v => o.note = v));
+    const ask = (o, title, help, ph1, ph2, max, lab) => { const r = el('div', 'row'); r.append(pctIn(o.pct, max, ph1, v => o.pct = v, lab), noteIn(o.note, ph2, v => o.note = v));
       return tickBox(title, help, !!o.on, on => { o.on = on; }, [r]); };
-    w.append(ask(BS.orc_ask, 'Add ORC for a consultant', 'Goes to the product lead with the quote; added on top of the price once approved. Never printed.', 'e.g. 10', 'e.g. Dasoniq, consultant on the project', 30),
-             ask(BS.disc_ask, 'Ask for a discount', 'The quote is issued at the standard price now; the product lead sends a revised quote if approved.', 'e.g. 5', 'e.g. competitor price, project size', 50));
+    w.append(ask(BS.orc_ask, 'Add ORC for a consultant', 'Goes to the product lead with the quote; added on top of the price once approved. Never printed.', 'e.g. 10', 'e.g. Dasoniq, consultant on the project', 30, 'ORC %'),
+             ask(BS.disc_ask, 'Ask for a discount', 'The quote is issued at the standard price now; the product lead sends a revised quote if approved.', 'e.g. 5', 'e.g. competitor price, project size', 50, 'Discount %'));
   }
   return w;
 }
