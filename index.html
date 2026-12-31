@@ -1572,7 +1572,7 @@ label .lt em{font:600 13px var(--body);font-style:normal;color:var(--bad,#b42318
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v5.1.0';
+const APP_VERSION = 'v5.1.1';
 // List and case side by side only when the case pane gets at least ~560px next to the sidebar and list.
 const SPLIT_W = 1200;
 const CMS_CLOUD_ONLY = ['brightsign'];   // CMS vendors not offered on-premise
@@ -5242,7 +5242,7 @@ function askBox(title, chipText, pctLab, max, whyPh, send, opts = {}) {
 // Presales ask for ORC (consultant commission) on their own open case; the lead approves or declines (lead, 30 Dec 2026)
 function orcReq(c, after) {
   if (!ME || ME.role !== 'presales' || !c || !c.id || c.archived || ['won', 'lost'].includes(c.status)) return null;
-  if (c.orc_request_pct != null) return askBox('ORC for a consultant', 'Asked ' + Number(c.orc_request_pct) + '% · waiting', 'ORC %', 30, '', null, { tone: 'warn', done: true, note: c.orc_request_note || 'Waiting for the product lead.' });
+  if (c.orc_request_pct != null) return askBox('ORC for a consultant', 'Asked ' + Number(c.orc_request_pct) + '% · waiting', 'ORC %', 30, '', null, { tone: 'warn', done: true, note: `Not in this quote yet. Once the product lead approves ${Number(c.orc_request_pct)}%, it is added to the prices in a new revision.` + (c.orc_request_note ? ' Reason given: ' + c.orc_request_note : '') });
   return askBox('ORC for a consultant', c.orc_pct != null ? 'On case: ' + Number(c.orc_pct) + '%' : 'Never printed', 'ORC %', 30, 'Consultant and why',
     async (v, why) => { await rpc('qd_orc_request', { p_case: c.id, p_pct: v, p_note: why }); toast('ORC request sent to the product lead'); c.orc_request_pct = v; c.orc_request_note = why; if (after) after(); });
 }
