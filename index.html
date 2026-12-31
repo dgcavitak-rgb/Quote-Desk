@@ -1577,7 +1577,7 @@ label .lt em{font:600 13px var(--body);font-style:normal;color:var(--bad,#b42318
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v5.1.4';
+const APP_VERSION = 'v5.1.5';
 // List and case side by side only when the case pane gets at least ~560px next to the sidebar and list.
 const SPLIT_W = 1200;
 const CMS_CLOUD_ONLY = ['brightsign'];   // CMS vendors not offered on-premise
@@ -4227,7 +4227,7 @@ function pdfTable(d, y, cols, rows, opt = {}) {
 function quoteData(ctx) {
   const c = ctx.c, cfg = ctx.cfg, q = ctx.cq, amt = Math.round(Number(q.quote_inr));
   return { no: `${c.case_no}-R${q.revision}`, amt, desc: shortDesc(cfg), code: itemCode(cfg),
-    meta: [['Quote no', `${c.case_no}-R${q.revision}`], ['Date', q.created_at ? fdate(q.created_at) : today()], ['Project', c.project_name], ['Valid till', q.valid_till ? fdate(q.valid_till) : 'On request'], ['Partner', c.partner_name], ['Prepared by', (ctx.presales || '-') + (ctx.phone ? ' · ' + ctx.phone : '')], ['End customer', c.end_customer || '-'], ['Place of supply', c.partner_state || '-'], ['Billed from', branchOf(billOf(c)).label], ['Cavitak GSTIN', branchOf(billOf(c)).gstin]],
+    meta: [['Quote no', `${c.case_no}-R${q.revision}`], ['Date', (q.quoted_at || q.created_at) ? fdate(q.quoted_at || q.created_at) : today()], ['Project', c.project_name], ['Valid till', q.valid_till ? fdate(q.valid_till) : 'On request'], ['Partner', c.partner_name], ['Prepared by', (ctx.presales || '-') + (ctx.phone ? ' · ' + ctx.phone : '')], ['End customer', c.end_customer || '-'], ['Place of supply', c.partner_state || '-'], ['Billed from', branchOf(billOf(c)).label], ['Cavitak GSTIN', branchOf(billOf(c)).gstin]],
     terms: [((ctx.cq.lines || ctx.cq.build || []).filter(l => l.group === 'PROC').length > 1 ? 'Prices are in Indian Rupees, one line per processor as described.' : 'Prices are in Indian Rupees for the configuration described, quoted as a single line item.')].concat(gstTerms(c, q.gst_rate), q.valid_till ? ['This quote is valid until the date shown above.'] : []) };
 }
 // tvONE quote lines: one per processor when the case has several (server PROC lines), else the one configuration; extra lines after
@@ -6058,7 +6058,7 @@ function bsQuoteData(ctx) {
   const c = ctx.c, q = ctx.cq, lines = bundleLines(c, q.lines || []).map(l => ({ ...l, hsn: hsnFor(l, c.brand), sell_each: Math.round(Number(l.sell_each)), sell: Math.round(Number(l.sell)) }));
   const cloud = lines.some(l => l.group === 'CMS' || l.group === 'CLOUD');
   return { no: `${c.case_no}-R${q.revision}`, lines, total: lines.reduce((s, l) => s + l.sell, 0),
-    meta: [['Quote no', `${c.case_no}-R${q.revision}`], ['Date', q.created_at ? fdate(q.created_at) : today()], ['Project', c.project_name], ['Valid till', q.valid_till ? fdate(q.valid_till) : 'On request'], ['Partner', c.partner_name], ['Prepared by', (ctx.presales || '-') + (ctx.phone ? ' · ' + ctx.phone : '')], ['End customer', c.end_customer || '-'], ['Place of supply', c.partner_state || '-'], ['Billed from', branchOf(billOf(c)).label], ['Cavitak GSTIN', branchOf(billOf(c)).gstin]],
+    meta: [['Quote no', `${c.case_no}-R${q.revision}`], ['Date', (q.quoted_at || q.created_at) ? fdate(q.quoted_at || q.created_at) : today()], ['Project', c.project_name], ['Valid till', q.valid_till ? fdate(q.valid_till) : 'On request'], ['Partner', c.partner_name], ['Prepared by', (ctx.presales || '-') + (ctx.phone ? ' · ' + ctx.phone : '')], ['End customer', c.end_customer || '-'], ['Place of supply', c.partner_state || '-'], ['Billed from', branchOf(billOf(c)).label], ['Cavitak GSTIN', branchOf(billOf(c)).gstin]],
     terms: ['Prices are in Indian Rupees for the items and quantities listed.'].concat(gstTerms(c, q.gst_rate), cloud ? ['CMS licences are per player for the tenure shown.'] : [], q.valid_till ? ['This quote is valid until the date shown above.'] : []) };
 }
 async function bsQuotePdf(ctx) {
