@@ -111,7 +111,7 @@ body:not([data-view=vList]) .tsearch #search{display:none}
   header.top{grid-column:2;padding-inline:24px}
   .main{grid-column:2;padding:20px 24px 32px}
   .brandmark{display:none}
-  .side{grid-column:1;grid-row:1/span 3;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh;padding:18px 12px;background:var(--panel);border-right:1px solid var(--line)}
+  .side{grid-column:1;grid-row:1/span 3;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh;height:100svh;align-self:start;padding:18px 12px;background:var(--panel);border-right:1px solid var(--line)}
   .side .sbrand{display:flex;align-items:center;gap:10px;padding:4px 8px 18px}
   .side .sbrand img.appicon{width:34px;height:34px}
   .side .sbrand b{display:block;font-size:16px;line-height:1.1}
@@ -315,10 +315,13 @@ table.mg tr.low td{background:var(--bad-soft)}
 .ql>span:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
 .ql .note{display:block}
 @media (max-width:520px){.ql{grid-template-columns:minmax(0,1fr) 34px 100px}.ql>span:nth-child(3){display:none}}
+/* quote table in a narrow pane (laptop with the list open): item on its own row, numbers under it */
+.qtb{container-type:inline-size}
+@container (max-width:460px){.qtb .ql{grid-template-columns:44px minmax(0,1fr) minmax(0,1fr);row-gap:4px}.qtb .ql>span:first-child{grid-column:1/-1}.qtb .ql>span:nth-child(3){display:block}.qtb .ql.h>span:first-child{display:none}.qtb .ql>span:nth-child(n+2){text-align:right}.qtb .ql>span:nth-child(2){text-align:left}}
 .qdesc{display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer;font-size:13px;line-height:1.4}.qdesc.open{display:block!important;-webkit-line-clamp:unset;cursor:auto}
 .qhead{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-radius:12px;background:var(--accent-soft);border:1px solid var(--accent-line)}
 .qhead img{width:48px;height:48px;flex:none;object-fit:contain}.qht{display:flex;flex-direction:column;gap:4px;min-width:0}
-.qhl{font:600 12px var(--body);color:var(--accent)}.qhn{margin:0;font:600 15px/1.25 var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qhl{font:600 12px var(--body);color:var(--accent)}.qhn{margin:0;font:600 15px/1.25 var(--mono);overflow-wrap:anywhere}
 .bline{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 14px;align-items:baseline;padding:10px 0;border-bottom:1px solid var(--line2)}
 .bline .bq{font:500 14px/1.35 var(--body);color:var(--fg2);overflow-wrap:anywhere}.bline .ba{font:600 14px var(--body);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .bline .bu{grid-column:2;text-align:right;font:400 12px var(--body);color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -760,7 +763,7 @@ details[open]::details-content{block-size:auto}
 @media (max-width:420px){.tickopt .toin .row{flex-wrap:wrap}.tickopt .toin .row>label{flex:1 1 100%!important}}
 .dial.sweep path:nth-of-type(2){stroke-dasharray:400;stroke-dashoffset:400;animation:gauge var(--dur-gauge) var(--ease-bounce) .05s forwards}
 @keyframes gauge{to{stroke-dashoffset:0}}
-html,body{overflow-x:hidden}
+html,body{overflow-x:clip}
 /* ---------- v4.4.1 craft pass: slate greys, checkbox draw-in, search clear, pulse ---------- */
 :root{--bg:#f4f6fa;--panel:#ffffff;--panel2:#f8fafc;--line:#e2e8f0;--line2:#eef2f7;--fg:#0f172a;--fg2:#334155;--mute:#64748b}
 @media (prefers-color-scheme: dark){:root{--bg:#0b1120;--panel:#111827;--panel2:#162032;--line:#253045;--line2:#1d2738;--fg:#e2e8f0;--fg2:#cbd5e1;--mute:#94a3b8}}
@@ -1516,7 +1519,7 @@ label .lt em{font:600 13px var(--body);font-style:normal;color:var(--bad,#b42318
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v5.0.5';
+const APP_VERSION = 'v5.0.6';
 const CMS_CLOUD_ONLY = ['brightsign'];   // CMS vendors not offered on-premise
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
@@ -4569,7 +4572,7 @@ $('bSClear').onclick = () => { $('bSearch').value = ''; $('bSearch').dispatchEve
 
 function qline(cells, cls) { const d = el('div', 'ql' + (cls ? ' ' + cls : '')); cells.forEach(c => d.append(typeof c === 'string' ? el('span', null, c) : c)); return d; }
 function bsQuoteTable(lines, total, state, st, bill) {
-  const box = el('div');
+  const box = el('div', 'qtb');
   box.append(qline(['Item', 'Qty', 'Unit, INR', 'Amount, INR'], 'h'));
   lines.forEach(l => { const it = el('span'), ds = el('span', 'note qdesc', l.desc || ''); if (l.desc && l.desc.length > 70) { ds.title = 'Tap to read all'; ds.onclick = () => ds.classList.toggle('open'); } else ds.classList.add('open'); it.append(el('b', 'mono', l.sku), ds); box.append(qline([it, String(l.qty), inr(l.sell_each), inr(l.sell)])); });
   const sp = el('div'); sp.style.marginTop = '6px'; sp.style.paddingTop = '6px'; box.append(sp); sp.append(gstBlock(total, state && state.gst_rate, st, bill, extrasOf(lines)));
