@@ -335,6 +335,8 @@ table.mg tr.low td{background:var(--bad-soft)}
 .notice{display:none!important}
 .k3,.k4,.counts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden}
 .counts{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;background:none;border:0;border-radius:0;overflow:visible}
+/* phones, three tiles per row: the number sits above − and +, so the 40px buttons stay inside the tile */
+@media (max-width:420px){.counts:not(.ghcounts) .stp div:has(> input[type=number]){display:grid;grid-template-columns:40px 40px;gap:6px 8px;justify-content:center}.counts:not(.ghcounts) .stp div input{grid-column:1/-1;grid-row:1;width:100%;min-height:28px!important}}
 .kpi{position:relative;min-width:0;padding:12px 14px;text-align:left;background:none;border-radius:0;border-right:1px solid var(--line);animation:rise .3s var(--ease) both}
 .kpi:last-child{border-right:0}
 .kpi b{display:block;font:700 19px/1.25 var(--body);white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--fg)}
@@ -825,7 +827,7 @@ html,body{overflow-x:clip}
   .main{gap:14px}
   .card{padding:18px 20px;gap:10px}
   .rv{gap:14px}
-  .rvside .card{padding:16px 18px}
+  .rvside .card{padding:14px 16px}
   .rvside .kv{padding:7px 0;font-size:13.5px}
   .total b,.qtotal b{font-size:28px}
   .ptile{padding:12px 14px}.ptile>b{font-size:20px}
@@ -933,8 +935,15 @@ nav.tabs #tabNew{width:46px;height:46px;min-height:46px;border-radius:14px}
 @media (pointer:coarse){
   .btn{min-height:40px}.btn.sm,.btn.ghost.sm,.addb,.filters button,.tdet summary,#backFromBs,#backFromEdit{min-height:36px}
   .qty button{width:36px;height:36px}.qty.sm button{width:32px;height:32px}.qty input{min-height:36px}
-  input,select,textarea{min-height:40px;font-size:15px}
-  .seg button,.yn button{min-height:36px}.bseg button{min-height:34px}
+  input,select,textarea{min-height:42px;font-size:16px}
+  .seg button,.yn button{min-height:40px}.bseg button{min-height:40px}
+  /* v5.0.8 phones: every tap target at least 40px, inputs at 16px so iOS does not zoom */
+  .btn.sm,.btn.ghost.sm,.btn.ghost,.addb,.filters button,.tdet summary,#backFromBs,#backFromEdit,#backFromGh,.docs .btn,.paneacts .btn,.qact .btn{min-height:40px}
+  .iconbtn{width:40px;height:40px}#whoPill{height:40px}
+  .stp button{width:40px;height:40px}.stp input{min-height:40px}.qty button{width:40px;height:40px}.seg.steps button{min-height:40px}
+  .ghead,#bfilters .bpill,.tchip{min-height:40px}
+  .sclear{width:32px;height:32px;margin-top:-16px}
+  input[type=checkbox],input[type=radio]{min-height:0;width:20px;height:20px}
 }
 @media (max-width:640px){.card{padding:12px 13px}.main{padding-left:12px;padding-right:12px}}
 /* v4.6.1 order page: tighter type, one-line builds */
@@ -1519,7 +1528,7 @@ label .lt em{font:600 13px var(--body);font-style:normal;color:var(--bad,#b42318
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v5.0.7';
+const APP_VERSION = 'v5.0.8';
 // List and case side by side only when the case pane gets at least ~560px next to the sidebar and list.
 const SPLIT_W = 1200;
 const CMS_CLOUD_ONLY = ['brightsign'];   // CMS vendors not offered on-premise
