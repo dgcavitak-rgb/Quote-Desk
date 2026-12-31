@@ -1513,7 +1513,7 @@ label .lt em{font:600 13px var(--body);font-style:normal;color:var(--bad,#b42318
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v5.0.2';
+const APP_VERSION = 'v5.0.3';
 const CMS_CLOUD_ONLY = ['brightsign'];   // CMS vendors not offered on-premise
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
@@ -2197,7 +2197,8 @@ async function loadCases() {
 }
 const DAY = 864e5;
 const waitT = c => (c.brand === 'brightsign' && c.disc_requested_at) ? c.disc_requested_at : (c.submitted_at || c.updated_at);
-const ageDays = t => t ? Math.max(0, Math.floor((Date.now() - new Date(t)) / DAY)) : 0;
+// Calendar days, as the dashboard counts them (yesterday = 1 day), not 24-hour blocks.
+const ageDays = t => { if (!t) return 0; const d0 = x => { const d = new Date(x); d.setHours(0, 0, 0, 0); return d; }; return Math.max(0, Math.round((d0(Date.now()) - d0(t)) / DAY)); };
 const ageChip = d => el('span', 'chip ' + (d >= 4 ? 'bad' : d >= 2 ? 'warn' : 'mut'), d === 0 ? 'today' : d + 'd waiting');
 const lakh = n => n >= 1e7 ? (n / 1e7).toFixed(2) + ' Cr' : (n / 1e5).toFixed(1) + ' L';
 // The search is kept for this browser tab, so a refresh keeps the same filtered list beside the open case
