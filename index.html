@@ -328,7 +328,7 @@ table.mg tr.low td{background:var(--bad-soft)}
 
 /* ---------- case list: figures strip, filters, rows ---------- */
 .split{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
-@media (min-width:900px){.split.lead{grid-template-columns:minmax(340px,400px) minmax(0,1fr);align-items:start}.split.lead>#sidePane{position:sticky;top:76px}}
+@media (min-width:1200px){.split.lead{grid-template-columns:minmax(340px,400px) minmax(0,1fr);align-items:start}.split.lead>#sidePane{position:sticky;top:76px}}
 #listHead{display:flex;align-items:center;justify-content:space-between;gap:12px}
 #listHead .lh1{flex:1;flex-wrap:nowrap;align-items:center;gap:12px}#listHead .lh1 h2{white-space:nowrap}
 #listHead .navpills,#listHead #newCase{display:none}
@@ -640,7 +640,7 @@ section.enter>:nth-child(2){animation-delay:.03s}section.enter>:nth-child(3){ani
 .side .sbrand{flex-direction:column;align-items:flex-start;gap:4px}.side .sbrand img{height:26px;width:auto}.side .sbrand b{font-size:15px;color:var(--fg2);padding-left:2px}
 .bchip.logo img{height:14px}
 .lpills .pn{font-variant-numeric:tabular-nums;opacity:.75}
-@media (min-width:900px){.split.lead .qact{display:none}}
+@media (min-width:1200px){.split.lead .qact{display:none}}
 .paneacts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-left:auto}
 .paneacts .btn.wa{background:#157a40;border-color:#157a40;color:#fff}.paneacts .btn.wa:hover{background:#0f6634}
 .phead2>.row:first-child{align-items:flex-start;row-gap:10px}
@@ -1519,7 +1519,9 @@ label .lt em{font:600 13px var(--body);font-style:normal;color:var(--bad,#b42318
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v5.0.6';
+const APP_VERSION = 'v5.0.7';
+// List and case side by side only when the case pane gets at least ~560px next to the sidebar and list.
+const SPLIT_W = 1200;
 const CMS_CLOUD_ONLY = ['brightsign'];   // CMS vendors not offered on-premise
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
@@ -2071,10 +2073,10 @@ window.addEventListener('beforeunload', e => { if (pendingChanges() || AUTO.kind
 let LASTHASH = location.hash;
 // Turning a tablet or resizing the window: re-lay the screen when it crosses the two-pane width, and redraw the dashboard chart to the new width.
 (() => {
-  let wide = window.innerWidth >= 900, lastW = window.innerWidth, t = null;
+  let wide = window.innerWidth >= SPLIT_W, lastW = window.innerWidth, t = null;
   window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => {
     if (!ME || !ME.ok) return;
-    const w = window.innerWidth, nowWide = w >= 900;
+    const w = window.innerWidth, nowWide = w >= SPLIT_W;
     if (!$('vDash').hidden && LASTDASH && Math.abs(w - lastW) > 40) drawDash(LASTDASH, true);
     lastW = w;
     if (nowWide === wide) return; wide = nowWide;
@@ -2107,7 +2109,7 @@ async function go(h) {
       if (!CASES.length) { try { CASES = await rpc('qd_case_list'); } catch (e) { CASES = []; } }
       const c = CASES.find(x => x.id === id);
       if (!c) await loadCases();
-      else { if (LEADISH() && window.innerWidth >= 900 && $('vList').hidden) await loadCases(); CUR = id; if (!$('vList').hidden) drawList(); await openCase(c); }
+      else { if (LEADISH() && window.innerWidth >= SPLIT_W && $('vList').hidden) await loadCases(); CUR = id; if (!$('vList').hidden) drawList(); await openCase(c); }
     } else await loadCases();
   } finally { ROUTING = false; LASTHASH = location.hash; }
 }
@@ -2199,7 +2201,7 @@ async function loadCases() {
   }
   drawList(); loadInbox();
   // keep the lead's side pane in step with the list
-  if (LEADISH() && window.innerWidth >= 900 && CUR && CASES.some(c => c.id === CUR)) { const R = ROUTING; ROUTING = true; try { await openReview(CUR); } finally { ROUTING = R; } }
+  if (LEADISH() && window.innerWidth >= SPLIT_W && CUR && CASES.some(c => c.id === CUR)) { const R = ROUTING; ROUTING = true; try { await openReview(CUR); } finally { ROUTING = R; } }
 }
 const DAY = 864e5;
 const waitT = c => (c.brand === 'brightsign' && c.disc_requested_at) ? c.disc_requested_at : (c.submitted_at || c.updated_at);
@@ -2286,7 +2288,7 @@ function drawList() {
     if (open) items.forEach(c => list.append(caseRow(c, lead)));
   });
   if (q && !rows.length) { const e = el('div', 'card empty'); e.append(art('search', ''), el('b', null, `Nothing matches “${$('search').value.trim()}”`), el('span', 'note', 'Try a project, partner, end customer, tender no. or case number.')); { const cb = el('button', 'btn sec sm', 'Clear search'); cb.type = 'button'; cb.onclick = () => { $('search').value = ''; $('search').dispatchEvent(new Event('input')); $('search').focus(); }; e.append(cb); } list.append(e); }
-  const sp = $('sidePane'); if (lead && window.innerWidth >= 900 && (!sp.childElementCount || (sp.childElementCount === 1 && sp.firstElementChild.classList.contains('empty')))) {
+  const sp = $('sidePane'); if (lead && window.innerWidth >= SPLIT_W && (!sp.childElementCount || (sp.childElementCount === 1 && sp.firstElementChild.classList.contains('empty')))) {
     sp.replaceChildren();
     const waiting = CASES.filter(c => c.status === 'submitted').length, e = el('div', 'card empty');
     if (waiting) e.append(art('cases', ''), el('b', null, `${waiting} case${waiting > 1 ? 's' : ''} waiting for you`), el('span', 'note', 'Pick one on the left to review and quote. The oldest is at the top.'));
@@ -2320,7 +2322,7 @@ async function loadInbox() {
     const b = el('button', 'ev'), l = el('span');
     l.append(el('b', null, x.project_name), el('span', 'note', ' · ' + x.case_no), el('div', 'note', (EV[x.action] || (() => x.action))(x)));
     b.append(l, el('span', 'note', ageDays(x.at) ? ageDays(x.at) + 'd ago' : 'today'));
-    b.onclick = guarded(() => { const c = CASES.find(k => k.id === x.case_id); if (!c) return; CUR = c.id; if (LEADISH() && window.innerWidth >= 900) drawList(); openCase(c); });
+    b.onclick = guarded(() => { const c = CASES.find(k => k.id === x.case_id); if (!c) return; CUR = c.id; if (LEADISH() && window.innerWidth >= SPLIT_W) drawList(); openCase(c); });
     list.append(b);
   });
   if (items.length > 8) list.append(el('div', 'note', `and ${items.length - 8} more`));
@@ -2579,7 +2581,7 @@ function drawNotice(lead) {
     txt.append(el('b', null, String(todo.length)), el('span', null, lead ? (todo.length === 1 ? 'case is waiting for you' : 'cases are waiting for you') : (todo.length === 1 ? 'case needs your action' : 'cases need your action')));
     if (lead) txt.append(el('div', 'note', `Oldest: ${todo[0].project_name} · ${ageDays(waitT(todo[0]))}d` + (todo.some(c => c.disc_request_pct != null) ? (n => ` · ${n} BrightSign discount request${n > 1 ? 's' : ''}`)(todo.filter(c => c.disc_request_pct != null).length) : '')));
     else { const ret = todo.filter(c => c.status === 'returned').length; if (ret) txt.append(el('div', 'note', `${ret} returned by the product lead`)); }
-    const go = el('button', 'btn sm', lead ? 'Open oldest' : 'Open'); go.onclick = guarded(() => { CUR = todo[0].id; if (lead && window.innerWidth >= 900) drawList(); openCase(todo[0]); });
+    const go = el('button', 'btn sm', lead ? 'Open oldest' : 'Open'); go.onclick = guarded(() => { CUR = todo[0].id; if (lead && window.innerWidth >= SPLIT_W) drawList(); openCase(todo[0]); });
     n.append(txt, go); kpiGo(go, lead ? 'Open the oldest waiting case' : 'Open the first case that needs you'); noticeArt(n, lead ? 'quoteready' : (todo.some(c => c.status === 'returned') ? 'returned' : 'cases'));
   }
   const due = CASES.filter(c => (!lead || c.mine) && ['quoted', 'revised'].includes(c.status) && c.follow_up && c.follow_up <= todayISO()).length;
@@ -2622,7 +2624,7 @@ function caseRow(c, lead) {
   if (chips.childElementCount > 1) { const more = chips.childElementCount - 1; [...chips.children].slice(1).forEach(x => x.remove()); chips.append(el('span', 'chip mut', '+' + more)); }
   if (chips.childElementCount) b.append(chips);
   if (c.status === 'submitted' && c.disc_request_pct != null) b.append(el('span', 'chip info', `Discount ask ${Number(c.disc_request_pct)}%` + (c.disc_request_note ? ' · ' + c.disc_request_note : '')));
-  b.onclick = guarded(() => { CUR = c.id; if (lead && window.innerWidth >= 900) drawList(); openCase(c); });
+  b.onclick = guarded(() => { CUR = c.id; if (lead && window.innerWidth >= SPLIT_W) drawList(); openCase(c); });
   // follow-ups due: close or snooze straight from the list
   if (['quoted', 'revised'].includes(c.status) && c.follow_up && c.follow_up <= todayISO() && (ME.role === 'lead' || c.mine)) {
     const w = el('div', 'cwrap'), a = el('div', 'qact');
@@ -2933,7 +2935,7 @@ $('eSave').onclick = async () => { const lbl = $('eSave').textContent; if (await
 async function afterSubmit(id) {
   if (ME.role === 'presales') { toast('Sent to the product lead'); return loadCases(); }
   toast('Ready to quote'); CUR = id; await loadCases();
-  if (window.innerWidth < 900) await openReview(id);
+  if (window.innerWidth < SPLIT_W) await openReview(id);
 }
 const sendLabel = () => ME && LEADISH() ? 'Submit and quote' : 'Send to lead';
 $('eSubmit').onclick = async () => {
@@ -3786,7 +3788,7 @@ async function openReview(id) {
   if (seq !== REVSEQ) return;                 // a newer case was picked while this one loaded
   DIRTY.rev = false;
   route('case/' + id); LASTHASH = location.hash;
-  const pane = window.innerWidth >= 900 ? $('sidePane') : null, host = pane || $('cases');
+  const pane = window.innerWidth >= SPLIT_W ? $('sidePane') : null, host = pane || $('cases');
   if (!pane) { show('vList'); $('kpis').hidden = true; $('search').hidden = true; $('notice').hidden = true; $('listHead').hidden = true; }
   const done = () => { const root = host.firstElementChild; if (!root) return; root.addEventListener('input', () => { DIRTY.rev = true; }); const h = root.querySelector('h2'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } };
   if (r.case.brand === 'brightsign') { reviewBs(r, pane, host); return done(); }
