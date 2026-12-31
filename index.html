@@ -1217,6 +1217,7 @@ label .lt em{font:600 13px var(--body);font-style:normal;color:var(--bad,#b42318
 .savebar>span{margin-right:auto;font:600 13px var(--body);color:var(--warn)}
 @media (max-width:899px){.savebar{bottom:calc(84px + env(safe-area-inset-bottom,0px))}}
 .revl{display:grid;gap:6px}.revr{border-radius:10px;background:var(--panel);border:1px solid var(--line2)}.revr>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;padding:6px 12px;cursor:pointer;list-style:none}.revr>summary::-webkit-details-marker{display:none}.revl1,.revl2{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}.revl2{justify-content:flex-end}.revl2 b{font-variant-numeric:tabular-nums}.revb{padding:0 12px 10px;display:grid;gap:6px}.revb .note{margin:0}.revt{display:grid}.revli{display:grid;grid-template-columns:minmax(0,1fr) auto 96px;gap:10px;padding:6px 0;border-top:1px solid var(--line2);font-size:13px;font-variant-numeric:tabular-nums}.revli>span:first-child{overflow-wrap:anywhere}.revli>b{text-align:right}@media (max-width:420px){.revli{grid-template-columns:minmax(0,1fr) 84px}.revli>span:nth-child(2){grid-column:1;color:var(--mute)}.revli>b{grid-row:1;grid-column:2}}
+.inote .notebox{display:grid;gap:8px}.inote h3{margin:0}.notebox textarea{min-height:72px;resize:vertical}.notebox .nst{margin:0}
 /* v5.0.9 type scale: text 12 · 13 · 14 · 16 · 20 px, display numbers 24 · 28 · 40 px */
 </style>
 </head>
@@ -1351,6 +1352,7 @@ label .lt em{font:600 13px var(--body);font-style:normal;color:var(--bad,#b42318
       <div class="sub" id="eCfg" hidden></div>
       <div class="list" id="eChecks"></div>
     </div>
+    <div class="card inote" data-pane="ports" id="eNoteCard" hidden></div>
 
     <div class="card" data-pane="submit" hidden>
       <h2>Review and send</h2>
@@ -1501,6 +1503,7 @@ label .lt em{font:600 13px var(--body);font-style:normal;color:var(--bad,#b42318
         <label style="max-width:220px">Live camera inputs (capture cards)<input type="number" id="gCap" min="0" max="20" value="0"></label>
       </details>
     </div>
+    <div class="card inote" id="gNoteCard"></div>
     <div class="card"><div class="row between"><h2>Suggested setup</h2><span class="note">The product lead picks the option and prices it</span></div><div class="list" id="gPlan"></div></div>
     <div class="card" id="gQuoteCard" hidden><div class="list" id="gQuote"></div></div>
     <div class="err" id="gErr" hidden></div>
@@ -1544,6 +1547,7 @@ label .lt em{font:600 13px var(--body);font-style:normal;color:var(--bad,#b42318
       <p class="note" id="bHint" hidden></p>
     </div>
     <div class="card" id="bCmsCard"><div class="list" id="bCms"></div></div>
+    <div class="card inote" id="bNoteCard"></div>
     </div><aside class="card bcart" id="bCart" aria-label="Your selection" aria-live="polite"></aside></div>
     <div class="card" data-bpane="quote" hidden><div class="list" id="bQuote"></div></div>
     <div class="err" id="bErr" hidden></div>
@@ -1573,7 +1577,7 @@ label .lt em{font:600 13px var(--body);font-style:normal;color:var(--bad,#b42318
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v5.1.2';
+const APP_VERSION = 'v5.1.3';
 // List and case side by side only when the case pane gets at least ~560px next to the sidebar and list.
 const SPLIT_W = 1200;
 const CMS_CLOUD_ONLY = ['brightsign'];   // CMS vendors not offered on-premise
@@ -1854,7 +1858,9 @@ async function rpc(name, args, _try = 0) {
   try { let q = sb.rpc(name, args || {}); if (q && typeof q.abortSignal === 'function') q = q.abortSignal(ctl.signal); ({ data, error } = await q); }
   catch (e) { error = { message: e.name === 'AbortError' ? 'timed out' : (e.message || String(e)) }; }
   finally { clearTimeout(timer); busyEnd(bb, !error); }
-  if (!error) { if (name === 'qd_case_get' && data && data.case) data.case.revs = data.revisions || null; return data; }
+  if (!error) { if (name === 'qd_case_get' && data && data.case) data.case.revs = data.revisions || null;
+    if (name === 'qd_case_save' && data && data.id && NOTEP.v != null && !NOTEP.busy) { const v = NOTEP.v; NOTEP.busy = true; rpc('qd_case_note', { p_case: data.id, p_note: v }).then(() => { if (NOTEP.v === v) NOTEP.v = null; if (NOTEP.obj) NOTEP.obj.internal_note = v; if (NOTEP.st) NOTEP.st.textContent = 'Saved'; }).catch(() => {}).finally(() => { NOTEP.busy = false; }); }
+    return data; }
   const m = error.message || '';
   if (/jwt expired|invalid jwt|not authenticated/i.test(m) && _try === 0) { try { await sb.auth.refreshSession(); } catch (e) { } return rpc(name, args, 1); }
   if (isNetErr(m)) {
@@ -2782,7 +2788,7 @@ async function openEditor(id) {
   $('eSave').textContent = ['draft', 'returned'].includes(ED.status) ? 'Save draft' : 'Save changes';
   ED.ledList = (ED.led || []).map(l => ({ p: Number(l.pixel_pitch), w: l.width_px, h: l.height_px }));
   drawLeds(); drawCorio(); calcTotals(); drawCfg(); drawCorio(); edDocs(); showPc('vEdit', ED.pc);
-  procsInit();
+  procsInit(); noteInto('eNoteCard', ED);
   $('eExtra').replaceChildren(); if (ED.id) { if (['quoted', 'revised'].includes(ED.status) ? ME.role === 'presales' : ['draft', 'returned', 'submitted'].includes(ED.status)) $('eExtra').append(closeForm(ED)); if (closedNote(ED)) $('eExtra').append(closedNote(ED)); $('eExtra').append(caseTools(ED)); const dd = delDraft(ED); if (dd) $('eExtra').append(dd); } setPane('details'); show('vEdit'); setTab(id ? 'cases' : 'new'); navTo(id, 'new/tvone'); LASTHASH = location.hash;
 }
 const ledOut = l => Math.ceil((l.w || 0) / 3840) * Math.ceil((l.h || 0) / 2160);
@@ -3930,7 +3936,7 @@ async function openReview(id) {
   if (c.return_note) head.append(el('div', 'banner', 'Returned: ' + c.return_note));
   if (isEditable(c.status)) { const eb = el('button', 'btn ghost sm', 'Edit case'); eb.onclick = guarded(() => openEditor(c.id)); const rr = el('div', 'row'); rr.append(eb); head.append(rr); }
   { const tc = termsCard(c); if (tc) head.append(tc); const xc = extrasCard(c, () => refreshAfter(c.id)); if (xc) head.append(xc); }
-  H.append(head);
+  H.append(head); { const nc = el('div', 'card inote'); nc.append(noteBox(c, { lead: true })); H.append(nc); }
 
   /* configuration: one processor as before; several processors share one card with the same tab and layout for each */
   if ((c.tv_procs || []).length) B.append(procCard(c, r, cfg));
@@ -4485,7 +4491,7 @@ async function openBsEditor(id, pane) {
   const editable = isEditable(BS.status);
   ['bProject', 'bPartner', 'bState', 'bEnd', 'bCons', 'bTender', 'bBid', 'bEmd', 'bGem', 'bMaf'].forEach(i => $(i).disabled = !editable);
   BQ = ''; $('bSearch').value = ''; BGRP = bsLines().length ? 'sel' : 'players';
-  drawBsProducts(); drawBsCms(); drawBsState();
+  drawBsProducts(); drawBsCms(); drawBsState(); noteInto('bNoteCard', BS);
   setBPane(pane || (BS.cq ? 'quote' : id ? 'products' : 'details'));
   show('vBs'); setTab(id ? 'cases' : 'new'); navTo(id, 'new/bs'); LASTHASH = location.hash;
 }
@@ -5247,6 +5253,25 @@ function orcReq(c, after) {
   return askBox('ORC for a consultant', c.orc_pct != null ? 'On case: ' + Number(c.orc_pct) + '%' : 'Never printed', 'ORC %', 30, 'Consultant and why',
     async (v, why) => { await rpc('qd_orc_request', { p_case: c.id, p_pct: v, p_note: why }); toast('ORC request sent to the product lead'); c.orc_request_pct = v; c.orc_request_note = why; if (after) after(); });
 }
+/* ---------- Internal note: one per case, presales and the lead, never printed (lead, 31 Dec 2026) ---------- */
+const NOTEP = { v: null, obj: null, st: null, busy: false };
+function noteBox(obj, opts = {}) {
+  const w = el('div', 'notebox'), hd = el('div', 'row between'), lab = el('label', null), ta = el('textarea'), st = el('span', 'note nst');
+  hd.append(el('h3', null, 'Internal note'), el('span', 'chip mut', 'Never printed'));
+  ta.maxLength = 1000; ta.rows = 3; ta.value = (obj && obj.internal_note) || ''; ta.placeholder = opts.lead ? 'For you and presales: site details, follow-up points, what the partner said' : 'For the product lead: site details, timelines, competition, anything the quote should know';
+  ta.setAttribute('aria-label', 'Internal note'); lab.append(ta);
+  const ro = obj && ['won', 'lost'].includes(obj.status) && !opts.lead; ta.disabled = !!ro;
+  st.textContent = ta.value ? 'Saved' : 'Not on the quote, PDF, Excel or WhatsApp';
+  let t = null;
+  const save = async () => { const v = ta.value.trim(), id = obj && obj.id;
+    if (!id) { NOTEP.v = v; NOTEP.obj = obj; NOTEP.st = st; st.textContent = 'Saves with the case'; return; }
+    st.textContent = 'Saving…';
+    try { await rpc('qd_case_note', { p_case: id, p_note: v }); obj.internal_note = v || null; st.textContent = 'Saved'; } catch (e) { st.textContent = 'Not saved: ' + e.message; } };
+  ta.addEventListener('input', () => { st.textContent = 'Typing…'; clearTimeout(t); t = setTimeout(save, 900); });
+  ta.addEventListener('blur', () => { if (t) { clearTimeout(t); t = null; save(); } });
+  w.append(hd, lab, st); return w;
+}
+function noteInto(id, obj) { const h = $(id); if (!h) return; NOTEP.v = null; h.replaceChildren(noteBox(obj)); }
 // Presales and viewers: every issued revision with what the partner pays, how it changed, and its lines (lead sees the full list with margins)
 function revList(c) {
   const R = (c && c.revs) || []; if (!R.length || (ME && ME.role === 'lead')) return null;
@@ -5659,7 +5684,7 @@ async function openGhEditor(id) {
   $('gPf').value = q.proj_fhd || 0; $('gP4').value = q.proj_4k || 0; $('gDf').value = q.disp_fhd || 0; $('gD4').value = q.disp_4k || 0;
   $('gUse').value = q.use || 'install'; $('gContent').value = q.content || 'standard'; $('gBackup').checked = !!q.backup; $('gCap').value = q.capture || 0;
   $('gXdet').open = !!(q.backup || q.capture);
-  drawGhLeds(); drawGhState(); planGh();
+  drawGhLeds(); drawGhState(); planGh(); noteInto('gNoteCard', GH);
   show('vGh'); setTab(id ? 'cases' : 'new'); navTo(id, 'new/gh'); LASTHASH = location.hash;
 }
 const ghReq = () => ({
@@ -5813,7 +5838,7 @@ function reviewGh(r, pane, host) {
   head.append(el('div', 'note', reqTxt));
   if (c.return_note && c.status === 'returned') head.append(el('div', 'banner', 'Returned: ' + c.return_note));
   { const tc = termsCard(c); if (tc) head.append(tc); const xc = extrasCard(c, () => refreshAfter(c.id)); if (xc) head.append(xc); }
-  H.append(head);
+  H.append(head); { const nc = el('div', 'card inote'); nc.append(noteBox(c, { lead: true })); H.append(nc); }
   const canQuote = ['submitted', 'quoted', 'revised'].includes(c.status);
   const oc = el('div', 'card'); oc.append(el('h3', null, 'Server options'));
   const ob = el('div', 'list'); oc.append(ob);
@@ -5934,7 +5959,7 @@ function reviewBs(r, pane, host) {
     bx.onchange = async () => { bx.disabled = true; try { const r2 = await rpc('qd_case_bundle', { p_case: c.id, p_on: bx.checked }); c.bs_bundle = r2.bs_bundle; toast(c.bs_bundle ? 'Players and storage print as one line' : 'Players and storage print as separate lines'); } catch (e) { alert(e.message); bx.checked = !!c.bs_bundle; } bx.disabled = false; };
     head.append(bl);
   }
-  H.append(head);
+  H.append(head); { const nc = el('div', 'card inote'); nc.append(noteBox(c, { lead: true })); H.append(nc); }
 
   /* build-up (internal, buy price) */
   const q = el('div', 'card ownonly'); q.append(el('h3', null, 'Price build-up (internal)'));
