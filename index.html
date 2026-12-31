@@ -200,6 +200,9 @@ a.btn{text-decoration:none}
 
 /* ---------- chips, pills, brand tags ---------- */
 .chip{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:2px 9px;font:600 12px/18px var(--body);white-space:nowrap;background:color-mix(in srgb,currentColor 12%,transparent);transition:background-color .2s,color .2s}
+/* long warning chips (a sentence, not a tag) wrap instead of running off a phone screen */
+div.chip{white-space:normal;max-width:100%;border-radius:10px;padding:4px 10px}
+.opx{flex-wrap:wrap}.opx>span:last-child{text-align:right}@media (max-width:600px){.opx{flex-direction:column;gap:2px}.opx>span:last-child{text-align:left}}
 .chip.mut{color:var(--mute)}
 .pill{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:4px 12px;font:600 12px var(--body);color:var(--accent);background:var(--accent-soft)}
 .pill::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--accent)}
@@ -1513,7 +1516,7 @@ label .lt em{font:600 13px var(--body);font-style:normal;color:var(--bad,#b42318
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v5.0.3';
+const APP_VERSION = 'v5.0.4';
 const CMS_CLOUD_ONLY = ['brightsign'];   // CMS vendors not offered on-premise
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
@@ -3844,7 +3847,7 @@ async function openReview(id) {
   /* processors 2..n: requirement and build, one block each */
   if ((c.tv_procs || []).length) { const xc = el('div', 'card'), BP = (r.build && r.build.procs) || [];
     xc.append(el('h3', null, 'Other processors'));
-    c.tv_procs.forEach((p, i) => { const n = i + 2, bp = BP.find(x => x.n === n), d = el('div', 'kv');
+    c.tv_procs.forEach((p, i) => { const n = i + 2, bp = BP.find(x => x.n === n), d = el('div', 'kv opx');
       const need = [p.req_out + ' out', (p.req_in_4k60 || 0) + ' in 4K@60', p.req_in_4k30 ? p.req_in_4k30 + ' in 4K@30' : '', p.audio_required ? 'audio' : ''].filter(Boolean).join(' · ');
       const lft = el('span'); lft.append(el('b', null, `Processor ${n} · ${p.qty || 1} ×`), el('br'), el('span', 'note', 'Needs ' + need));
       d.append(lft, el('span', bp ? null : 'err', bp ? bp.desc : 'No build yet')); xc.append(d);
