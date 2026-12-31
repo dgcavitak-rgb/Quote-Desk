@@ -1186,6 +1186,36 @@ label .lt em{font:600 13px var(--body);font-style:normal;color:var(--bad,#b42318
 @media (max-width:420px){.qty,.stp div:has(> input[type=number]){grid-template-columns:30px minmax(24px,1fr) 30px}.counts .stp{padding-inline:6px}}
 #bCms .liclabel .qty{max-width:170px}
 .build .qty{max-width:116px}.prod .qty{max-width:132px}
+/* v5.1.0 Admin: sections rail, attention strip, settings per brand */
+#vAdmin .phead{padding-block:12px}#vAdmin .phead .phart{width:52px;height:52px}
+.ashell{display:grid;gap:14px;min-width:0}
+.abody{display:grid;gap:12px;min-width:0;align-content:start}
+.asec{display:grid;gap:12px;min-width:0}.asec[hidden]{display:none}
+.arail{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;position:sticky;top:calc(56px + env(safe-area-inset-top,0px));z-index:4;background:var(--bg);padding:6px 0;margin:-6px 0}
+.arail::-webkit-scrollbar{display:none}
+.asn{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:var(--panel);color:var(--fg2);font:600 14px var(--body);cursor:pointer;transition:background-color var(--dur-micro),color var(--dur-micro),border-color var(--dur-micro)}
+.asn[aria-current]{background:var(--accent);border-color:var(--accent);color:#fff}
+.asn .acnt{min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--warn);color:#fff;font:700 12px/20px var(--body);text-align:center}.asn .acnt[hidden]{display:none}
+@media (min-width:900px){.ashell{grid-template-columns:200px minmax(0,1fr);align-items:start}
+  .arail{flex-direction:column;gap:2px;top:76px;padding:0;margin:0;background:none;overflow:visible}
+  .asn{justify-content:space-between;width:100%;border:0;border-radius:10px;background:none;padding:0 12px}
+  .asn:hover{background:var(--panel2)}.asn[aria-current]{background:color-mix(in srgb,var(--accent) 10%,transparent);color:var(--accent)}}
+.attn{gap:8px}.attn h3{margin:0}
+.attl{display:grid;gap:6px}
+.attr{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;align-items:center;gap:10px;min-height:44px;padding:6px 10px;border:0;border-radius:10px;background:var(--panel2);color:var(--fg);font:500 14px var(--body);text-align:left;cursor:pointer}
+.attr:hover{background:color-mix(in srgb,var(--accent) 6%,var(--panel2))}.attr .ic{width:16px;height:16px;color:var(--mute)}
+.attw{min-width:0;overflow-wrap:anywhere}
+.setgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+.setb{display:grid;gap:8px;align-content:start;background:var(--panel2);border-radius:12px;padding:12px 14px;min-width:0}
+.seth{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:24px;flex-wrap:wrap}.seth b{font:700 14px var(--body)}.seth .bchip.logo img{height:16px}
+.setb>label{display:grid;grid-template-columns:minmax(0,1fr) 132px;align-items:center;gap:10px;font:600 13px var(--body);color:var(--fg2)}
+.setb>label .pstp{width:132px}
+.setb>p.note{margin:0}
+.setterms>label{grid-template-columns:minmax(0,1fr)}.setterms textarea{min-height:56px}
+@media (min-width:700px){.setterms{grid-template-columns:1fr 1fr}.setterms>.seth{grid-column:1/-1}}
+.savebar{position:sticky;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:5;display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:8px 10px;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--e2);animation:rise .25s var(--ease) both}
+.savebar>span{margin-right:auto;font:600 13px var(--body);color:var(--warn)}
+@media (max-width:899px){.savebar{bottom:calc(84px + env(safe-area-inset-bottom,0px))}}
 /* v5.0.9 type scale: text 12 · 13 · 14 · 16 · 20 px, display numbers 24 · 28 · 40 px */
 </style>
 </head>
@@ -1348,32 +1378,34 @@ label .lt em{font:600 13px var(--body);font-style:normal;color:var(--bad,#b42318
       <p class="note">Go through the whole journey as a presales person would: create cases, quote BrightSign, send tvONE and Green Hippo to yourself. Test cases are numbered TEST-, never count in the dashboard or margin report, and can be deleted all at once. Switch off to price them as the product lead.</p>
       <div class="row"><button class="btn" id="testOn">Switch to test presales</button><button class="btn sec" id="testPurge">Delete all test cases</button></div>
     </div>
-    <div class="card">
-      <h2>Commercial settings</h2>
-      <p class="note">Used on every new quote. BrightSign CF and margin apply to presales' instant quotes.</p>
-      <div class="agrp">
-        <div class="ghead" role="presentation">Every quote</div>
-        <div class="adm three"><label>GST %<input type="number" id="sGst" min="0" max="40" step="0.5"></label>
-        <label hidden>Billing state<select id="sState"></select></label>
-        <label>Validity, days<input type="number" id="sValid" min="1" max="365"></label></div>
-        <div class="ghead" role="presentation">BrightSign instant quotes</div>
-        <div class="adm three"><label>CF<input type="number" id="sCf" min="50" max="250" step="1"></label>
-        <label>Margin %<input type="number" id="sMargin" min="0" max="99" step="0.5"></label></div>
-        <div class="ghead" role="presentation">tvONE</div>
-        <div class="adm three"><label>CF, every tvONE item<input type="number" id="sTvCf" min="50" max="250" step="1"></label></div>
-        <div class="ghead" role="presentation">CMS licences (BSN.cloud, Pickcel, Korbyt)</div>
-        <div class="adm three"><label>Margin %<input type="number" id="sCmsM" min="0" max="99" step="0.5"></label>
-        <label>CF, USD licences<input type="number" id="sCmsCf" min="50" max="250" step="1"></label>
-        <label>Floor %<input type="number" id="sFloorCms" min="0" max="90" step="0.5"></label></div>
-        <div class="ghead" role="presentation">Net margin floor</div>
-        <div class="adm three"><label>tvONE %<input type="number" id="sFloorTv" min="0" max="90" step="0.5"></label>
-        <label>BrightSign %<input type="number" id="sFloorBs" min="0" max="90" step="0.5"></label>
-        <label>Green Hippo %<input type="number" id="sFloorGh" min="0" max="90" step="0.5"></label></div>
+    <div class="card" id="setCard">
+      <div class="row between"><h2>Commercial settings</h2><span class="note">Used on every new quote</span></div>
+      <div class="setgrid">
+        <div class="setb"><div class="seth"><b>Every quote</b></div>
+          <label>GST %<input type="number" id="sGst" min="0" max="40" step="0.5"></label>
+          <label hidden>Billing state<select id="sState"></select></label>
+          <label>Validity, days<input type="number" id="sValid" min="1" max="365"></label></div>
+        <div class="setb"><div class="seth" data-brand="brightsign"></div>
+          <label>CF<input type="number" id="sCf" min="50" max="250" step="1"></label>
+          <label>Margin %<input type="number" id="sMargin" min="0" max="99" step="0.5"></label>
+          <label>Net margin floor %<input type="number" id="sFloorBs" min="0" max="90" step="0.5"></label>
+          <p class="note">CF and margin set presales' instant quotes.</p></div>
+        <div class="setb"><div class="seth" data-brand="tvone"></div>
+          <label>CF, every item<input type="number" id="sTvCf" min="50" max="250" step="1"></label>
+          <label>Net margin floor %<input type="number" id="sFloorTv" min="0" max="90" step="0.5"></label></div>
+        <div class="setb"><div class="seth" data-brand="greenhippo"></div>
+          <label>Net margin floor %<input type="number" id="sFloorGh" min="0" max="90" step="0.5"></label>
+          <p class="note">CF is set on each quote.</p></div>
+        <div class="setb"><div class="seth"><b>CMS licences</b><span class="note">BSN.cloud, Pickcel, Korbyt</span></div>
+          <label>Margin %<input type="number" id="sCmsM" min="0" max="99" step="0.5"></label>
+          <label>CF, USD licences<input type="number" id="sCmsCf" min="50" max="250" step="1"></label>
+          <label>Net margin floor %<input type="number" id="sFloorCms" min="0" max="90" step="0.5"></label></div>
       </div>
-      <label>Payment terms <em>printed on quotes; leave empty to omit</em><textarea id="sPay" maxlength="600" placeholder="e.g. 100% advance along with PO"></textarea></label>
-      <label>Delivery terms <em>printed on quotes; leave empty to omit</em><textarea id="sDel" maxlength="600" placeholder="e.g. 3–4 weeks from PO and advance"></textarea></label>
+      <div class="setb setterms"><div class="seth"><b>Printed on quotes</b><span class="note">Leave empty to leave it off</span></div>
+        <label>Payment terms<textarea id="sPay" maxlength="600" placeholder="e.g. 100% advance along with PO"></textarea></label>
+        <label>Delivery terms<textarea id="sDel" maxlength="600" placeholder="e.g. 4–6 weeks from PO and advance"></textarea></label></div>
       <div class="err" id="sErr" hidden></div>
-      <div class="row"><button class="btn" id="sSave">Save settings</button></div>
+      <div class="savebar" id="sBar" hidden><span>Unsaved changes</span><button type="button" class="btn ghost sm" id="sUndo">Discard</button><button class="btn sm" id="sSave">Save settings</button></div>
     </div>
     <div class="card"><div class="row between"><h2>Green Hippo prices</h2><span class="chip" id="ghpCount"></span></div><p class="note">Buy prices for the servers, FX4 and options the sizing uses. USD lines take the CF you set on each quote; INR lines don't.</p><div class="list" id="ghpBox"></div></div>
     <div class="card"><div class="row between"><h2>Margin tracking</h2><span class="chip" id="mgCount"></span></div><div class="row"><p class="note" style="flex:1">Net margin on every quote, against the floors above. Only you can issue a quote below the floor.</p><label style="flex:0 0 140px">Period<select id="mgDays"><option value="30">30 days</option><option value="90" selected>90 days</option><option value="365">1 year</option></select></label></div><div class="list" id="mgBox"></div></div>
@@ -1540,7 +1572,7 @@ label .lt em{font:600 13px var(--body);font-style:normal;color:var(--bad,#b42318
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v5.0.9';
+const APP_VERSION = 'v5.1.0';
 // List and case side by side only when the case pane gets at least ~560px next to the sidebar and list.
 const SPLIT_W = 1200;
 const CMS_CLOUD_ONLY = ['brightsign'];   // CMS vendors not offered on-premise
@@ -4951,11 +4983,15 @@ $('ratesSave').onclick = async () => {
 };
 
 /* ---------- Admin (lead): settings, missing prices, backup ---------- */
+function fillSettings() {
+  $('sGst').value = SET.gst_rate; $('sState').value = SET.billing_state; $('sValid').value = SET.valid_days; $('sCf').value = SET.bs_cf; $('sMargin').value = SET.bs_margin;
+  $('sPay').value = SET.payment_terms || ''; $('sDel').value = SET.delivery_terms || ''; $('sFloorTv').value = SET.margin_floor_tvone ?? 0; $('sFloorBs').value = SET.margin_floor_bs ?? 0; $('sFloorGh').value = SET.margin_floor_gh ?? 0; $('sTvCf').value = SET.tvone_cf ?? ''; $('sCmsM').value = SET.cms_margin ?? ''; $('sCmsCf').value = SET.cms_cf ?? ''; $('sFloorCms').value = SET.margin_floor_cms ?? '';
+  DIRTY.admin = false; const b = $('sBar'); if (b) b.hidden = true;
+}
 async function openAdmin() {
   errBox('sErr', null); DIRTY.admin = false;
   try { SET = await rpc('qd_settings'); } catch (e) { alert(e.message); return; }
-  $('sGst').value = SET.gst_rate; $('sState').value = SET.billing_state; $('sValid').value = SET.valid_days; $('sCf').value = SET.bs_cf; $('sMargin').value = SET.bs_margin;
-  $('sPay').value = SET.payment_terms || ''; $('sDel').value = SET.delivery_terms || ''; $('sFloorTv').value = SET.margin_floor_tvone ?? 0; $('sFloorBs').value = SET.margin_floor_bs ?? 0; $('sFloorGh').value = SET.margin_floor_gh ?? 0; $('sTvCf').value = SET.tvone_cf ?? ''; $('sCmsM').value = SET.cms_margin ?? ''; $('sCmsCf').value = SET.cms_cf ?? ''; $('sFloorCms').value = SET.margin_floor_cms ?? '';
+  fillSettings();
   show('vAdmin'); setTab('admin'); route('admin'); LASTHASH = location.hash;
   drawMissing(); drawPeople(); drawMargins(); drawOrc(); drawGhPrices(); drawErrors(); drawEos(); drawPartners(); drawTerms(); adminIndex();
 }
@@ -5049,20 +5085,47 @@ async function drawErrors() {
   if (!r.length) { box.replaceChildren(el('p', 'note', 'No errors reported.')); return; }
   box.replaceChildren(...r.slice(0, 20).map(x => { const d = el('div', 'sub'); d.append(el('div', 'mono', x.message), el('div', 'note', `${relTime(x.at)} · ${x.who} · ${x.app_version} · ${x.context || ''}`)); return d; }));
 }
+let ADMSEC = 'Prices';
+// Six sections, one shown at a time: a rail on the left on laptops, a scrolling tab row on phones.
+// The attention strip on top lists what needs doing (missing prices, empty Green Hippo prices, errors, partners to check).
 function adminIndex() {
-  const v = $('vAdmin'); if (v.querySelector('.aidx')) return;
-  const nav = el('div', 'aidx filters');
-  // Six groups; each card keeps its own heading, settings and buttons
-  const G = [['Prices', /^(commercial settings|green hippo prices|missing prices|end-of-sale)/i], ['People', /^people/i], ['Quote terms', /^quote terms/i], ['Partners', /^partners/i], ['Reports', /^(margin tracking|orc owed)/i], ['System', /^(test mode|backup|app errors)/i]];
-  const cards = [...v.querySelectorAll(':scope > .card')].filter(c => c.querySelector('h2') && !c.classList.contains('phead'));
-  const tail = el('div'); tail.hidden = true; v.append(tail);
-  G.forEach(([name, re], gi) => {
-    const mine = cards.filter(c => re.test(c.querySelector('h2').textContent.trim())); if (!mine.length) return;
-    const h = el('h3', 'libcat', name); h.id = 'admg' + gi; v.insertBefore(h, tail); mine.forEach(c => v.insertBefore(c, tail));
-    const b = el('button', null, name); b.type = 'button'; b.onclick = () => h.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'start' }); nav.append(b);
-  });
-  cards.filter(c => !G.some(([, re]) => re.test(c.querySelector('h2').textContent.trim()))).forEach(c => v.insertBefore(c, tail)); tail.remove();
-  const first = v.querySelector(':scope > h3.libcat'); v.insertBefore(nav, first);
+  const v = $('vAdmin');
+  if (!v.querySelector('.ashell')) {
+    const G = [['Prices', /^(commercial settings|green hippo prices|missing prices|end-of-sale)/i], ['People', /^people/i], ['Quote terms', /^quote terms/i], ['Partners', /^partners/i], ['Reports', /^(margin tracking|orc owed)/i], ['System', /^(test mode|backup|app errors)/i]];
+    const cards = [...v.querySelectorAll(':scope > .card')].filter(c => c.querySelector('h2') && !c.classList.contains('phead'));
+    const shell = el('div', 'ashell'), rail = el('nav', 'arail'), body = el('div', 'abody'), att = el('div', 'card attn'); rail.setAttribute('aria-label', 'Admin sections');
+    att.id = 'admAttn'; body.append(att); shell.append(rail, body);
+    v.querySelector(':scope > .phead').after(shell);
+    G.forEach(([name, re]) => {
+      const mine = cards.filter(c => re.test(c.querySelector('h2').textContent.trim())); if (!mine.length) return;
+      const sec = el('div', 'asec'); sec.dataset.sec = name; mine.forEach(c => { c.dataset.sec = name; sec.append(c); }); body.append(sec);
+      const b = el('button', 'asn'); b.type = 'button'; b.dataset.sec = name; b.append(el('span', null, name), el('span', 'acnt')); b.onclick = () => admSec(name, true); rail.append(b);
+    });
+    cards.filter(c => !c.dataset.sec).forEach(c => { c.dataset.sec = 'System'; body.querySelector('.asec[data-sec="System"]').append(c); });
+    v.querySelectorAll('.seth[data-brand]').forEach(h => { h.append(brandChip(h.dataset.brand)); });
+    const obs = new MutationObserver(() => { clearTimeout(adminIndex.t); adminIndex.t = setTimeout(admAttn, 60); });
+    ['mpCount', 'ghpCount', 'errCount', 'pCount', 'orcCount', 'mgCount', 'eosCount'].forEach(id => { const x = $(id); if (x) obs.observe(x, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['class'] }); });
+  }
+  admSec(ADMSEC); admAttn();
+}
+function admSec(name, user) {
+  ADMSEC = name; const v = $('vAdmin');
+  v.querySelectorAll('.asec').forEach(x => { x.hidden = x.dataset.sec !== name; });
+  v.querySelectorAll('.arail .asn').forEach(b => b.toggleAttribute('aria-current', b.dataset.sec === name));
+  if (user) { const b = v.querySelector(`.arail .asn[data-sec="${name}"]`); if (b && b.scrollIntoView && window.innerWidth < 900) b.scrollIntoView({ inline: 'center', block: 'nearest' }); const r = v.querySelector('.ashell').getBoundingClientRect(); if (r.top < 0) window.scrollBy({ top: r.top - 70, behavior: REDUCED ? 'auto' : 'smooth' }); }
+}
+function admAttn() {
+  const box = $('admAttn'); if (!box) return;
+  const items = [['mpCount', 'tvONE, BrightSign and CMS items without a price'], ['ghpCount', 'Green Hippo prices'], ['pCount', 'Partners'], ['errCount', 'App errors'], ['eosCount', 'End-of-sale players']]
+    .map(([id, what]) => { const ch = $(id); if (!ch || !/\b(warn|bad)\b/.test(ch.className) || !ch.textContent.trim()) return null; const card = ch.closest('.card'); return { what, txt: ch.textContent.trim(), cls: /\bbad\b/.test(ch.className) ? 'bad' : 'warn', card, sec: card && card.dataset.sec }; }).filter(Boolean);
+  const per = {}; items.forEach(x => { per[x.sec] = (per[x.sec] || 0) + 1; });
+  document.querySelectorAll('#vAdmin .arail .asn').forEach(b => { const n = per[b.dataset.sec] || 0, c = b.querySelector('.acnt'); c.textContent = n ? String(n) : ''; c.hidden = !n; });
+  box.replaceChildren();
+  const h = el('div', 'row between'); h.append(el('h3', null, 'Needs attention'), el('span', 'chip ' + (items.length ? 'warn' : 'ok'), items.length ? items.length + (items.length > 1 ? ' items' : ' item') : 'All clear')); box.append(h);
+  if (!items.length) { box.append(el('p', 'note', 'Every item has a price and nothing is waiting.')); return; }
+  const list = el('div', 'attl'); items.forEach(x => { const b = el('button', 'attr'); b.type = 'button'; b.append(el('span', 'sdot ' + x.cls), el('span', 'attw', x.what), el('span', 'chip ' + x.cls, x.txt), icon('arrow'));
+    b.onclick = () => { admSec(x.sec, true); setTimeout(() => x.card && x.card.scrollIntoView({ behavior: REDUCED ? 'auto' : 'smooth', block: 'start' }), 30); }; list.append(b); });
+  box.append(list);
 }
 async function drawMissing() {
   const box = $('mpBox'); box.replaceChildren(...skelRows(3));
@@ -5085,7 +5148,9 @@ async function drawMissing() {
   if (m.brightsign.length) box.append(el('p', 'note', 'BrightSign items in the range without a price: ' + m.brightsign.join(', ')));
   if (!n) box.append(el('p', 'note', 'Every item in the range has a price.'));
 }
-['sGst', 'sState', 'sValid', 'sCf', 'sMargin', 'sPay', 'sDel', 'sFloorTv', 'sFloorBs', 'sFloorGh', 'sTvCf', 'sCmsM', 'sCmsCf', 'sFloorCms'].forEach(i => $(i).addEventListener('input', () => { DIRTY.admin = true; }));
+['sGst', 'sState', 'sValid', 'sCf', 'sMargin', 'sPay', 'sDel', 'sFloorTv', 'sFloorBs', 'sFloorGh', 'sTvCf', 'sCmsM', 'sCmsCf', 'sFloorCms'].forEach(i => $(i).addEventListener('input', () => { DIRTY.admin = true; $('sBar').hidden = false; }));
+$('setCard').querySelectorAll('input[type=number]').forEach(stepper);
+$('sUndo').onclick = () => { fillSettings(); errBox('sErr', null); document.querySelectorAll('#setCard .miss').forEach(x => x.classList.remove('miss')); toast('Changes discarded'); };
 $('sSave').onclick = async () => {
   const chk = [['sGst', 0, 40, 'GST must be 0 to 40%.'], ['sValid', 1, 365, 'Validity must be 1 to 365 days.'], ['sCf', 50, 250, 'BrightSign CF must be between 50 and 250.'], ['sMargin', 0, 99, 'BrightSign margin must be 0 to 99%.'],
     ['sFloorTv', 0, 90, 'Margin floor must be 0 to 90%.'], ['sFloorBs', 0, 90, 'Margin floor must be 0 to 90%.'], ['sFloorGh', 0, 90, 'Margin floor must be 0 to 90%.'],
@@ -5094,7 +5159,7 @@ $('sSave').onclick = async () => {
   $('sSave').disabled = true; errBox('sErr', null);
   try {
     SET = await rpc('qd_settings_save', { p: { gst_rate: +$('sGst').value, billing_state: $('sState').value, valid_days: +$('sValid').value, bs_cf: +$('sCf').value, bs_margin: +$('sMargin').value, margin_floor_tvone: +$('sFloorTv').value, margin_floor_bs: +$('sFloorBs').value, margin_floor_gh: +$('sFloorGh').value, tvone_cf: +$('sTvCf').value, cms_margin: +$('sCmsM').value, cms_cf: +$('sCmsCf').value, margin_floor_cms: +$('sFloorCms').value, payment_terms: $('sPay').value, delivery_terms: $('sDel').value } });
-    DIRTY.admin = false; toast('Settings saved');
+    DIRTY.admin = false; $('sBar').hidden = true; toast('Settings saved');
   } catch (e) { errBox('sErr', e); }
   finally { $('sSave').disabled = false; }
 };
