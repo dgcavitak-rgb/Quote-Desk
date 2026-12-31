@@ -1577,7 +1577,7 @@ label .lt em{font:600 13px var(--body);font-style:normal;color:var(--bad,#b42318
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v5.1.5';
+const APP_VERSION = 'v5.1.6';
 // List and case side by side only when the case pane gets at least ~560px next to the sidebar and list.
 const SPLIT_W = 1200;
 const CMS_CLOUD_ONLY = ['brightsign'];   // CMS vendors not offered on-premise
@@ -3989,7 +3989,7 @@ async function openReview(id) {
     const [ml, mi] = field('Margin %', last && last.margin_pct != null ? Math.round(last.margin_pct * 100) / 100 : ((r.defaults && Number(r.defaults.margin_pct)) || ''), 0.5, 0, 99); if (!mi.value) mi.placeholder = 'Enter margin';
     const askd = c.status === 'submitted' && c.disc_request_pct != null; const [dl, di] = field('Discount %', askd ? Number(c.disc_request_pct) : last ? last.discount_pct : 0, 0.5, 0, 100);
   if (askd) qp.append(el('div', 'banner', `Discount asked: ${Number(c.disc_request_pct)}%` + (c.disc_request_note ? ' · ' + c.disc_request_note : '') + '. Re-quote to approve it, or return the case with a note.'));
-    const [cl, ci] = field('CF', last ? last.cf : (b.default_cf || 120), 1, 1);
+    const [cl, ci] = field('CF', b.default_cf || 120, 1, 1); ci.disabled = true; cl.firstChild.nodeValue = 'CF (fixed in Admin)'; cl.title = 'CF comes from Admin settings for every new revision (lead, 31 Dec 2026)';
     const vl = el('label', null, 'Valid till'), vi = el('input'); vi.type = 'date'; vi.disabled = !canQuote;
     vi.value = plusDaysISO(SET.valid_days || 15); vl.append(vi);   // every new revision (new qty, model or price) is valid for the standard days again
     const r1 = el('div', 'qfields'); r1.append(ml, dl, cl, vl); qp.append(r1); qp.classList.add('ownonly');
@@ -5852,7 +5852,7 @@ function reviewGh(r, pane, host) {
   const [ml, mi] = field('Margin %', last ? Math.round(last.margin_pct * 100) / 100 : (dflt.margin_pct || GH_MARGIN), 0.5, 0, 99);
   const askd = c.status === 'submitted' && c.disc_request_pct != null; const [dl, di] = field('Discount %', askd ? Number(c.disc_request_pct) : last ? last.discount_pct : 0, 0.5, 0, 100);
   if (askd) qp.append(el('div', 'banner', `Discount asked: ${Number(c.disc_request_pct)}%` + (c.disc_request_note ? ' · ' + c.disc_request_note : '') + '. Re-quote to approve it, or return the case with a note.'));
-  const [cl, ci] = field('CF', last ? last.cf : (dflt.cf ?? 120), 1, 1);
+  const [cl, ci] = field('CF', dflt.cf ?? 120, 1, 1); ci.disabled = true; cl.firstChild.nodeValue = 'CF (fixed in Admin)'; cl.title = 'CF comes from Admin settings for every new revision (lead, 31 Dec 2026)';
   const vl = el('label', null, 'Valid till'), vi = el('input'); vi.type = 'date'; vi.disabled = !canQuote;
   vi.value = plusDaysISO(SET.valid_days || 15); vl.append(vi);   // every new revision (new qty, model or price) is valid for the standard days again
   const r1 = el('div', 'qfields'); r1.append(ml, dl, cl, vl); qp.append(r1); qp.classList.add('ownonly');
@@ -5978,7 +5978,7 @@ function reviewBs(r, pane, host) {
   const field = (label, val, step, min, max) => { const l = el('label', null, label), i = el('input'); i.type = 'number'; i.step = step; i.min = min; if (max != null) i.max = max; i.value = val; i.disabled = !isEditable(c.status); l.append(i); return [l, i]; };
   const [ml, mi] = field('Margin %', last ? Math.round(last.margin_pct * 100) / 100 : (dflt.margin_pct ?? 35), 0.5, 0, 99);
   const [dl, di] = field('Discount %', asks ? Number(c.disc_request_pct) : last ? last.discount_pct : 0, 0.5, 0, 100);
-  const [cl, ci] = field('CF', last ? last.cf : (dflt.cf ?? 120), 1, 1);
+  const [cl, ci] = field('CF', dflt.cf ?? 120, 1, 1); ci.disabled = true; cl.firstChild.nodeValue = 'CF (fixed in Admin)'; cl.title = 'CF comes from Admin settings for every new revision (lead, 31 Dec 2026)';
   const vl = el('label', null, 'Valid till'), vi = el('input'); vi.type = 'date'; vi.disabled = !isEditable(c.status);
   vi.value = plusDaysISO(SET.valid_days || 15); vl.append(vi);   // every new revision (new qty, model or price) is valid for the standard days again
   const r1 = el('div', 'qfields'); r1.append(ml, dl, cl, vl); qp.append(r1); qp.classList.add('ownonly');
