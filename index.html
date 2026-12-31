@@ -1136,6 +1136,21 @@ label .lt em{font:600 13px var(--body);font-style:normal;color:var(--bad,#b42318
 @container case (max-width:560px){.ptiles{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 @container case (min-width:561px){.ptiles{grid-template-columns:repeat(4,minmax(0,1fr))!important}}
 @container case (min-width:640px) and (max-width:999.98px){.rv .rvside{display:flex!important;flex-direction:column;align-items:stretch!important}}
+/* v5.0.0 tvONE processors */
+.ptabs{display:grid;gap:8px;margin:0 0 12px}
+.ptabrow{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px}
+.ptabrow::-webkit-scrollbar{display:none}
+.ptab{flex:none;display:grid;gap:1px;text-align:left;min-height:44px;padding:6px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--fg);font:inherit;cursor:pointer;transition:border-color var(--dur-micro),background var(--dur-micro),transform var(--dur-micro) var(--ease-bounce)}
+.ptab:active{transform:scale(.97)}
+.ptab b{font-size:13px}.ptab small{font-size:11.5px;color:var(--mute)}
+.ptab[aria-selected=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--panel))}
+.ptab[aria-selected=true] b{color:var(--accent)}
+.ptab.padd{border-style:dashed;color:var(--accent);font-weight:600;font-size:13px;place-items:center}
+.pqty{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.pqw{display:flex!important;flex-direction:row!important;align-items:center;gap:10px;font-size:12.5px;font-weight:600;color:var(--fg2);margin:0}
+.pqw .pstp{width:132px}
+.prm{color:var(--bad)!important;min-height:36px}
+.pqty{row-gap:4px}
 /* ---------- reduced motion ---------- */
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
@@ -1236,6 +1251,7 @@ label .lt em{font:600 13px var(--body);font-style:normal;color:var(--bad,#b42318
     </div>
 
     <div class="card" data-pane="ports" hidden>
+      <div class="ptabs" id="eProcTabs"></div>
       <h2>Port calculation</h2>
       <div class="row between"><div><h3>Processor</h3><div class="note" id="eProcDocs"></div></div>
         <div class="yn" id="eProc" role="group" aria-label="Processor"><button type="button" data-proc="calico" aria-pressed="true">Calico PRO 2U</button><button type="button" data-proc="corio" aria-pressed="false">CORIOmaster micro</button></div></div>
@@ -1494,7 +1510,7 @@ label .lt em{font:600 13px var(--body);font-style:normal;color:var(--bad,#b42318
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v4.9.7';
+const APP_VERSION = 'v5.0.0';
 const CMS_CLOUD_ONLY = ['brightsign'];   // CMS vendors not offered on-premise
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
@@ -2677,7 +2693,7 @@ async function openEditor(id) {
   errBox('eErr', null); errBox('ePdfErr', null); UNSAVED = false;
   let cfg = null;
   if (id) {
-    try { const r = await rpc('qd_case_get', { p_case: id }); ED = r.case; cfg = r.config; ED.cq = r.customer_quote; ED.presales_name = r.presales_name; ED.presales_phone = r.presales_phone; ED.pc = r.price_changes; } catch (e) { alert(e.message); return; }
+    try { const r = await rpc('qd_case_get', { p_case: id }); ED = r.case; cfg = r.config; ED.proc_configs = r.proc_configs || {}; ED.cq = r.customer_quote; ED.presales_name = r.presales_name; ED.presales_phone = r.presales_phone; ED.pc = r.price_changes; } catch (e) { alert(e.message); return; }
   } else ED = blankCase();
   ED.cfg = cfg;
   try { await corioCards(); } catch (e) { /* the card list loads again on the next open */ }
@@ -2696,9 +2712,61 @@ async function openEditor(id) {
   $('eSave').textContent = ['draft', 'returned'].includes(ED.status) ? 'Save draft' : 'Save changes';
   ED.ledList = (ED.led || []).map(l => ({ p: Number(l.pixel_pitch), w: l.width_px, h: l.height_px }));
   drawLeds(); drawCorio(); calcTotals(); drawCfg(); drawCorio(); edDocs(); showPc('vEdit', ED.pc);
+  procsInit();
   $('eExtra').replaceChildren(); if (ED.id) { if (['quoted', 'revised'].includes(ED.status) ? ME.role === 'presales' : ['draft', 'returned', 'submitted'].includes(ED.status)) $('eExtra').append(closeForm(ED)); if (closedNote(ED)) $('eExtra').append(closedNote(ED)); $('eExtra').append(caseTools(ED)); const dd = delDraft(ED); if (dd) $('eExtra').append(dd); } setPane('details'); show('vEdit'); setTab(id ? 'cases' : 'new'); navTo(id, 'new/tvone'); LASTHASH = location.hash;
 }
 const ledOut = l => Math.ceil((l.w || 0) / 3840) * Math.ceil((l.h || 0) / 2160);
+/* ---------- tvONE: one or more processors in a case (lead, 31 Dec 2026) ----------
+   Processor 1 is the case's own ports and build; processors 2..10 are kept in tv_procs. Each has its own LED screens, displays,
+   projectors, sources, audio, Calico PDF or CORIOmaster cards, and a quantity. The form shows one processor at a time. */
+let TVP = [], PIDX = 0;
+const procBlank = () => ({ qty: 1, ledList: [], n_display: 0, n_projector: 0, in60: 0, in30: 0, aud: false, proc: 'calico', csel: { slots: [null, null, null], https: false }, cfg: null, ack: false });
+function procFromForm() {
+  return { qty: (TVP[PIDX] && TVP[PIDX].qty) || 1, ledList: (ED.ledList || []).map(l => ({ ...l })), n_display: num('eDisp'), n_projector: num('eProj'), in60: num('eIn60'), in30: num('eIn30'),
+    aud: AUD, proc: PROC, csel: { slots: [...CSEL.slots], https: !!CSEL.https }, cfg: ED.cfg, ack: !!ED.ack, ackSig: ED.ackSig };
+}
+function procSync() { if (ED && TVP.length) TVP[PIDX] = procFromForm(); }
+function procToForm(o) {
+  ED.ledList = o.ledList.map(l => ({ ...l })); $('eLed').value = o.ledList.length; $('eDisp').value = o.n_display; $('eProj').value = o.n_projector;
+  $('eIn60').value = o.in60; $('eIn30').value = o.in30; setAudio(o.aud); PROC = o.proc; CSEL = { slots: [...o.csel.slots], https: !!o.csel.https };
+  ED.cfg = o.cfg; ED.ack = o.ack; ED.ackSig = o.ackSig;
+  drawLeds(); drawCorio(); calcTotals(); drawCfg(); edDocs();
+  $('ePdfName').textContent = ED.cfg && !isReco(ED.cfg) ? ED.cfg.file_name + ' · tap to replace' : PDF_HINT;
+}
+function procOut(o) {
+  return { qty: o.qty || 1, led: o.ledList.map(l => ({ pixel_pitch: l.p, width_px: l.w, height_px: l.h })), n_display: o.n_display, n_projector: o.n_projector,
+    req_in_4k60: o.in60, req_in_4k30: o.in30, audio_required: o.aud, corio: o.proc === 'corio' ? { model: 'C3-503', slots: o.csel.slots, https: !!o.csel.https } : null,
+    config_id: o.proc === 'calico' && o.cfg ? o.cfg.id : null };
+}
+function procsInit() {
+  PIDX = 0; TVP = [procFromForm()]; TVP[0].qty = ED.tv_main_qty || 1;
+  (ED.tv_procs || []).forEach(x => TVP.push({ qty: x.qty || 1, ledList: (x.led || []).map(l => ({ p: Number(l.pixel_pitch), w: l.width_px, h: l.height_px })), n_display: x.n_display || 0, n_projector: x.n_projector || 0,
+    in60: x.req_in_4k60 || 0, in30: x.req_in_4k30 || 0, aud: !!x.audio_required, proc: x.corio ? 'corio' : 'calico',
+    csel: x.corio ? { slots: [0, 1, 2].map(i => (x.corio.slots || [])[i] || null), https: !!x.corio.https } : { slots: [null, null, null], https: false },
+    cfg: x.config_id ? (ED.proc_configs || {})[x.config_id] || null : null, ack: false }));
+  drawProcTabs();
+}
+function procSwitch(i, quiet) {
+  if (i === PIDX || !TVP[i]) return; procSync(); PIDX = i; procToForm(TVP[i]); drawProcTabs(); drawSummary();
+  if (!quiet) { const t = $('eProcTabs'); if (t) t.scrollIntoView({ block: 'nearest', behavior: REDUCED ? 'auto' : 'smooth' }); }
+}
+const procName = (o, i) => o.proc === 'corio' ? 'CORIOmaster micro' : o.cfg ? (o.cfg.model || o.cfg.product_code) : (calicoReco({ out: o.ledList.reduce((t, l) => t + ledOut(l), 0) + o.n_display + o.n_projector, in60: o.in60, in30: o.in30, audio: o.aud }) || {}).product_code || 'Calico';
+function drawProcTabs() {
+  const box = $('eProcTabs'); if (!box || !ED) return; box.replaceChildren();
+  const editable = isEditable(ED.status), many = TVP.length > 1 || (TVP[0] && TVP[0].qty > 1);
+  const row = el('div', 'ptabrow'); row.setAttribute('role', 'tablist'); row.setAttribute('aria-label', 'Processors');
+  TVP.forEach((o, i) => { const b = el('button', 'ptab'); b.type = 'button'; b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(i === PIDX));
+    b.append(el('b', null, 'Processor ' + (i + 1)), el('small', null, (o.qty || 1) + ' × ' + procName(i === PIDX ? procFromForm() : o, i))); b.onclick = () => procSwitch(i); row.append(b); });
+  if (editable && TVP.length < 10) { const a = el('button', 'ptab padd', '+ Add processor'); a.type = 'button'; a.title = 'Another processor in this project: its own screens, sources and build';
+    a.onclick = () => { procSync(); TVP.push(procBlank()); touched('tv'); procSwitch(TVP.length - 1); toast('Processor ' + TVP.length + ' added'); }; row.append(a); }
+  box.append(row);
+  const bar = el('div', 'pqty'), lab = el('span', 'pqlab', 'Quantity of processor ' + (PIDX + 1)), q = el('input'); q.type = 'number'; q.min = '1'; q.max = '100'; q.step = '1'; q.inputMode = 'numeric'; q.id = 'eProcQty'; q.value = (TVP[PIDX] || {}).qty || 1; q.disabled = !editable; q.setAttribute('aria-label', 'Quantity of processor ' + (PIDX + 1));
+  q.addEventListener('input', () => { const v = Math.max(1, Math.min(100, Math.floor(+q.value || 1))); TVP[PIDX].qty = v; touched('tv'); const sm = box.querySelector('.ptab[aria-selected=true] small'); if (sm) sm.textContent = v + ' × ' + procName(procFromForm(), PIDX); drawSummary(); });
+  const qw = el('label', 'pqw'); qw.append(lab, q); bar.append(qw); stepper(q);
+  if (editable && PIDX > 0) { const rm = el('button', 'btn ghost sm prm', 'Remove processor ' + (PIDX + 1)); rm.type = 'button';
+    rm.onclick = async () => { if (!(await askConfirm('Remove processor ' + (PIDX + 1) + ' and its ports from this case?'))) return; TVP.splice(PIDX, 1); PIDX = 0; procToForm(TVP[0]); touched('tv'); drawProcTabs(); drawSummary(); }; bar.append(rm); }
+  if (many || editable) box.append(bar);
+}
 function drawLeds() {
   const n = num('eLed');
   while (ED.ledList.length < n) ED.ledList.push({ p: 1.5, w: 3840, h: 2160 });
@@ -2814,10 +2882,12 @@ $('eAudNo').onclick = () => { setAudio(false); calcTotals(); };
 const uuid4 = () => (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = crypto.getRandomValues(new Uint8Array(1))[0] & 15; return (c === 'x' ? r : (r & 3 | 8)).toString(16); }));
 const newKey = o => o.id ? null : (o._nk || (o._nk = uuid4()));
 function payload() {
+  procSync(); const m = TVP[0] || procFromForm();
   return { id: ED.id, new_id: newKey(ED), project_name: $('eProject').value.trim(), partner_name: $('ePartner').value.trim(), partner_id: ED.partner_id || null,
-    partner_state: $('eState').value, end_customer: $('eEnd').value.trim(), consultant: $('eCons').value.trim(), ...tenderPayload('e'), n_display: num('eDisp'), n_projector: num('eProj'),
-    req_in_4k60: num('eIn60'), req_in_4k30: num('eIn30'), audio_required: AUD, led: ED.ledList.map(l => ({ pixel_pitch: l.p, width_px: l.w, height_px: l.h })),
-    corio: PROC === 'corio' ? { model: 'C3-503', slots: CSEL.slots, https: !!CSEL.https } : null };
+    partner_state: $('eState').value, end_customer: $('eEnd').value.trim(), consultant: $('eCons').value.trim(), ...tenderPayload('e'), n_display: m.n_display, n_projector: m.n_projector,
+    req_in_4k60: m.in60, req_in_4k30: m.in30, audio_required: m.aud, led: m.ledList.map(l => ({ pixel_pitch: l.p, width_px: l.w, height_px: l.h })),
+    corio: m.proc === 'corio' ? { model: 'C3-503', slots: m.csel.slots, https: !!m.csel.https } : null,
+    tv_main_qty: m.qty || 1, tv_procs: TVP.slice(1).map(procOut) };
 }
 function namesOk() {
   const p = $('eProject').value.trim(), q = !!ED.partner_id || (ME.role === 'lead' && !$('ePartner').value.trim());
@@ -2859,14 +2929,24 @@ $('eSubmit').onclick = async () => {
   if (!namesOk()) return;
   if (!$('eState').value) { setPane('details'); $('eState').classList.add('miss'); errBox('eErr', new Error('Choose the partner\'s state on the Details step before sending.')); return; }
   if (!(await saveCase())) return;
-  if (PROC === 'corio') { const ci = corioInfo(CSEL); if (!ci.cards || !ci.out_total) { setPane('ports'); errBox('eErr', new Error(!ci.cards ? 'Pick the cards for the CORIOmaster micro before sending.' : 'Add at least one output card to the CORIOmaster micro.')); return; } }
-  else if (!ED.cfg || isReco(ED.cfg)) {
-    const r = calicoReco(ED.req);
-    if (!r) { setPane('ports'); errBox('eErr', new Error(ED.req && (ED.req.out + ED.req.in60 + ED.req.in30) ? 'These ports need the Calico 4U. Please contact Dipenkumar Gajjar directly: +91 81607 56906, dipen.g@cavitak.com.' : 'Enter the ports on the Ports step first.')); return; }
-    const same = ED.cfg && ED.cfg.product_code === r.product_code && ED.cfg.out_4k60 === r.out_4k60 && ED.cfg.in_4k60 === r.in_4k60 && hasAudio(ED.cfg) === hasAudio(r);
-    if (!same) { try { ED.cfg = await rpc('qd_config_save', { p_case: ED.id, p: { ...r, raw_text: 'Recommended by Quote Desk from the ports: ' + JSON.stringify(ED.req) } }); ED.ack = false; } catch (e) { errBox('eErr', e); return; } }
+  // every processor: cards picked, or a Calico build (PDF or recommended), and its warnings seen (lead, 31 Dec 2026)
+  const back = PIDX;
+  for (let k = 0; k < TVP.length; k++) {
+    if (k !== PIDX) procSwitch(k, true);
+    const pn = TVP.length > 1 ? `Processor ${k + 1}: ` : '';
+    if (PROC === 'corio') { const ci = corioInfo(CSEL); if (!ci.cards || !ci.out_total) { setPane('ports'); errBox('eErr', new Error(pn + (!ci.cards ? 'Pick the cards for the CORIOmaster micro before sending.' : 'Add at least one output card to the CORIOmaster micro.'))); return; } }
+    else if (!ED.cfg || isReco(ED.cfg)) {
+      const r = calicoReco(ED.req);
+      if (!r) { setPane('ports'); errBox('eErr', new Error(pn + (ED.req && (ED.req.out + ED.req.in60 + ED.req.in30) ? 'These ports need the Calico 4U. Please contact Dipenkumar Gajjar directly: +91 81607 56906, dipen.g@cavitak.com.' : 'Enter the ports on the Ports step first.'))); return; }
+      const same = ED.cfg && ED.cfg.product_code === r.product_code && ED.cfg.out_4k60 === r.out_4k60 && ED.cfg.in_4k60 === r.in_4k60 && hasAudio(ED.cfg) === hasAudio(r);
+      if (!same) { try { ED.cfg = await rpc('qd_config_save', { p_case: ED.id, p: { ...r, raw_text: 'Recommended by Quote Desk from the ports: ' + JSON.stringify(ED.req), proc_no: PIDX + 1 } }); ED.ack = false; } catch (e) { errBox('eErr', e); return; } }
+    }
+    if (cfgProblems().length && !ED.ack) { setPane('submit'); errBox('eErr', new Error(pn + `The configuration does not match your requirement. Tick the box on the Review tab to send it anyway, or correct the ${PROC === 'corio' ? 'cards' : 'PDF'}.`)); return; }
+
+    procSync();
   }
-  if (cfgProblems().length && !ED.ack) { setPane('submit'); errBox('eErr', new Error(`The configuration does not match your requirement. Tick the box on the Review tab to send it anyway, or correct the ${PROC === 'corio' ? 'cards' : 'PDF'}.`)); return; }
+  if (PIDX !== back) procSwitch(back, true);
+  if (TVP.length > 1 && !(await saveCase())) return;
   if ($('eSubmit').disabled) return;
   $('eSubmit').disabled = true;
   try { await rpc('qd_case_submit', { p_case: ED.id }); await afterSubmit(ED.id); } catch (e) { errBox('eErr', e); }
@@ -2981,8 +3061,8 @@ $('ePdf').addEventListener('change', async e => {
     const r = parsePdf(t);
     if (!r.product_code || !(r.out_4k60 + r.in_4k60 + r.in_4k30)) throw new Error('Could not read this file as a Calico export. Upload the PDF exported from the Calico software.');
     if (!(await saveCase())) throw new Error('The case could not be saved, so the PDF was not added. Check the Details tab.');
-    ED.cfg = await rpc('qd_config_save', { p_case: ED.id, p: { ...r, file_name: f.name, raw_text: t.slice(0, 20000) } });
-    ED.ack = false;
+    ED.cfg = await rpc('qd_config_save', { p_case: ED.id, p: { ...r, file_name: f.name, raw_text: t.slice(0, 20000), proc_no: PIDX + 1 } });
+    ED.ack = false; if (PIDX > 0) { procSync(); await saveCase(); }
     if (ED.status !== 'draft' && ED.status !== 'returned') { ED.cq = null; ED.status = 'submitted'; drawEditorState(); toast('New PDF saved. The case is back with the product lead for a new quote.'); }
     drawCfg(); calcTotals(); edDocs();
   } catch (err) { errBox('ePdfErr', err); }
@@ -3076,6 +3156,8 @@ function drawSummary() {
     .concat(PROC === 'corio' ? [['Audio ports', AUD ? 'Required · S/PDIF out in slot 4' : 'Not required'], ['Processor', corioInfo(CSEL).cards ? corioDesc(corioInfo(CSEL)) : 'no cards picked']]
                              : [['Audio ports', AUD ? 'Required (slot 11)' : 'Not required'], ['Processor', ED.cfg && !isReco(ED.cfg) ? ED.cfg.product_code + ' (from your PDF)' : (calicoReco(ED.req) ? calicoReco(ED.req).product_code + ' (recommended, no PDF)' : ED.req && (ED.req.out + ED.req.in60 + ED.req.in30) ? 'needs the 4U: contact the product lead' : 'enter the ports first')]])
     .forEach(([k, v]) => { const d = el('div', 'kv'); d.append(el('span', null, k), el('span', null, v)); s.append(d); });
+  if (TVP.length > 1 || (TVP[0] && TVP[0].qty > 1)) { const d = el('div', 'kv'); d.append(el('span', null, 'Processors'), el('span', null, TVP.map((o, i) => `${i + 1}: ${o.qty || 1} × ${procName(i === PIDX ? procFromForm() : o, i)}`).join(' · '))); s.prepend(d);
+    if (TVP.length > 1) s.append(el('p', 'note', 'The rows above are for processor ' + (PIDX + 1) + '. Pick another processor on the Ports step to see it.')); }
   box.append(s);
   const probs = cfgProblems();
   if (probs.length) {
@@ -3706,9 +3788,14 @@ async function openReview(id) {
   const head = el('div', 'card'), t = el('div', 'row between');
   { const tt = el('div', 'row'); tt.style.gap = '8px'; tt.append(brandChip(c.brand), el('h2', null, c.project_name)); t.append(tt, chip(c.status)); }
   const wait = c.status === 'submitted' && c.submitted_at ? ` · waiting ${ageDays(c.submitted_at)}d` : '';
-  head.append(t, el('div', 'note', `${c.partner_name || 'Direct (no partner)'}${c.partner_state ? ' (' + c.partner_state + ')' : ''} · ${c.case_no} · ${r.presales_name || ''} · ${c.territory}${wait}`));
+  { const m = el('div', 'hmeta'); m.append(el('span', 'hm', (c.partner_name || 'Direct') + (c.partner_state ? ' · ' + c.partner_state : '')), el('span', 'chip reg', regionOf(c)), el('span', 'mono hm', c.case_no));
+    if (r.presales_name && ME && r.presales_name !== ME.full_name) m.append(el('span', 'hm', 'by ' + r.presales_name)); if (wait) m.append(el('span', 'hm', wait.replace(' · ', ''))); head.append(t, m); }
   { const pn = pcNote(r.price_changes); if (pn) head.append(pn); }
-  if (c.end_customer || c.consultant) head.append(el('div', 'note', [c.end_customer ? 'End customer: ' + c.end_customer : '', c.consultant ? 'Consultant: ' + c.consultant : ''].filter(Boolean).join(' · ')));
+  { const facts = el('dl', 'hfacts'), fact = (k, v) => { if (!v) return; facts.append(el('dt', null, k), el('dd', null, v)); };
+    fact('End customer', c.end_customer); fact('Consultant', c.consultant);
+    const P = r.build && r.build.procs; if (P && P.length) { const pl = el('div', 'hprods'); P.forEach(x => pl.append(el('span', 'hprod', `Processor ${x.n} · ${x.qty} × ${x.code || 'no build yet'}`))); const dd = el('dd'); dd.append(pl); facts.append(el('dt', null, 'Processors'), dd); }
+    else if ((c.tv_procs || []).length) fact('Processors', (1 + c.tv_procs.length) + ' processors');
+    if (facts.childElementCount) head.append(facts); }
   if (c.tender_no || c.bid_due || c.gem) head.append(artRow('tender', [el('b', null, c.gem ? 'GeM bid' : 'Tender'), [c.tender_no, c.bid_due ? 'due ' + fdate(c.bid_due) : '', c.emd_inr ? 'EMD INR ' + inr(c.emd_inr) : '', c.maf_needed ? 'MAF needed' : ''].filter(Boolean).join(' · ') || null], 'sm'));
   const req = el('div', 'k3'); req.append(kpi(c.req_out, 'Outputs needed'), kpi(c.req_in_4k60, r.corio ? '4K inputs' : 'Inputs 4K@60'), kpi(c.req_in_4k30, r.corio ? 'Full HD inputs' : 'Inputs 4K@30')); head.append(req);
   head.append(el('span', 'chip ' + (c.audio_required ? (hasAudio(cfg) ? 'ok' : 'bad') : 'mut'), c.audio_required ? (hasAudio(cfg) ? (r.corio ? 'Audio required · S/PDIF out in slot 4' : 'Audio required · card in PDF') : 'Audio required · no card in PDF') : 'Audio not required'));
@@ -3788,7 +3875,8 @@ async function openReview(id) {
       qp.append(go);
     }
     wireQuote({ c, last, mi, di, ci, vi, go, hint, preview, ok: canQuote && b.ok, label: () => last ? `Generate re-quote R${last.revision + 1}` : 'Approve and generate quote',
-      items: y => [{ id: 'all', name: cfg ? shortDesc(cfg).split(' (')[0] : 'Processor', qty: 1, parts: [{ key: 'all', cost: Number(b.list_usd) * y }] }].concat(extraItems(c)) });
+      items: y => (b.procs && b.procs.length ? b.procs.map(x => ({ id: 'p' + x.n, name: 'Processor ' + x.n + ' · ' + (x.code || ''), qty: x.qty, parts: [{ key: 'p' + x.n, cost: Number(x.usd_each) * y }] }))
+        : [{ id: 'all', name: cfg ? shortDesc(cfg).split(' (')[0] : 'Processor', qty: 1, parts: [{ key: 'all', cost: Number(b.list_usd) * y }] }]).concat(extraItems(c)) });
     S.append(qp); pricingLayout(qp);
   }
 
@@ -3813,6 +3901,7 @@ async function openReview(id) {
     quotes.forEach((x, i) => tl.append(revRow(x, i, false, c.brand)));
     rc.append(tl); B.append(rc);
   }
+  if (r.customer_quote && cfg) { const qc = el('div', 'card'); qc.append(quoteHead(c, r.customer_quote, 'Quote'), bsQuoteTable(tvQuoteLines({ c, cfg, cq: r.customer_quote }), r.customer_quote.quote_inr, r.customer_quote, c.partner_state, billOf(c))); B.prepend(qc); }
   const dc = el('div', 'card'); dc.append(el('h3', null, 'Documents')); const dbox = el('div', 'list'); dc.append(dbox);
   drawDocs(dbox, { c, cfg, cq: r.customer_quote, presales: r.presales_name, phone: r.presales_phone }); B.append(dc);
 
@@ -4005,7 +4094,14 @@ function quoteData(ctx) {
   const c = ctx.c, cfg = ctx.cfg, q = ctx.cq, amt = Math.round(Number(q.quote_inr));
   return { no: `${c.case_no}-R${q.revision}`, amt, desc: shortDesc(cfg), code: itemCode(cfg),
     meta: [['Quote no', `${c.case_no}-R${q.revision}`], ['Date', q.created_at ? fdate(q.created_at) : today()], ['Project', c.project_name], ['Valid till', q.valid_till ? fdate(q.valid_till) : 'On request'], ['Partner', c.partner_name], ['Prepared by', (ctx.presales || '-') + (ctx.phone ? ' · ' + ctx.phone : '')], ['End customer', c.end_customer || '-'], ['Place of supply', c.partner_state || '-'], ['Billed from', branchOf(billOf(c)).label], ['Cavitak GSTIN', branchOf(billOf(c)).gstin]],
-    terms: ['Prices are in Indian Rupees for the configuration described, quoted as a single line item.'].concat(gstTerms(c, q.gst_rate), q.valid_till ? ['This quote is valid until the date shown above.'] : []) };
+    terms: [((ctx.cq.lines || ctx.cq.build || []).filter(l => l.group === 'PROC').length > 1 ? 'Prices are in Indian Rupees, one line per processor as described.' : 'Prices are in Indian Rupees for the configuration described, quoted as a single line item.')].concat(gstTerms(c, q.gst_rate), q.valid_till ? ['This quote is valid until the date shown above.'] : []) };
+}
+// tvONE quote lines: one per processor when the case has several (server PROC lines), else the one configuration; extra lines after
+function tvQuoteLines(ctx) {
+  const L = ctx.cq.lines || ctx.cq.build || [], PL = L.filter(l => l.group === 'PROC'), XS = L.filter(l => l.group === 'EXTRA');
+  if (PL.length) return PL.map(l => ({ ...l, sku: l.sku || '', desc: l.desc || 'Processor' })).concat(XS);
+  const base = Math.round(Number(ctx.cq.quote_inr)) - XS.reduce((t, l) => t + Number(l.sell), 0);
+  return [{ sku: ctx.cfg ? itemCode(ctx.cfg) : '', desc: ctx.cfg ? shortDesc(ctx.cfg) : 'Processor', group: 'PROC', qty: 1, sell_each: base, sell: base, gst: 18 }].concat(XS);
 }
 async function quotePdf(ctx) {
   branchSure(ctx.c);
@@ -4013,8 +4109,8 @@ async function quotePdf(ctx) {
   let y = pdfHeader(d, 'QUOTATION', Q.no);
   y = pdfMeta(d, Q.meta, y) + 2;
   const cols = [{ h: 'Sr', w: 10, align: 'center' }, { h: 'Description', w: 98 }, { h: 'Qty', w: 14, align: 'center' }, { h: 'Unit price (INR)', w: 28, align: 'right' }, { h: 'Amount (INR)', w: CW - 150, align: 'right' }];
-  const XS = (ctx.cq.lines || ctx.cq.build || []).filter(l => l.group === 'EXTRA'), base = Q.amt - XS.reduce((t, l) => t + Number(l.sell), 0);
-  y = pdfTable(d, y, cols, [['1', Q.desc + '\nItem code: ' + Q.code + '\nHSN: ' + HSN().processor, '1', inr(base), inr(base)]].concat(XS.map((l, i) => [String(i + 2), l.desc + (Number(l.gst) !== 18 ? `\nGST ${l.gst}%` : ''), String(l.qty), inr(l.sell_each), inr(l.sell)])), { fs: 9 });
+  const TL = tvQuoteLines(ctx), PL = TL.filter(l => l.group === 'PROC'), XS = TL.filter(l => l.group === 'EXTRA'), many = PL.length > 1 || (PL[0] && PL[0].qty > 1);
+  y = pdfTable(d, y, cols, PL.map((l, i) => [String(i + 1), (many ? l.desc : Q.desc) + '\nItem code: ' + (many ? l.sku : Q.code) + '\nHSN: ' + HSN().processor, String(l.qty), inr(l.sell_each), inr(l.sell)]).concat(XS.map((l, i) => [String(PL.length + i + 1), l.desc + (Number(l.gst) !== 18 ? `\nGST ${l.gst}%` : ''), String(l.qty), inr(l.sell_each), inr(l.sell)])), { fs: 9 });
   y = pdfTotals(d, y, gstRows(Q.amt, ctx.cq.gst_rate, ctx.c.partner_state, billOf(ctx.c), extrasOf(ctx.cq.lines || ctx.cq.build)));
   y = pdfPorts(d, ctx.cfg, y + 10);
   d.setFont('helvetica', 'bold'); d.setFontSize(9); d.setTextColor(...PG.ink); d.text('Terms', PG.m, y + 2);
@@ -4106,11 +4202,11 @@ async function quoteXlsx(ctx) {
   }
   r += 1; const hr = ws.getRow(r); hr.values = ['Sr', 'Description', 'Qty', 'Unit price (INR)', 'Amount (INR)'];
   [1, 3].forEach(c => hr.getCell(c).alignment = { horizontal: 'center' }); [4, 5].forEach(c => hr.getCell(c).alignment = { horizontal: 'right' }); xlHead(hr);
-  const XS = (ctx.cq.lines || ctx.cq.build || []).filter(l => l.group === 'EXTRA'), base = Q.amt - XS.reduce((t, l) => t + Number(l.sell), 0);
-  const lr = ws.getRow(++r), first = r; lr.values = [1, Q.desc + '\nItem code: ' + Q.code + '\nHSN: ' + HSN().processor, 1, base, { formula: `C${r}*D${r}`, result: base }];
-  lr.eachCell(c => { c.border = box; c.alignment = { vertical: 'top', wrapText: true }; }); lr.getCell(1).alignment = { horizontal: 'center', vertical: 'top' }; lr.getCell(3).alignment = { horizontal: 'center', vertical: 'top' };
-  [4, 5].forEach(c => { lr.getCell(c).numFmt = INRFMT; lr.getCell(c).alignment = { horizontal: 'right', vertical: 'top' }; }); lr.height = estLines(Q.desc + '\nx', 62) * 15 + 8;
-  XS.forEach((l, i) => { const xr = ws.getRow(++r); xr.values = [i + 2, l.desc + (Number(l.gst) !== 18 ? `\nGST ${l.gst}%` : ''), l.qty, Number(l.sell_each), { formula: `C${r}*D${r}`, result: Number(l.sell) }]; xr.eachCell(c => { c.border = box; c.alignment = { vertical: 'top', wrapText: true }; }); [4, 5].forEach(c => { xr.getCell(c).numFmt = INRFMT; xr.getCell(c).alignment = { horizontal: 'right', vertical: 'top' }; }); });
+  const TL = tvQuoteLines(ctx), PL = TL.filter(l => l.group === 'PROC'), XS = TL.filter(l => l.group === 'EXTRA'), many = PL.length > 1 || (PL[0] && PL[0].qty > 1); const first = r + 1;
+  PL.forEach((l, i) => { const lr = ws.getRow(++r), ds = (many ? l.desc : Q.desc) + '\nItem code: ' + (many ? l.sku : Q.code) + '\nHSN: ' + HSN().processor; lr.values = [i + 1, ds, Number(l.qty), Number(l.sell_each), { formula: `C${r}*D${r}`, result: Number(l.sell) }];
+    lr.eachCell(c => { c.border = box; c.alignment = { vertical: 'top', wrapText: true }; }); lr.getCell(1).alignment = { horizontal: 'center', vertical: 'top' }; lr.getCell(3).alignment = { horizontal: 'center', vertical: 'top' };
+    [4, 5].forEach(c => { lr.getCell(c).numFmt = INRFMT; lr.getCell(c).alignment = { horizontal: 'right', vertical: 'top' }; }); lr.height = estLines(ds + '\nx', 62) * 15 + 8; });
+  XS.forEach((l, i) => { const xr = ws.getRow(++r); xr.values = [PL.length + i + 1, l.desc + (Number(l.gst) !== 18 ? `\nGST ${l.gst}%` : ''), l.qty, Number(l.sell_each), { formula: `C${r}*D${r}`, result: Number(l.sell) }]; xr.eachCell(c => { c.border = box; c.alignment = { vertical: 'top', wrapText: true }; }); [4, 5].forEach(c => { xr.getCell(c).numFmt = INRFMT; xr.getCell(c).alignment = { horizontal: 'right', vertical: 'top' }; }); });
   const lastLine = r;
   r = xlTotals(ws, r, 4, 'E', gstRows(Q.amt, ctx.cq.gst_rate, ctx.c.partner_state, billOf(ctx.c), extrasOf(ctx.cq.lines || ctx.cq.build)), `SUM(E${first}:E${lastLine})`);
   r += 2; ws.getCell(r, 1).value = 'Processor configuration'; ws.getCell(r, 1).font = { bold: true };
@@ -5507,9 +5603,14 @@ function reviewGh(r, pane, host) {
   const head = el('div', 'card'), t = el('div', 'row between');
   { const tt = el('div', 'row'); tt.style.gap = '8px'; tt.append(brandChip(c.brand), el('h2', null, c.project_name)); t.append(tt, chip(c.status)); }
   const wait = c.status === 'submitted' && c.submitted_at ? ` · waiting ${ageDays(c.submitted_at)}d` : '';
-  head.append(t, el('div', 'note', `${c.partner_name || 'Direct (no partner)'}${c.partner_state ? ' (' + c.partner_state + ')' : ''} · ${c.case_no} · ${r.presales_name || ''} · ${c.territory}${wait}`));
+  { const m = el('div', 'hmeta'); m.append(el('span', 'hm', (c.partner_name || 'Direct') + (c.partner_state ? ' · ' + c.partner_state : '')), el('span', 'chip reg', regionOf(c)), el('span', 'mono hm', c.case_no));
+    if (r.presales_name && ME && r.presales_name !== ME.full_name) m.append(el('span', 'hm', 'by ' + r.presales_name)); if (wait) m.append(el('span', 'hm', wait.replace(' · ', ''))); head.append(t, m); }
   { const pn = pcNote(r.price_changes); if (pn) head.append(pn); }
-  if (c.end_customer || c.consultant) head.append(el('div', 'note', [c.end_customer ? 'End customer: ' + c.end_customer : '', c.consultant ? 'Consultant: ' + c.consultant : ''].filter(Boolean).join(' · ')));
+  { const facts = el('dl', 'hfacts'), fact = (k, v) => { if (!v) return; facts.append(el('dt', null, k), el('dd', null, v)); };
+    fact('End customer', c.end_customer); fact('Consultant', c.consultant);
+    const P = r.build && r.build.procs; if (P && P.length) { const pl = el('div', 'hprods'); P.forEach(x => pl.append(el('span', 'hprod', `Processor ${x.n} · ${x.qty} × ${x.code || 'no build yet'}`))); const dd = el('dd'); dd.append(pl); facts.append(el('dt', null, 'Processors'), dd); }
+    else if ((c.tv_procs || []).length) fact('Processors', (1 + c.tv_procs.length) + ' processors');
+    if (facts.childElementCount) head.append(facts); }
   if (c.tender_no || c.bid_due || c.gem) head.append(artRow('tender', [el('b', null, c.gem ? 'GeM bid' : 'Tender'), [c.tender_no, c.bid_due ? 'due ' + fdate(c.bid_due) : '', c.emd_inr ? 'EMD INR ' + inr(c.emd_inr) : '', c.maf_needed ? 'MAF needed' : ''].filter(Boolean).join(' · ') || null], 'sm'));
   const q = gh.plan.req || {};
   const reqTxt = [(q.leds || []).map(l => `LED ${l.w}×${l.h}${l.qty > 1 ? ' ×' + l.qty : ''}`).join(', '), q.proj_fhd ? q.proj_fhd + ' Full HD projector(s)' : '', q.proj_4k ? q.proj_4k + ' 4K projector(s)' : '',
