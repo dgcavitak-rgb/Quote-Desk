@@ -1216,6 +1216,7 @@ label .lt em{font:600 13px var(--body);font-style:normal;color:var(--bad,#b42318
 .savebar{position:sticky;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:5;display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:8px 10px;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--e2);animation:rise .25s var(--ease) both}
 .savebar>span{margin-right:auto;font:600 13px var(--body);color:var(--warn)}
 @media (max-width:899px){.savebar{bottom:calc(84px + env(safe-area-inset-bottom,0px))}}
+.revl{display:grid;gap:6px}.revr{border-radius:10px;background:var(--panel);border:1px solid var(--line2)}.revr>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;padding:6px 12px;cursor:pointer;list-style:none}.revr>summary::-webkit-details-marker{display:none}.revl1,.revl2{display:flex;align-items:center;gap:8px;min-width:0;flex-wrap:wrap}.revl2{justify-content:flex-end}.revl2 b{font-variant-numeric:tabular-nums}.revb{padding:0 12px 10px;display:grid;gap:6px}.revb .note{margin:0}.revt{display:grid}.revli{display:grid;grid-template-columns:minmax(0,1fr) auto 96px;gap:10px;padding:6px 0;border-top:1px solid var(--line2);font-size:13px;font-variant-numeric:tabular-nums}.revli>span:first-child{overflow-wrap:anywhere}.revli>b{text-align:right}@media (max-width:420px){.revli{grid-template-columns:minmax(0,1fr) 84px}.revli>span:nth-child(2){grid-column:1;color:var(--mute)}.revli>b{grid-row:1;grid-column:2}}
 /* v5.0.9 type scale: text 12 · 13 · 14 · 16 · 20 px, display numbers 24 · 28 · 40 px */
 </style>
 </head>
@@ -1572,7 +1573,7 @@ label .lt em{font:600 13px var(--body);font-style:normal;color:var(--bad,#b42318
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v5.1.1';
+const APP_VERSION = 'v5.1.2';
 // List and case side by side only when the case pane gets at least ~560px next to the sidebar and list.
 const SPLIT_W = 1200;
 const CMS_CLOUD_ONLY = ['brightsign'];   // CMS vendors not offered on-premise
@@ -1853,7 +1854,7 @@ async function rpc(name, args, _try = 0) {
   try { let q = sb.rpc(name, args || {}); if (q && typeof q.abortSignal === 'function') q = q.abortSignal(ctl.signal); ({ data, error } = await q); }
   catch (e) { error = { message: e.name === 'AbortError' ? 'timed out' : (e.message || String(e)) }; }
   finally { clearTimeout(timer); busyEnd(bb, !error); }
-  if (!error) return data;
+  if (!error) { if (name === 'qd_case_get' && data && data.case) data.case.revs = data.revisions || null; return data; }
   const m = error.message || '';
   if (/jwt expired|invalid jwt|not authenticated/i.test(m) && _try === 0) { try { await sb.auth.refreshSession(); } catch (e) { } return rpc(name, args, 1); }
   if (isNetErr(m)) {
@@ -5246,8 +5247,27 @@ function orcReq(c, after) {
   return askBox('ORC for a consultant', c.orc_pct != null ? 'On case: ' + Number(c.orc_pct) + '%' : 'Never printed', 'ORC %', 30, 'Consultant and why',
     async (v, why) => { await rpc('qd_orc_request', { p_case: c.id, p_pct: v, p_note: why }); toast('ORC request sent to the product lead'); c.orc_request_pct = v; c.orc_request_note = why; if (after) after(); });
 }
+// Presales and viewers: every issued revision with what the partner pays, how it changed, and its lines (lead sees the full list with margins)
+function revList(c) {
+  const R = (c && c.revs) || []; if (!R.length || (ME && ME.role === 'lead')) return null;
+  const d = el('details', 'tdet qset revs'), sm = el('summary'); sm.append(el('span', null, 'Quote revisions'), el('span', 'chip info', R.length + (R.length > 1 ? ' revisions' : ' revision'))); d.append(sm);
+  const bx = el('div', 'tbox revl'); d.append(bx);
+  R.forEach((q, k) => { const prev = R[k + 1], row = el('details', 'revr'), s2 = el('summary'), v = Number(q.quote_inr) || 0;
+    const left = el('span', 'revl1'); left.append(el('b', 'mono', 'R' + q.revision), el('span', 'note', fdate(q.quoted_at) + (q.by ? ' · ' + q.by.split(' ')[0] : '')));
+    const right = el('span', 'revl2'); right.append(el('b', null, '₹' + inr(v)));
+    if (k === 0) right.append(el('span', 'chip ok', 'Current'));
+    else if (q.valid_till && q.valid_till < todayISO()) right.append(el('span', 'chip mut', 'Expired'));
+    s2.append(left, right); row.append(s2);
+    const meta = []; if (prev && Number(prev.quote_inr)) { const ch = (v - Number(prev.quote_inr)) / Number(prev.quote_inr) * 100; meta.push((ch < 0 ? '▼ ' : ch > 0 ? '▲ ' : '') + Math.abs(ch).toFixed(1) + '% vs R' + prev.revision); }
+    if (q.discount_pct) meta.push('Discount ' + Number(q.discount_pct) + '%'); if (q.valid_till) meta.push('Valid till ' + fdate(q.valid_till));
+    const body = el('div', 'revb'); if (meta.length) body.append(el('p', 'note', meta.join(' · ')));
+    const L = q.lines || []; if (L.length) { const t = el('div', 'revt'); L.forEach(l => { const r2 = el('div', 'revli'); r2.append(el('span', 'mono', l.sku || l.desc || ''), el('span', null, (l.qty || 1) + ' × ₹' + inr(l.sell_each || 0)), el('b', null, '₹' + inr(l.sell || 0))); t.append(r2); }); body.append(t); }
+    row.append(body); bx.append(row); });
+  return d;
+}
 function caseTools(c, after) {
   const w = el('div', 'sub ctools');
+  { const rv = revList(c); if (rv) w.append(rv); }
   { const dq = discReq(c, after); if (dq) w.append(dq); }
   { const oq = orcReq(c, after); if (oq) w.append(oq); }
   if (['quoted', 'revised'].includes(c.status)) {
