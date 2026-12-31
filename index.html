@@ -1513,7 +1513,7 @@ label .lt em{font:600 13px var(--body);font-style:normal;color:var(--bad,#b42318
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v5.0.1';
+const APP_VERSION = 'v5.0.2';
 const CMS_CLOUD_ONLY = ['brightsign'];   // CMS vendors not offered on-premise
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
@@ -2603,7 +2603,8 @@ function caseRow(c, lead) {
     const side = el('div', 'side1'); cells.slice(1).forEach(([k, v]) => { const sp = el('span', 'nx'); sp.append(el('small', null, k + ' '), v); side.append(sp); }); bot.append(side);
     b.append(r0, t1, t2, bot); }
   { const lk = linkedCases(c); if (lk.length) b.append(el('span', 'note ellip', 'Same project: ' + lk.map(x => x.case_no + ' (' + (BRAND_NAMES[x.brand] || x.brand) + ')').join(', '))); }
-  if ((c.flags || []).some(x => FLAG_CLS[x.code] === 'bad')) b.append(el('span', 'chip bad', 'Short on ports'));
+  { const fl = (c.flags || []).filter(x => FLAG_CLS[x.code] === 'bad'), sp = fl.some(x => x.code !== 'audio_missing');
+    if (fl.length) b.append(el('span', 'chip bad', sp ? 'Short on ports' + (fl.some(x => x.code === 'audio_missing') ? ' · no audio card' : '') : 'No audio card')); }
   if (c.status === 'returned' && c.return_note) b.append(el('span', 'note ellip', 'Note: ' + c.return_note));
   if (c.brand === 'brightsign' && ['quoted', 'revised'].includes(c.status) && c.return_note) b.append(el('span', 'chip warn', 'Discount declined'));
   const open = !['won', 'lost'].includes(c.status), chips = el('div', 'row'); chips.style.gap = '6px';
@@ -3800,6 +3801,7 @@ async function openReview(id) {
     else if ((c.tv_procs || []).length) fact('Processors', (1 + c.tv_procs.length) + ' processors');
     if (facts.childElementCount) head.append(facts); }
   if (c.tender_no || c.bid_due || c.gem) head.append(artRow('tender', [el('b', null, c.gem ? 'GeM bid' : 'Tender'), [c.tender_no, c.bid_due ? 'due ' + fdate(c.bid_due) : '', c.emd_inr ? 'EMD INR ' + inr(c.emd_inr) : '', c.maf_needed ? 'MAF needed' : ''].filter(Boolean).join(' · ') || null], 'sm'));
+  const MP = (c.tv_procs || []).length > 0; if (MP) head.append(el('div', 'note', 'Processor 1 needs'));
   const req = el('div', 'k3'); req.append(kpi(c.req_out, 'Outputs needed'), kpi(c.req_in_4k60, r.corio ? '4K inputs' : 'Inputs 4K@60'), kpi(c.req_in_4k30, r.corio ? 'Full HD inputs' : 'Inputs 4K@30')); head.append(req);
   head.append(el('span', 'chip ' + (c.audio_required ? (hasAudio(cfg) ? 'ok' : 'bad') : 'mut'), c.audio_required ? (hasAudio(cfg) ? (r.corio ? 'Audio required · S/PDIF out in slot 4' : 'Audio required · card in PDF') : 'Audio required · no card in PDF') : 'Audio not required'));
   // Shown at the top, so it is seen before quoting even on a phone, where the configuration card comes later.
@@ -3827,7 +3829,7 @@ async function openReview(id) {
     corioShort(ci, { out: c.req_out, in60: c.req_in_4k60, in30: c.req_in_4k30, led: (c.led || []).reduce((t, l) => t + (l.outputs || 0), 0) }).forEach(t => pc.append(el('div', 'chip bad', t)));
     B.append(pc);
   } else if (cfg) {
-    const pc = el('div', 'card'); const ph = el('div', 'row between'); ph.append(el('h3', null, 'Configuration'), el('span', 'mono note', cfg.product_code)); pc.append(ph);
+    const pc = el('div', 'card'); const ph = el('div', 'row between'); ph.append(el('h3', null, (c.tv_procs || []).length ? 'Processor 1 · configuration' : 'Configuration'), el('span', 'mono note', cfg.product_code)); pc.append(ph);
     const pg = el('div', 'row');
     [['Outputs 4K@60', cfg.out_4k60, 'var(--accent)'], ['Inputs 4K@60', cfg.in_4k60, 'var(--info)'], ['Inputs 4K@30', cfg.in_4k30, 'var(--warn)']].forEach(([l, n, col]) => {
       const g = el('div', 'grp'), d = el('div', 'dots'); for (let i = 0; i < n; i++) { const x = el('i'); x.style.background = col; d.append(x); }
@@ -3838,6 +3840,16 @@ async function openReview(id) {
     if (isReco(cfg)) { pc.append(el('p', 'note', 'No Calico PDF: the build was recommended from the ports. Required: ' + c.req_out + ' out · ' + (c.req_in_4k60 + c.req_in_4k30) + ' in' + (c.audio_required ? ' · audio' : '') + '.')); if (LEADISH() && !['won', 'lost'].includes(c.status)) pc.append(buildEditor(c, cfg)); }
     B.append(pc);
   } else B.append(el('div', 'card note', 'No Calico PDF uploaded yet.'));
+  /* processors 2..n: requirement and build, one block each */
+  if ((c.tv_procs || []).length) { const xc = el('div', 'card'), BP = (r.build && r.build.procs) || [];
+    xc.append(el('h3', null, 'Other processors'));
+    c.tv_procs.forEach((p, i) => { const n = i + 2, bp = BP.find(x => x.n === n), d = el('div', 'kv');
+      const need = [p.req_out + ' out', (p.req_in_4k60 || 0) + ' in 4K@60', p.req_in_4k30 ? p.req_in_4k30 + ' in 4K@30' : '', p.audio_required ? 'audio' : ''].filter(Boolean).join(' · ');
+      const lft = el('span'); lft.append(el('b', null, `Processor ${n} · ${p.qty || 1} ×`), el('br'), el('span', 'note', 'Needs ' + need));
+      d.append(lft, el('span', bp ? null : 'err', bp ? bp.desc : 'No build yet')); xc.append(d);
+      if (p.corio && p.corio.slots) xc.append(el('div', 'note', p.corio.slots.map((x, j) => 'Slot ' + (j + 1) + ': ' + (x || 'empty')).join(' · '))); });
+    if (isEditable(c.status)) xc.append(el('p', 'note', 'Change these in Edit case, on the processor tabs.'));
+    B.append(xc); }
 
   /* build-up */
   if (b) {
