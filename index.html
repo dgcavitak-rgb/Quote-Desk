@@ -1136,6 +1136,9 @@ label .lt em{font:600 13px var(--body);font-style:normal;color:var(--bad,#b42318
 @container case (max-width:560px){.ptiles{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 @container case (min-width:561px){.ptiles{grid-template-columns:repeat(4,minmax(0,1fr))!important}}
 @container case (min-width:640px) and (max-width:999.98px){.rv .rvside{display:flex!important;flex-direction:column;align-items:stretch!important}}
+/* v5.0.1 delete case */
+.delcase{margin-top:6px;border-color:color-mix(in srgb,var(--bad) 25%,var(--line2))!important}
+.delcase>summary>span:first-child{color:var(--bad)}
 /* v5.0.0 tvONE processors */
 .ptabs{display:grid;gap:8px;margin:0 0 12px}
 .ptabrow{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px}
@@ -1510,7 +1513,7 @@ label .lt em{font:600 13px var(--body);font-style:normal;color:var(--bad,#b42318
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v5.0.0';
+const APP_VERSION = 'v5.0.1';
 const CMS_CLOUD_ONLY = ['brightsign'];   // CMS vendors not offered on-premise
 
 /* ---------- Icons: every field, button, status and heading gets a picture ---------- */
@@ -5124,12 +5127,27 @@ function caseTools(c, after) {
     } catch (e) { alert(e.message); } finally { hb.disabled = false; }
   };
   r2.append(hb, cp); w.append(r2, hbox);
+  { const dc = delCase(c); if (dc) w.append(dc); }
   return w;
 }
 
 /* ---------- Close as won or lost: why, and against whom ---------- */
 const WHY = { won: ['Price', 'Spec or features', 'Relationship', 'Brand preference', 'Other'], lost: ['Price', 'Competitor brand preferred', 'Project dropped or postponed', 'Spec changed', 'Partner lost the bid', 'Other'] };
 const RIVALS = { greenhippo: ['disguise', 'Pixera', 'Resolume', 'Watchout', 'Millumin', 'TouchDesigner', 'Other'], tvone: ['Novastar', 'Datapath', 'Barco', 'Christie', 'Analog Way', 'Extron', 'RGB Spectrum', 'Kramer', 'Other'], brightsign: ['Android media box', 'Samsung SoC / MagicInfo', 'LG webOS', 'Mini PC', 'Xibo / Yodeck box', 'Other'] };
+// The product lead deletes any case for good, e.g. a test case (lead, 31 Dec 2026): type the case number to confirm.
+// Quotes, the PDF builds and the history go with it. Presales and BU heads never see this.
+function delCase(c) {
+  if (!c || !c.id || !OWNER()) return null;
+  const d = el('details', 'tdet qset delcase'), sm = el('summary'); sm.append(el('span', null, 'Delete case'), el('span', 'chip bad', 'Lead only')); d.append(sm);
+  const bx = el('div', 'tbox'), i = el('input'), b = el('button', 'btn sm danger', 'Delete for good'), lab = el('label', null, 'Type ' + c.case_no + ' to confirm');
+  i.autocomplete = 'off'; i.spellcheck = false; i.placeholder = c.case_no; lab.append(i); b.type = 'button'; b.disabled = true;
+  i.addEventListener('input', () => { b.disabled = i.value.trim().toUpperCase() !== String(c.case_no).toUpperCase(); });
+  b.onclick = async () => { if (b.disabled) return; b.disabled = true;
+    try { AUTO.kind = null; AUTO.n = 0; clearTimeout(AUTO.t); UNSAVED = false; const r = await rpc('qd_case_delete', { p_case: c.id, p_confirm: i.value.trim() }); toast('Case ' + r.deleted + ' deleted'); CUR = null; await loadCases(); }
+    catch (e) { b.disabled = false; alert(e.message); } };
+  const ft = el('div', 'row tfoot'); ft.append(el('span', 'note', 'Removes the case, its quotes and history. Cannot be undone.'), b);
+  bx.append(lab, ft); d.append(bx); return d;
+}
 // Delete a draft that was never sent: presales their own, the lead any (lead, 28 Dec 2026). The server refuses anything else.
 function delDraft(c) {
   if (!c || !c.id || c.status !== 'draft' || VIEWER() || !ME || !['lead', 'presales'].includes(ME.role)) return null;
