@@ -1222,6 +1222,10 @@ label .lt em{font:600 13px var(--body);font-style:normal;color:var(--bad,#b42318
 </style>
 </head>
 <body>
+<div class="banner" id="movedBanner" style="position:sticky;top:0;z-index:50;margin:0;border-radius:0;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:center;text-align:center">
+  <span>Quoting has moved to the new Quote Desk. This app stays open as a backup until 14 Jan 2027.</span>
+  <a class="btn sm" id="movedLink" href="https://dgcavitak-rgb.github.io/Quote-Desk-React/" target="_blank" rel="noopener">Open the new Quote Desk</a>
+</div>
 <div class="wrap">
 <div class="testbar" id="testBar" role="status" hidden><span><b>Test mode</b> · you are working as presales. New cases get TEST- numbers and stay out of the dashboard and reports.</span><button class="btn sm" id="testOff">Switch off</button></div>
 <aside class="side" id="side" hidden aria-label="Main"><div class="sbrand"><img id="sideLogo" alt="Cavitak" width="113" height="27"><b>Quote Desk</b></div><button type="button" class="sn" id="snCases">Cases<span class="cnt" id="snCount" hidden></span></button><button type="button" class="sn" id="snDash">Dashboard</button><button type="button" class="sn" id="snLib">Library</button><button type="button" class="sn" id="snAdmin" hidden>Admin</button><div class="sfoot"><span class="khint">Press <kbd>⌘K</kbd> or <kbd>?</kbd> for shortcuts</span><span class="note" id="snWho"></span><button type="button" class="btn ghost sm" id="snOut">Sign out</button></div></aside>
@@ -1577,7 +1581,7 @@ label .lt em{font:600 13px var(--body);font-style:normal;color:var(--bad,#b42318
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v5.1.6';
+const APP_VERSION = 'v5.1.7';
 // List and case side by side only when the case pane gets at least ~560px next to the sidebar and list.
 const SPLIT_W = 1200;
 const CMS_CLOUD_ONLY = ['brightsign'];   // CMS vendors not offered on-premise
@@ -3042,6 +3046,9 @@ $('snAdmin').onclick = guarded(() => openAdmin()); $('tabAdmin').onclick = guard
 $('newTop').onclick = guarded(() => pickBrand()); $('snOut').onclick = () => $('signOut').click();
 $('snCases').prepend(icon('folder')); $('snDash').prepend(icon('trend')); $('snLib').prepend(icon('book')); $('snAdmin').prepend(icon('cog')); $('tabAdmin').prepend(icon('cog')); $('snOut').prepend(icon('logout'));
 $('bellBtn').prepend(icon('bell'));
+// Step 1 switch-over (lead, 31 Dec 2026): the banner opens the same case in the new app
+{ const NEW_APP = 'https://dgcavitak-rgb.github.io/Quote-Desk-React/', sync = () => { const m = location.hash.match(/^#case\/([0-9a-f-]{36})/); $('movedLink').href = NEW_APP + (m ? '#/case/' + m[1] : ''); $('movedLink').textContent = m ? 'Open this case in the new Quote Desk' : 'Open the new Quote Desk'; };
+  window.addEventListener('hashchange', sync); sync(); }
 // Audio: one switch tile instead of a question, Yes/No and a paragraph (lead, 31 Dec 2026). Drives the original Yes/No buttons.
 { const t = $('eAudTile'), sync = () => t.setAttribute('aria-checked', $('eAudYes').getAttribute('aria-pressed') === 'true' ? 'true' : 'false');
   t.onclick = () => (t.getAttribute('aria-checked') === 'true' ? $('eAudNo') : $('eAudYes')).click();
