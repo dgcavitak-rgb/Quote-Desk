@@ -1254,6 +1254,13 @@ label .lt em{font:600 13px var(--body);font-style:normal;color:var(--bad,#b42318
       <button class="btn" type="submit" id="aNewGo">Save new password</button>
       <button class="btn ghost sm" type="button" id="aOut2">Sign out</button>
     </form>
+    <form id="fCode" class="list" hidden novalidate>
+      <div id="cSetup" hidden><p class="note">Your login sees cost, so it needs a second step. Scan this once with an authenticator app, then type the code it shows.</p><img id="cQr" alt="QR code for the authenticator app" width="200" height="200" style="background:#fff;padding:8px;border-radius:8px"></div>
+      <label>6-digit code from your authenticator app<input id="aCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required></label>
+      <div class="err" id="aCodeErr" role="alert" hidden></div>
+      <button class="btn" id="aCodeGo">Continue</button>
+      <button class="btn ghost sm" type="button" id="aOut3">Sign out</button>
+    </form>
     <div class="note" id="authMsg"></div>
   </section>
 
@@ -1581,7 +1588,7 @@ label .lt em{font:600 13px var(--body);font-style:normal;color:var(--bad,#b42318
 <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script>
 'use strict';
-const APP_VERSION = 'v5.1.7';
+const APP_VERSION = 'v5.1.8';
 // List and case side by side only when the case pane gets at least ~560px next to the sidebar and list.
 const SPLIT_W = 1200;
 const CMS_CLOUD_ONLY = ['brightsign'];   // CMS vendors not offered on-premise
@@ -2208,6 +2215,8 @@ $('fNewPass').addEventListener('submit', async e => {
   $('aNewGo').disabled = true;
   const { error } = await sb.auth.updateUser({ password: pw });
   $('aNewGo').disabled = false;
+  /* a login with a second step may change its password only after the code */
+  if (error && /aal2|insufficient/i.test((error.code || '') + ' ' + error.message)) { NEWPW = pw; await askCode(); return; }
   if (error) { er.hidden = false; er.textContent = /different from the old/i.test(error.message) ? 'Choose a password different from the one-time password.' : /at least/i.test(error.message) ? error.message : 'Could not save the password: ' + error.message; return; }
   $('authMsg').textContent = 'Password saved.'; toast('Password saved');
   if (!error) { history.replaceState(null, '', location.pathname); $('fNewPass').hidden = true; $('fSignIn').hidden = false; setArt($('authArt'), 'signin'); $('authTitle').textContent = 'Sign in'; BOOTED = null; ME = null; boot(); }
@@ -2217,13 +2226,42 @@ $('signOut').onclick = async () => { if (!(await leaveOk())) return; await pushO
 $('aOut2').onclick = async () => { await sb.auth.signOut(); location.replace(location.pathname); };
 // Invite and reset links arrive with #...type=invite or type=recovery: ask for a password before anything else.
 const NEEDS_PASSWORD = /type=(invite|recovery)/.test(location.hash);
-function askPassword(title) { show('vAuth'); $('authTitle').textContent = title; $('fSignIn').hidden = true; $('fNewPass').hidden = false; setArt($('authArt'), 'lock'); }
+function askPassword(title) { show('vAuth'); $('authTitle').textContent = title; $('fSignIn').hidden = true; $('fCode').hidden = true; $('fNewPass').hidden = false; setArt($('authArt'), 'lock'); }
 sb.auth.onAuthStateChange((ev) => {
   if (ev === 'PASSWORD_RECOVERY') askPassword('Set a new password');
   else if (ev === 'SIGNED_IN' && NEEDS_PASSWORD && $('fNewPass').hidden && !ME) askPassword(/type=invite/.test(location.hash) ? 'Welcome. Choose your password' : 'Set a new password');
   else if (ev === 'SIGNED_IN') boot();
 });
 
+// The product lead's login sees cost: it opens only after the 6-digit code (checked by the server too).
+let NEWFACTOR = null, CODEOPEN = false, NEWPW = '';
+async function askCode() {
+  $('who').hidden = true; $('tabs').hidden = true; show('vAuth'); $('authTitle').textContent = 'Second step'; $('fSignIn').hidden = true; $('fNewPass').hidden = true; $('fCode').hidden = false; $('authMsg').textContent = ''; setArt($('authArt'), 'lock');
+  if (CODEOPEN) { $('aCode').focus(); return; } CODEOPEN = true;
+  const { data, error } = await sb.auth.mfa.listFactors(), ok = error ? [] : data.totp || [];
+  if (error) { codeErr('Could not reach the server. Check the connection and open the page again.'); return; }
+  if (!ok.length) {
+    for (const f of data.all || []) if (f.status === 'unverified') await sb.auth.mfa.unenroll({ factorId: f.id });
+    const r = await sb.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Quote Desk ' + Date.now() });
+    if (r.error) { codeErr('Could not start the second step: ' + r.error.message); return; }
+    NEWFACTOR = r.data.id; $('cQr').src = r.data.totp.qr_code; $('cSetup').hidden = false;
+  }
+  $('aCode').focus();
+}
+function codeErr(m) { const e = $('aCodeErr'); e.hidden = !m; e.textContent = m; }
+$('fCode').addEventListener('submit', async e => {
+  e.preventDefault(); codeErr(''); const code = $('aCode').value.replace(/\D/g, '');
+  if (code.length !== 6) { codeErr('Type the 6 digits.'); $('aCode').focus(); return; }
+  $('aCodeGo').disabled = true;
+  try {
+    let ids = NEWFACTOR ? [NEWFACTOR] : ((await sb.auth.mfa.listFactors()).data || { totp: [] }).totp.map(f => f.id), done = false, last = null;
+    for (const factorId of ids) { const r = await sb.auth.mfa.challengeAndVerify({ factorId, code }); if (!r.error) { done = true; break; } last = r.error; }
+    if (!done) { codeErr(last && !/invalid|expired/i.test(last.message) ? 'Could not check the code: ' + last.message : 'That code is not right, or it has just changed. Type the new one.'); $('aCode').value = ''; $('aCode').focus(); return; }
+    if (NEWPW) { const r = await sb.auth.updateUser({ password: NEWPW }); if (r.error) { NEWPW = ''; CODEOPEN = false; $('fCode').hidden = true; askPassword('Set a new password'); $('aNewErr').hidden = false; $('aNewErr').textContent = 'Could not save the password: ' + r.error.message; return; } NEWPW = ''; $('aNew').value = ''; toast('Password saved'); history.replaceState(null, '', location.pathname); }
+    NEWFACTOR = null; CODEOPEN = false; $('cSetup').hidden = true; $('cQr').removeAttribute('src'); $('aCode').value = ''; $('fCode').hidden = true; $('fSignIn').hidden = false; $('authTitle').textContent = 'Sign in'; setArt($('authArt'), 'signin'); BOOTED = null; ME = null; await boot();
+  } finally { $('aCodeGo').disabled = false; }
+});
+$('aOut3').onclick = async () => { await sb.auth.signOut(); location.replace(location.pathname); };
 let BOOTED = null;   // the auth user the app was last started for; token refreshes on tab return must not restart it
 async function boot() {
   const { data: { session } } = await sb.auth.getSession();
@@ -2233,6 +2271,8 @@ async function boot() {
   try { ME = await rpc('qd_me'); } catch (e) { ME = { ok: false, error: e.message }; }
   // someone still on the one-time password from the product lead sets their own first (checked by the server)
   if (ME.must_change) { $('who').hidden = true; $('tabs').hidden = true; askPassword('Welcome. Choose your own password'); return; }
+  const aal = ((await sb.auth.mfa.getAuthenticatorAssuranceLevel()).data || {}).currentLevel;
+  if (ME.two_step || (ME.ok && (ME.role === 'lead' || ME.test_mode) && aal !== 'aal2')) { ME = null; await askCode(); return; }
   if (!ME.ok) { $('noAccessMsg').textContent = (ME.error || 'No access.') + ' Signed in as ' + session.user.email + '.'; $('who').hidden = false; $('whoPill').textContent = 'No access'; show('vNoAccess'); return; }
   if (VIEWER()) ME.territory = scopeText(ME.scope) || 'BU head';
   $('who').hidden = false; { const first = ME.full_name.split(' ')[0], ini = ME.full_name.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase(); $('whoPill').replaceChildren(el('span', 'wfull', first + (window.innerWidth > 640 ? ' · ' + ME.territory : '')), el('span', 'wini', ini)); $('whoPill').dataset.ini = ini; $('snWho').textContent = ME.full_name + ' · ' + ME.territory; } $('whoPill').title = 'My details · ' + ME.full_name + ' · ' + ME.territory;
